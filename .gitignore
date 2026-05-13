@@ -48,6 +48,7 @@ __pycache__/
 .idea/
 .vscode/
 *.orig
+.tmp/
 
 # Analysis outputs
 analysis/llvm_mca/reports/*.txt
