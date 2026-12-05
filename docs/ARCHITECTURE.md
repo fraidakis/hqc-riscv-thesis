@@ -677,7 +677,7 @@ hqc-riscv/
 
 ### Experiment Files
 #### [experiments/manifest.schema.json](../experiments/manifest.schema.json)
-- **Usage:** JSON Schema (Draft 2020-12) defining the manifest metadata contract. Specifies required fields (id, date, hypothesis, status, path), value patterns (id must match `^EXP-`), date format (ISO 8601), valid status enum (planned, active, deprecated, promoted_to_stable, archived), and path restrictions (must reside under experiments/ or src/).
+- **Usage:** JSON Schema (Draft 2020-12) defining the manifest metadata contract. Specifies required fields (id, date, hypothesis, status, path), value patterns (id must match `^EXP-` or `^ARCHIVE-`), date format (ISO 8601), valid status enum (planned, active, deprecated, promoted_to_stable, archived), path restrictions (must reside under experiments/, src/ or sim/), and typed optional fields (verdict, promoted_date/promoted_to, hardware_class, tracks, target_levels, metrics, `baseline_*`, `cmake_*`, ...); unknown keys are rejected.
 - **Why:** Enforces strict metadata structure so experiment indexing and CI/report consumers stay reliable. Schema validation is the first gate for experiment metadata.
 - **Where:** Consumed by [scripts/ci/validate_manifest.py](../scripts/ci/validate_manifest.py). Used in CI validation and metadata quality checks.
 

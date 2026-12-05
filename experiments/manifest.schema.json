@@ -7,6 +7,16 @@
   "required": [
     "experiments"
   ],
+  "$defs": {
+    "date": {
+      "type": "string",
+      "format": "date"
+    },
+    "repoPath": {
+      "type": "string",
+      "pattern": "^(experiments|src|sim)/.+"
+    }
+  },
   "properties": {
     "experiments": {
       "type": "array",
@@ -24,11 +34,11 @@
         "properties": {
           "id": {
             "type": "string",
-            "pattern": "^EXP-[A-Za-z0-9][A-Za-z0-9-]*$"
+            "description": "EXP-<name> for experiments; ARCHIVE-<name> for preserved historical sources.",
+            "pattern": "^(EXP|ARCHIVE)-[A-Za-z0-9][A-Za-z0-9-]*$"
           },
           "date": {
-            "type": "string",
-            "format": "date"
+            "$ref": "#/$defs/date"
           },
           "hypothesis": {
             "type": "string",
@@ -45,9 +55,84 @@
             ]
           },
           "path": {
+            "$ref": "#/$defs/repoPath"
+          },
+          "verdict": {
             "type": "string",
-            "pattern": "^(experiments|src)/.+"
+            "minLength": 10
+          },
+          "promoted_date": {
+            "$ref": "#/$defs/date"
+          },
+          "promoted_to": {
+            "$ref": "#/$defs/repoPath"
+          },
+          "code_removed": {
+            "type": "boolean"
+          },
+          "code_removed_date": {
+            "$ref": "#/$defs/date"
+          },
+          "hardware_class": {
+            "type": "string",
+            "enum": [
+              "scalar_zbb",
+              "scalar_zbc",
+              "standard_vector_rvv_only",
+              "crypto_vector_zvbb",
+              "crypto_vector_zvbc"
+            ]
+          },
+          "tracks": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "target_levels": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "HQC-128",
+                "HQC-192",
+                "HQC-256"
+              ]
+            }
+          },
+          "target_variant": {
+            "type": "string",
+            "minLength": 1
+          },
+          "metrics": {
+            "type": "object",
+            "description": "Free-form measurement record; shape varies per experiment."
+          },
+          "ablation_baseline": {
+            "type": "object",
+            "description": "Free-form ablation measurement record."
           }
+        },
+        "patternProperties": {
+          "^baseline_[a-z0-9_]+$": {
+            "description": "Baseline value the experiment is measured against (e.g. baseline_polymul_instructions_l128).",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "^cmake_[a-z0-9_]+$": {
+            "description": "CMake option/variant used to build the experiment (e.g. cmake_variant, cmake_flag).",
+            "type": "string"
+          }
+        },
+        "dependentRequired": {
+          "code_removed_date": [
+            "code_removed"
+          ]
         }
       }
     }
