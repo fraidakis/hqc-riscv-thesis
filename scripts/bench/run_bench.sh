@@ -606,7 +606,7 @@ case "$PLATFORM" in
             echo "[deploy] Syncing to ${REMOTE}..."
             _rsync -az --delete \
                 --exclude='.venv' --exclude='build*' --exclude='.git' \
-                --exclude='__pycache__' --exclude='.hypothesis' \
+                --exclude='__pycache__' --exclude='.hypothesis' --exclude='.tmp' \
                 "${REPO_ROOT}/" "${REMOTE}:${REMOTE_DIR}/"
         }
 

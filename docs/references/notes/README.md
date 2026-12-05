@@ -6,16 +6,16 @@ Markdown conversions of academic PDFs for AI agent consumption.
 
 ```bash
 # Convert all Chapter 4 referenced PDFs:
-.venv/bin/python scripts/literature/convert_pdf.py --chapter4
+python3 scripts/literature/convert_pdf.py --chapter4
 
 # Convert a single PDF:
-.venv/bin/python scripts/literature/convert_pdf.py "docs/literature/RISC-V/paper.pdf"
+python3 scripts/literature/convert_pdf.py "docs/literature/RISC-V/paper.pdf"
 
 # Convert all PDFs under docs/literature/:
-.venv/bin/python scripts/literature/convert_pdf.py --all
+python3 scripts/literature/convert_pdf.py --all
 
 # Dry-run (show what would be converted):
-.venv/bin/python scripts/literature/convert_pdf.py --chapter4 --dry-run
+python3 scripts/literature/convert_pdf.py --chapter4 --dry-run
 ```
 
 ## Tool
