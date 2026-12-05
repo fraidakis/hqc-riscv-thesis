@@ -103,3 +103,6 @@ docs/references/markdown/
 *.vrb
 *.auxlock
 *.bbl-SAVE-ERROR
+
+# Paper draft: separate local git repo (kept out of the public repo)
+docs/paper/
