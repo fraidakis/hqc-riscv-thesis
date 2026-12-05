@@ -254,7 +254,7 @@ deploy() {
     echo "[deploy] Syncing to ${REMOTE_HOST}:${REMOTE_DIR} ..."
     rsync -az --delete \
         --exclude='.venv' --exclude='build*' --exclude='.git' \
-        --exclude='__pycache__' --exclude='.hypothesis' \
+        --exclude='__pycache__' --exclude='.hypothesis' --exclude='.tmp' \
         "${REPO_ROOT}/" "${REMOTE_HOST}:${REMOTE_DIR}/"
 }
 

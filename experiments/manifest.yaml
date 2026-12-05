@@ -107,7 +107,7 @@ experiments:
       Replace Karatsuba 3-sub-problem recursion with Toom-Cook 3-way over GF(2)[x]
       using GF(4) evaluation points {0, 1, omega, omega^2, infinity}. Projects
       O(n^1.465) vs O(n^1.585) with fewer leaf calls at HQC-128.
-    status: in-progress
+    status: active
     path: experiments/EXP-toomcook3-gf2x-zbc
     hardware_class: scalar_zbc
     baseline_polymul_instructions_l128: 274131
@@ -127,7 +127,7 @@ experiments:
       Hypothesis: explicit builtins match or surpass the auto-lowering that Clang
       already performs for constant rotations, and additionally save instructions
       in the load64/store64 paths.
-    status: data_extracted
+    status: archived  # data extracted, code removed (see code_removed)
     code_removed: true
     code_removed_date: 2026-05-22
     verdict: >
@@ -404,3 +404,60 @@ experiments:
         slowdown_vs_scalar: 2.3
       scalar_zbb_baseline:
         cpi: 0.67
+
+  - id: EXP-zvbc-leaf-regacc
+    date: 2026-12-05
+    hypothesis: >
+      On the SpacemiT X100 (K3, VLEN=256) the vector_zvk polymul is 2.3x slower
+      than vector_rvv despite 2.7x fewer instructions. tests/bench/vclmul_probe.c
+      shows vclmul itself is pipelined (2 elem/cycle) but the leaf's 2n
+      overlapping vle/vxor/vse RMWs of r serialise through store->load
+      forwarding (16.5 vs 11 cyc per RMW at m4). Accumulating in registers
+      should remove most leaf memory traffic.
+      A: Horner on two m8 chains (vslide1up); B: lo^x*hi at m4 + one m8
+      Horner chain; C: no slides, pair-combine hi(a_i b) ^ lo(a_{i+1} b)
+      in registers -> n+1 RMWs instead of 2n.
+    status: active
+    verdict: >
+      A and B lose (+50-60% polymul cycles): vslide1up/vslideup cost as much
+      as vclmul (2 elem/cycle) and compete with it, while the old RMWs ran on
+      the LSU in parallel. C wins at all levels on X100: polymul -25% cycles,
+      -39% instret; KEM total -13% (L128), -18% (L192), -18% (L256). Still
+      slower than vector_rvv on X100 (KEM 1.33x / 1.38x / 1.15x). Differential
+      test vs vendor vect_mul passes (all levels, all modes). Mode C KAT
+      300/300 on Spike (run_kat.sh, all levels). Spike instret (clang,
+      run_bench.sh sim config, VLEN=256): polymul -29.7% / -29.8% / -31.1%,
+      KEM total -8.4% / -11.6% / -11.6%; polymul code size +3.1 KB.
+      Not yet done: BPI-F3/X60 cycles, dudect.
+    path: experiments/EXP-zvbc-leaf-regacc
+    hardware_class: crypto_vector_zvbc
+    target_levels: [HQC-128, HQC-192, HQC-256]
+    metrics:
+      hardware_measured: 2026-12-05
+      tool: cloudv (SpacemiT K3 X100 core 7, VLEN=256, GCC 15.2, -O3, N_ITER=100, median cycles)
+      hqc128:
+        polymul_cycles: {tier3: 129494, mode_a: 206932, mode_b: 194605, mode_c: 97466, tier2: 56032}
+        polymul_instret: {tier3: 56186, mode_c: 34296}
+        kem_total_cycles: {tier3: 1191796, mode_c: 1038367, tier2: 782263}
+      hqc192:
+        polymul_cycles: {tier3: 393579, mode_a: 642426, mode_b: 560499, mode_c: 297051, tier2: 167037}
+        polymul_instret: {tier3: 168823, mode_c: 102857}
+        kem_total_cycles: {tier3: 3094420, mode_c: 2534380, tier2: 1841556}
+      hqc256:
+        polymul_cycles: {tier3: 593249, mode_a: 907026, mode_b: 890328, mode_c: 436224, tier2: 352150}
+        polymul_instret: {tier3: 248636, mode_c: 147011}
+        kem_total_cycles: {tier3: 4780036, mode_c: 3925353, tier2: 3427639}
+      spike:
+        measured: 2026-12-05
+        tool: spike (run_bench.sh --platform sim, clang 21.1.1, rv64gcv_zbc_zbb_zba_zvbc_zvbb_zvl256b)
+        note: baseline rebuilt from the same tree reproduces results/simulation/*_latest.csv (polymul exact)
+        kat_mode_c: {hqc128: 100/100, hqc192: 100/100, hqc256: 100/100}
+        polymul_instret:
+          hqc128: {tier3: 70070, mode_c: 49251}
+          hqc192: {tier3: 207443, mode_c: 145622}
+          hqc256: {tier3: 318972, mode_c: 219886}
+        kem_total_instret:
+          hqc128: {tier3: 1491549, mode_c: 1366635}
+          hqc192: {tier3: 3192506, mode_c: 2821580}
+          hqc256: {tier3: 5138699, mode_c: 4544183}
+        polymul_codesize_bytes: {tier3: 7848, mode_c: 10976}
