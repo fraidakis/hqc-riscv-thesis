@@ -136,7 +136,7 @@ experiments:
       vs baseline — within noise). KAT 300/300 passed. Zbb impact on scalar Keccak
       is ≤0.30% of total KEM instret across all levels. Code directory intentionally
       removed after data extraction; insights documented in
-      docs/optimizations/RESULTS/zbb_ablation_study.md.
+      results/reports/ablation/isa_zbb_sim.md.
     path: experiments/EXP-keccak-scalar-zbb  # removed — see code_removed
     cmake_keccak_impl: scalar_opt_exp
     hardware_class: scalar_zbb

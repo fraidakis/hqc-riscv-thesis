@@ -1056,8 +1056,7 @@ register file, εξαλείφοντας τον scalar loop overhead και πα�
 \subsection{Zba Address-Generation — Αποτελέσματα Ablation}
 \label{ssec:zba-ablation}
 
-% DATA SOURCE: docs/thesis-helper/optimizations/zba_ablation.md (2026-05-25)
-% and docs/proposals/RESULTS/zba_zbs_ablation_study.md (Part A)
+% DATA SOURCE: results/reports/ablation/isa_zba_zbs_sim.md (Part A; runs of 2026-05-25)
 % karatsuba_zvbc: polymul 66244→62526 (−5.61%), KEM 785801→760132 (−3.27%)
 % karatsuba_rvv:  polymul 154811→153213 (−1.03%), KEM 1946427→1933412 (−0.67%)
 % karatsuba_zbc:  polymul 211841→211833 (−0.004%)
@@ -1115,8 +1114,7 @@ standards-conformant application processor που υλοποιεί \RVV παρέ
 \subsection{Zbs Single-Bit — Αποτελέσματα Ablation}
 \label{ssec:zbs-ablation}
 
-% DATA SOURCE: docs/thesis-helper/optimizations/zba_ablation.md §"Zbs" (2026-05-25)
-% and docs/proposals/RESULTS/zba_zbs_ablation_study.md (Part B)
+% DATA SOURCE: results/reports/ablation/isa_zba_zbs_sim.md (Part B; runs of 2026-05-25)
 % scalar_zb Decaps delta:  −14,684 instret (−0.71%) — from production Decaps baseline 2,088,352
 % scalar_ref Decaps delta: −14,684 instret (−0.025%) — identical absolute saving, larger denominator
 % vector_zvk KEM delta:    −881 instret (−0.12%)
@@ -1280,7 +1278,7 @@ level, ενώ ο αριθμός περιστροφών Keccak παραμένει
   \label{tab:zbb-ablation-tier1}
   \small
   % Data sources: "Με Zbb" = current scalar_zb sim_kem CSVs (commit bdd9cf4).
-  % "Χωρίς Zbb" = zbb_ablation_study.md §"Zbb Ablation on karatsuba_zbc" (karatsuba_zbc no-Zbb run).
+  % "Χωρίς Zbb" = results/reports/ablation/isa_zbb_sim.md §"Zbb Ablation on karatsuba_zbc" (karatsuba_zbc no-Zbb run).
   % The Zbb ablation delta (+355,789 for L128) is applied to the current "Με Zbb" totals.
   \begin{thesistblr}{
     colspec = {l r r r r},
