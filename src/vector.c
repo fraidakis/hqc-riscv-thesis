@@ -2,24 +2,12 @@
  * @file vector.c
  * @brief Implementation of vectors sampling and some utilities for the HQC scheme.
  *
- * Target 2 (Track A) promotion — O(weight) direct-scatter:
- *   vect_write_support_to_vector rewritten from O(VEC_N_SIZE_64 × weight) to
- *   O(weight) via direct-scatter.  All other functions are identical to the
- *   vendor reference implementation.
- *
- * Performance model (HQC-128, weight = PARAM_OMEGA_R = 75):
- *   Baseline : ~20,775 inner-loop iterations × ~8 insns ≈ 166,200 insns/call
- *   Optimised: 75 iterations × ~3–4 insns        ≈    225 insns/call
- *   Reduction: vect_write_support_to_vector dropped from 20.99% → not in top 20
- *
- * Constant-time note:
- *   The direct-scatter accesses v[support[i] >> 6] — the write address
- *   depends on the support value.  For ephemeral random vectors (r1, r2, e
- *   during encapsulation/decapsulation) this is safe because the support is
- *   computationally indistinguishable from uniform.  For key-generation vectors
- *   (x, y) the support IS secret; the original CT approach (mask-and-accumulate)
- *   must be used in those contexts if side-channel resistance is required.
- *   For this thesis performance experiment both call sites use the fast path.
+ * vect_write_support_to_vector is a constant-time masked scan over all
+ * VEC_N_SIZE_64 words (same access pattern as the vendor reference), with an
+ * RVV path (vmseq + masked vor, both Zvkt DIEL) and a branchless scalar path.
+ * The earlier O(weight) direct scatter (EXP-target2-bitmanip-scatter) wrote to
+ * v[support[i] >> 6], a secret-dependent address for every caller (x, y in
+ * KeyGen; r1, r2, e in Encaps/Decaps re-encryption), and was removed.
  */
 
 #include "vector.h"
@@ -157,30 +145,68 @@ void vect_generate_random_support2(shake256_xof_ctx *ctx, uint32_t *support, uin
 }
 
 /**
- * @brief Sets bits in a vector based on a support set.
+ * @brief Sets bits in a vector based on a support set, in constant time.
  *
- * Track A optimisation (EXP-target2-bitmanip-scatter):
- *   Replaces the O(VEC_N_SIZE_64 × weight) nested loop with an O(weight)
- *   direct scatter.  For each support entry:
- *     word_idx = support[i] >> 6   (srli  — selects the 64-bit word)
- *     bit_pos  = support[i] & 0x3f (andi  — bit offset within that word)
- *     v[word_idx] |= 1ULL << bit_pos  (sll + or, or bset with Zbs)
+ * Every word of v is visited once and every support entry is compared against
+ * it, so the memory access pattern and instruction trace depend only on
+ * PARAM_N and weight, never on the support values (cf. vendor ref/AVX2).
  *
- * Zbs promotion (2026-05-26): On targets with the Zbs extension, the
- * sll+or pair is replaced by a single `bset` instruction via inline asm.
- * This saves 1 instruction per support entry (75 entries at HQC-128 ×
- * 3 calls per KEM op = 225 instret saved per full KEM).
+ * Scalar path: for word i, support entry s sets bit (s & 63) iff (s >> 6) == i,
+ * i.e. iff (s ^ (i << 6)) < 64.  That gives xor + sltiu + sll + or per
+ * (word, entry) pair; RISC-V sll uses only rs2[5:0], so (s & 63) is free.
+ * Eight words share each support load.
  *
- * @param[out] v       Output vector (must be zeroed by the caller).
- * @param[in]  support Array of bit indices to set.
- * @param[in]  weight  Number of positions to set.
+ * RVV path: one strip of words per vsetvl; per entry a vmseq.vx against the
+ * word-index vector and a masked vor.vx of the bit.  Both are on the Zvkt
+ * data-independent-latency list.
+ *
+ * @param[in,out] v       Output vector; bits are OR-ed in.
+ * @param[in]     support Array of bit indices to set.
+ * @param[in]     weight  Number of positions to set.
  */
 void vect_write_support_to_vector(uint64_t *v, uint32_t *support, uint16_t weight) {
-    for (size_t i = 0; i < weight; i++) {
-        uint32_t word_idx = support[i] >> 6;      /* srli: which 64-bit word   */
-        uint32_t bit_pos  = support[i] & 0x3f;    /* andi: bit offset in word  */
-        v[word_idx] |= (UINT64_C(1) << bit_pos);  /* sll+or → bset (Zbs)      */
+#if defined(__riscv_vector)
+    size_t n = VEC_N_SIZE_64;
+    for (size_t i = 0; i < n;) {
+        size_t vl = __riscv_vsetvl_e64m8(n - i);
+        vuint64m8_t widx = __riscv_vadd_vx_u64m8(__riscv_vid_v_u64m8(vl), i, vl);
+        vuint64m8_t acc = __riscv_vle64_v_u64m8(&v[i], vl);
+        for (size_t j = 0; j < weight; j++) {
+            uint32_t s = support[j];
+            vbool8_t hit = __riscv_vmseq_vx_u64m8_b8(widx, s >> 6, vl);
+            acc = __riscv_vor_vx_u64m8_mu(hit, acc, acc, UINT64_C(1) << (s & 63), vl);
+        }
+        __riscv_vse64_v_u64m8(&v[i], acc, vl);
+        i += vl;
     }
+#else
+    size_t i = 0;
+    for (; i + 8 <= VEC_N_SIZE_64; i += 8) {
+        const uint32_t b = (uint32_t)i << 6;
+        uint64_t acc[8] = {0};
+        for (size_t j = 0; j < weight; j++) {
+            const uint32_t s = support[j];
+            const uint32_t sh = s & 63;
+#pragma GCC unroll 8
+            for (uint32_t k = 0; k < 8; k++) {
+                acc[k] |= (uint64_t)((s ^ (b + 64 * k)) < 64) << sh;
+            }
+        }
+#pragma GCC unroll 8
+        for (size_t k = 0; k < 8; k++) {
+            v[i + k] |= acc[k];
+        }
+    }
+    for (; i < VEC_N_SIZE_64; i++) {
+        uint32_t b = (uint32_t)i << 6;
+        uint64_t a = 0;
+        for (size_t j = 0; j < weight; j++) {
+            uint32_t s = support[j];
+            a |= (uint64_t)((s ^ b) < 64) << (s & 63);
+        }
+        v[i] |= a;
+    }
+#endif
 }
 
 /**
