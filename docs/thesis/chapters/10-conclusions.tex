@@ -154,9 +154,10 @@ Verilator θα παρέχει χαρακτηρισμό της pipeline με ακ
 %% --------------------------------------------------------------------------
 
 \paragraph{Vectorization εκκρεμών decode σταδίων}
-Η τρέχουσα υλοποίηση διανυσματοποιεί τα στάδια syndromes, root-finding (FFT), και
-error evaluation του \gls{rs} decoder. Το στάδιο Berlekamp-Massey
-παραμένει scalar λόγω loop-carried dependencies.
+Η τρέχουσα υλοποίηση διανυσματοποιεί και τα τέσσερα στάδια του \gls{rs}
+decoder στο Tier~3, όμως στο Berlekamp-Massey μόνο οι εσωτερικοί βρόχοι: ο
+εξωτερικός βρόχος των $2\delta$ επαναλήψεων παραμένει σειριακός λόγω
+loop-carried dependencies.
 
 %% --------------------------------------------------------------------------
 \label{sec:future-isa}

@@ -524,11 +524,16 @@ for (i = 0; i < n; i++) {
 \end{lstlisting}
 
 \paragraph{Κέρδος του \vclmul{} leaf kernel.}
-Η διανυσματοποίηση του leaf kernel αποδίδει επιτάχυνση \speedup{2.20} σε σχέση με
+Η διανυσματοποίηση του leaf kernel αποδίδει επιτάχυνση \speedup{2.12} σε σχέση με
 το Tier~2 (HQC-128), ανεβάζοντας τη σωρευτική επιτάχυνση ως προς
-\code{scalar\_ref} σε \speedup{292.1}. Το κέρδος κλιμακώνεται με το
-security level (έως \speedup{3.72} στο HQC-256, λόγω βαθύτερου δέντρου
-αναδρομής με περισσότερα leaf calls).
+\code{scalar\_ref} σε \speedup{264.1}. Το κέρδος εξαρτάται από το μέγεθος των
+leaves: τα HQC-192 και HQC-256 έχουν το ίδιο
+βάθος αναδρομής (6 επίπεδα, \num{729} leaf calls), όμως στο HQC-256 τα leaves
+έχουν $n \in \{14, 15\}$ words και καλύπτουν σχεδόν και τις \num{16} λωρίδες του
+vector register group, έναντι $n \in \{8, 9\}$ στα HQC-128/192. Επειδή ο scalar
+leaf kernel εκτελεί $n^2$ ζεύγη \clmul/\clmulh, ενώ ο \code{vclmul\_leaf} μόλις
+$n$ ζεύγη \vclmul/\vclmulh, το κέρδος ανά leaf αυξάνεται ανάλογα με το $n$ και
+φτάνει το \speedup{3.27} στο HQC-256 (έναντι \speedup{2.17} στο HQC-192).
 
 \subsection{Όρια Κλιμάκωσης του Leaf Kernel με το VLEN}
 \label{ssec:leaf-vlen-tradeoff}
