@@ -10,7 +10,7 @@
  *   ABLATION_RM_HADAMARD_RVV (H) : 1 = RVV-vectorized FHT (strided loads)
  *                                  0 = scalar butterfly loops (reference)
  *
- *   ABLATION_RM_PEAKS_RVV   (P) : 1 = RVV-vectorized find_peaks (vredmaxu+vfirst)
+ *   ABLATION_RM_PEAKS_RVV   (P) : 1 = RVV-vectorized find_peaks (constant-time key tree)
  *                                 0 = scalar linear scan (reference)
  *
  * Ablation variants (iresults/simulation/benchmarks/components/decode/sim_decode_scalar-zb_latest.csvn thesis presentation order):
@@ -174,31 +174,56 @@ static void hadamard(rm_expanded_cdw *src, rm_expanded_cdw *dst) {
 
 #if ABLATION_RM_PEAKS_RVV
 
-/* RVV path: LMUL=8, SEW=16 → vl=128 (whole array in one pass).
- * Uses vredmaxu for maximum, vmseq+vfirst for position. */
+/* RVV path: identical to find_peaks_rvv in reed_muller_rvv.c (constant-time). */
+/*
+ * Constant-time, VLEN-agnostic peak search (same result as vendor find_peaks).
+ *
+ * Every coefficient is packed into one 32-bit key
+ *     key = |t| << 8  |  (127 - i) << 1  |  (t > 0),
+ * so the maximum key gives the largest |t|, ties broken towards the smallest
+ * index (vendor semantics: strict '>' while scanning upwards), and carries the
+ * sign bit of that coefficient.  The maximum is taken with arithmetic selects,
+ *     sel = (B - A) >>arith 31;   max(A, B) = B ^ ((A ^ B) & sel),
+ * first across strips and then with an in-register halving tree (vslidedown;
+ * the slide amount is a public control operand).  Keys are < 2^19, so B - A
+ * never overflows.  Secret data only flows through vsext, vsra/vsrl/vsll
+ * (public shift amounts), vxor, vsub, vrsub, vor, vand and vslidedown, all in
+ * Zvkt; vid has no data operand; loads and stores use public addresses.
+ */
+static inline vuint32m8_t peak_keys(const int16_t *t, size_t i, size_t vl) {
+    vint32m8_t  v   = __riscv_vsext_vf2_i32m8(__riscv_vle16_v_i16m4(t + i, vl), vl);
+    vint32m8_t  s   = __riscv_vsra_vx_i32m8(v, 31, vl);                       /* 0 / -1 */
+    vint32m8_t  a   = __riscv_vsub_vv_i32m8(__riscv_vxor_vv_i32m8(v, s, vl), s, vl); /* |t| */
+    vuint32m8_t pos = __riscv_vsrl_vx_u32m8(                                  /* t > 0  */
+        __riscv_vreinterpret_v_i32m8_u32m8(__riscv_vrsub_vx_i32m8(v, 0, vl)), 31, vl);
+    vuint32m8_t idx = __riscv_vrsub_vx_u32m8(                                 /* 2(127-i) */
+        __riscv_vsll_vx_u32m8(__riscv_vid_v_u32m8(vl), 1, vl), (uint32_t)(254u - 2u * i), vl);
+    vuint32m8_t k = __riscv_vsll_vx_u32m8(__riscv_vreinterpret_v_i32m8_u32m8(a), 8, vl);
+    return __riscv_vor_vv_u32m8(__riscv_vor_vv_u32m8(k, idx, vl), pos, vl);
+}
+
+static inline vuint32m8_t key_max(vuint32m8_t A, vuint32m8_t B, size_t vl) {
+    vuint32m8_t sel = __riscv_vreinterpret_v_i32m8_u32m8(__riscv_vsra_vx_i32m8(
+        __riscv_vreinterpret_v_u32m8_i32m8(__riscv_vsub_vv_u32m8(B, A, vl)), 31, vl));
+    return __riscv_vxor_vv_u32m8(B,
+        __riscv_vand_vv_u32m8(__riscv_vxor_vv_u32m8(A, B, vl), sel, vl), vl);
+}
+
 static int32_t find_peaks(rm_expanded_cdw *transform) {
-    size_t vl = __riscv_vsetvl_e16m8(128);
-    int16_t *t = (int16_t *)(*transform);
+    const int16_t *t = (const int16_t *)(*transform);
+    size_t n = __riscv_vsetvlmax_e32m8();          /* power of two */
+    if (n > 128) n = 128;                           /* public, VLEN-dependent */
 
-    vint16m8_t v = __riscv_vle16_v_i16m8(t, vl);
+    vuint32m8_t acc = peak_keys(t, 0, n);
+    for (size_t i = n; i < 128; i += n)
+        acc = key_max(acc, peak_keys(t, i, n), n);
+    for (size_t s = n >> 1; s > 0; s >>= 1)
+        acc = key_max(acc, __riscv_vslidedown_vx_u32m8(acc, s, s), s);
 
-    /* Absolute value: max(v, -v). */
-    vint16m8_t neg_v  = __riscv_vrsub_vx_i16m8(v, 0, vl);
-    vint16m8_t abs_v  = __riscv_vmax_vv_i16m8(v, neg_v, vl);
-
-    /* Unsigned reduction to find the maximum absolute value. */
-    vuint16m8_t uabs_v     = __riscv_vreinterpret_v_i16m8_u16m8(abs_v);
-    vuint16m1_t identity   = __riscv_vmv_v_x_u16m1(0, 1);
-    vuint16m1_t max_red    = __riscv_vredmaxu_vs_u16m8_u16m1(uabs_v, identity, vl);
-    uint16_t    max_abs    = __riscv_vmv_x_s_u16m1_u16(max_red);
-
-    /* Mask: first lane where |v[i]| == max_abs. */
-    vbool2_t peak_mask = __riscv_vmseq_vx_u16m8_b2(uabs_v, max_abs, vl);
-    long     peak_pos  = __riscv_vfirst_m_b2(peak_mask, vl);
-
-    /* Set bit 7 if the peak value is positive. */
-    int16_t peak_val = t[peak_pos];
-    return (int32_t)peak_pos | (128 * (peak_val > 0));
+    uint32_t best;
+    __riscv_vse32_v_u32m8(&best, acc, 1);
+    int32_t peak_pos = 127 - (int32_t)((best >> 1) & 127u);
+    return peak_pos | (int32_t)((best & 1u) << 7);
 }
 
 #else /* Scalar find_peaks (vendor reference) */
