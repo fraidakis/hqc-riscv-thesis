@@ -461,3 +461,35 @@ experiments:
           hqc192: {tier3: 3192506, mode_c: 2821580}
           hqc256: {tier3: 5138699, mode_c: 4544183}
         polymul_codesize_bytes: {tier3: 7848, mode_c: 10976}
+  - id: EXP-toom3-bodrato
+    date: 2026-12-06
+    hypothesis: >
+      One Toom-Cook 3-way level with Bodrato's points {0, 1, x, x+1, inf},
+      x = X^64 (vendor AVX2 gf2x.c scheme), on top of the specialized 2-way
+      Karatsuba trees. Evaluation/interpolation is XOR, word offsets and two
+      prefix-XOR divisions by (x+1); 5 products of n/3 vs 3 of n/2 is ~0.875x
+      the leaf work. Not covered by EXP-toomcook3-gf2x-zbc, which benchmarked
+      a recursive 6-product 3-way Karatsuba.
+    status: active
+    verdict: >
+      KAT 100/100 at all levels for every config. Spike polymul instret vs
+      champion: scalar_zb Toom+T8 -7.2% / -9.9% / -21.1%; but a control with
+      the champion trees at T=8 (same generic leaf, no Toom) gives -9.3% /
+      -10.0% / -5.5%, so Toom-3 only helps at HQC-256 (-16.5% vs control,
+      KEM total -8.3% vs champion). At HQC-128/192 the gain is leaf size, not
+      Toom; T=8 contradicts the hardware T=16 sweep and needs X60 cycles.
+      vector_zvk loses (+1.2% / -5.6% / +36.2% at T=16). Not yet done: X60
+      cycles, dudect.
+    path: experiments/EXP-toom3-bodrato
+    hardware_class: scalar_zbc
+    target_levels: [HQC-128, HQC-192, HQC-256]
+    metrics:
+      spike:
+        measured: 2026-12-06
+        tool: spike (run_sim.sh, bench_polymul N_ITER=1, rv64gcv_zbc_zbb_zba_zbs_zvbc_zvbb_zvl256b)
+        polymul_instret:
+          hqc128: {scalar_zb: 182726, control_t8: 165757, tc3_t16: 175754, tc3_t8: 169632, vector_zvk: 70070, tc3_zvbc_t16: 70908, tc3_zvbc_t8: 107983}
+          hqc192: {scalar_zb: 570293, control_t8: 513107, tc3_t16: 532575, tc3_t8: 513674, vector_zvk: 207443, tc3_zvbc_t16: 195742, tc3_zvbc_t8: 307257}
+          hqc256: {scalar_zb: 1262888, control_t8: 1193646, tc3_t16: 1128990, tc3_t8: 996555, vector_zvk: 318972, tc3_zvbc_t16: 434452, tc3_zvbc_t8: 717196}
+        kem_total_instret:
+          hqc256: {scalar_zb: 19266855, control_t8: 18851402, tc3_t8: 17668856}
