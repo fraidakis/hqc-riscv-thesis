@@ -75,7 +75,7 @@ tests/kat/vectors/*.req
 NOTES.md
 
 # Hardware credentials (secrets)
-docs/hardware/bpi-f3-credentials.env
+**/bpi-f3-credentials.env
 
 # ==========================================
 # Benchmarking & Profiling Data
@@ -107,3 +107,9 @@ docs/references/markdown/
 
 # Paper draft: separate local git repo (kept out of the public repo)
 docs/paper/
+
+# Third-party papers (copyrighted; cite via docs/thesis/bibliography/references.bib)
+docs/references/pdf/
+
+# Personal working notes (kept local)
+docs/thesis-helper/
