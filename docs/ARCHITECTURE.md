@@ -49,9 +49,7 @@ hqc-riscv/
 │   └── options.cmake
 │
 ├── toolchain/                       # Cross-toolchain setup and CMake toolchain files
-│   ├── build-gcc-sysroot.sh
 │   ├── build-llvm.sh
-│   ├── build-qemu.sh
 │   ├── build-spike.sh
 │   ├── riscv-clang.cmake
 │   ├── riscv-gcc.cmake
@@ -89,13 +87,12 @@ hqc-riscv/
 │   ├── spike/
 │   └── rtl-marian/
 │
-├── tests/                           # KAT, unit, and CT harnesses
-│   ├── CMakeLists.txt
+├── tests/                           # KAT, bench, and CT harnesses
 │   ├── bench/
 │   ├── ct/
-│   ├── kat/
-│   │   └── generated/
-│   └── unit/
+│   ├── ct_dudect/
+│   └── kat/
+│       └── generated/
 │
 ├── scripts/                         # Automation for bench, CI checks, reports, helpers
 │   ├── implemented_variants.txt
@@ -185,20 +182,10 @@ hqc-riscv/
 - **Where:** Included by [CMakeLists.txt](../CMakeLists.txt) on every configure. Variables are consumed in conditional `add_subdirectory()` and `target_compile_definitions()` calls.
 
 ### Toolchain Files
-#### [toolchain/build-gcc-sysroot.sh](../toolchain/build-gcc-sysroot.sh)
-- **Usage:** Builds a minimal cross-compilation sysroot for `riscv64-unknown-elf` target, containing GCC runtime builtins (libgcc) needed by Clang's LLD linker when performing LTO linking. Installs into `$RISCV/riscv64-unknown-elf/`.
-- **Why:** Even in `-nostdlib` bare-metal freestanding builds, some low-level operations (e.g., `__udivti3` for 128-bit division) are not inlined by LLVM and require the GCC runtime. LTO linking particularly needs compatible builtins.
-- **Where:** Run once during toolchain bootstrap: `bash toolchain/build-gcc-sysroot.sh`. The result is referenced via `--sysroot` flag in `toolchain/riscv-clang.cmake`.
-
 #### [toolchain/build-llvm.sh](../toolchain/build-llvm.sh)
 - **Usage:** Builds LLVM/Clang from a pinned version with full RISC-V target support, including experimental extensions (Zbc, Zvbc). Installs into `$RISCV/bin/`.
 - **Why:** System-provided Clang may not support `-menable-experimental-extensions` or may have outdated RISC-V extension definitions. Building from source ensures correct Zbc/Zvbc codegen and flag parsing.
 - **Where:** Run once during environment setup: `bash toolchain/build-llvm.sh`. The resulting Clang is used by all CMake builds and scripts.
-
-#### [toolchain/build-qemu.sh](../toolchain/build-qemu.sh)
-- **Usage:** Builds QEMU `riscv64-softmmu` from source with the `virt` machine support needed for HQC KAT execution. Installs into `$RISCV/bin/`.
-- **Why:** QEMU provides the fastest functional correctness loop for scalar polymul variants (~10–60 seconds per full KAT suite). A specific QEMU version is required to match the expected UART/HTIF communication protocol.
-- **Where:** Run during simulator provisioning: `bash toolchain/build-qemu.sh`. The binary is called by `sim/qemu/run.sh` and all KAT CI workflows.
 
 #### [toolchain/build-spike.sh](../toolchain/build-spike.sh)
 - **Usage:** Builds Spike ISS (RISC-V instruction set simulator) from source with recent extension support, including Zvbc (vector carry-less multiply). Installs into `$RISCV/bin/` and provides the `spike` binary used for instruction-count evaluation and trace generation. The build is intentionally separate from the rest of the toolchain so simulator capability can be updated without disturbing the compiler path.
@@ -433,11 +420,6 @@ hqc-riscv/
 - **Where:** Called after running the Zvbc variants on Spike with `--profile` and commit logging enabled.
 
 ### Test Files
-#### [tests/CMakeLists.txt](../tests/CMakeLists.txt)
-- **Usage:** Test build entrypoint registering test subdirectories (`bench/`, `kat/`, `unit/`, `ct/`) and wiring test target configuration. Includes per-subdirectory CMakeLists.txt files that define the actual test executables.
-- **Why:** Keeps test build logic separated from top-level orchestration, improving maintainability and making it easy to enable/disable test categories.
-- **Where:** Included by the top-level CMakeLists.txt during the CMake configuration phase.
-
 #### [tests/bench/bench_kem.c](../tests/bench/bench_kem.c)
 - **Usage:** End-to-end KEM benchmark harness measuring full `crypto_kem_keypair`, `crypto_kem_enc`, and `crypto_kem_dec` cycles. Runs N_ITER iterations (typically N_ITER=1 or 10), captures `rdcycle` before/after each operation, and emits min/median/max CSV output for result aggregation.
 - **Why:** Full-KEM instruction counts are the primary thesis metric. Running all three operations measures realistic deployment cost, not just the `vect_mul()` microbenchmark.
@@ -492,16 +474,6 @@ hqc-riscv/
 - **Usage:** Unified KAT orchestrator: `--variant <name> --level <128|192|256|all> [--spike]`. Uses QEMU by default for fast functional verification and optionally Spike via `--spike`.
 - **Why:** Provides one correctness entrypoint for local and CI use while preserving a deterministic Spike fallback for difficult debug cases.
 - **Where:** Called by direct developer testing and CI workflows.
-
-#### [tests/unit/CMakeLists.txt](../tests/unit/CMakeLists.txt)
-- **Usage:** Unit test build configuration registering individual test targets for GF(2^m) arithmetic, polynomial operations, and decoder correctness checks.
-- **Why:** Isolates unit-test logic from integration/KAT builds, enabling faster feedback on algorithm components without full KEM runs.
-- **Where:** Included by [tests/CMakeLists.txt](../tests/CMakeLists.txt).
-
-#### [tests/unit/test_poly_helpers.c](../tests/unit/test_poly_helpers.c)
-- **Usage:** Unit tests for [src/poly_mul/common/poly_helpers.c](../src/poly_mul/common/poly_helpers.c) helper functions. Tests polynomial copy, XOR, clear, and format conversion correctness.
-- **Why:** Catches helper regressions before they propagate to full benchmark/KAT flows.
-- **Where:** Executed via the repository test workflows and local developer test runs.
 
 ### Script Files
 #### [scripts/implemented_variants.txt](../scripts/implemented_variants.txt)

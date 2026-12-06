@@ -10,7 +10,7 @@
  * read-modify-write pattern of the vclmul_leaf schoolbook loop.
  *
  * Standalone (not part of CMake / Makefile.hw):
- *   gcc -O2 -march=rv64gcv_zbc_zvbc tests/bench/vclmul_probe.c -o vclmul_probe
+ *   gcc -O2 -march=rv64gcv_zbc_zvbc experiments/EXP-zvbc-leaf-regacc/vclmul_probe.c -o vclmul_probe
  *   taskset -c 7 ./vclmul_probe
  *
  * Cycles come from perf_event_open (user-only), since rdcycle is normally

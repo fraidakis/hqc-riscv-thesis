@@ -409,7 +409,7 @@ experiments:
     date: 2026-12-05
     hypothesis: >
       On the SpacemiT X100 (K3, VLEN=256) the vector_zvk polymul is 2.3x slower
-      than vector_rvv despite 2.7x fewer instructions. tests/bench/vclmul_probe.c
+      than vector_rvv despite 2.7x fewer instructions. experiments/EXP-zvbc-leaf-regacc/vclmul_probe.c
       shows vclmul itself is pipelined (2 elem/cycle) but the leaf's 2n
       overlapping vle/vxor/vse RMWs of r serialise through store->load
       forwarding (16.5 vs 11 cyc per RMW at m4). Accumulating in registers
