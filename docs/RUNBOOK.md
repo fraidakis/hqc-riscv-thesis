@@ -25,26 +25,23 @@ Implemented runnable variants are listed in [scripts/implemented_variants.txt](.
 Use the unified KAT runner directly:
 
 ```bash
-./scripts/test/run_kat.sh --variant <name> --level <128|192|256|all> [--spike]
+./scripts/test/run_kat.sh --variant <name> --level <128|192|256|all> [--qemu]
 ```
 
 Examples:
 
 ```bash
-# Default simulator path (QEMU)
-./scripts/test/run_kat.sh --variant karatsuba_zvbc --level 128
+# Default simulator path (Spike)
+./scripts/test/run_kat.sh --variant vector_zvk --level 128
 
 # Full matrix for one variant
-./scripts/test/run_kat.sh --variant karatsuba_zbc --level all
-
-# Optional Spike fallback
-./scripts/test/run_kat.sh --variant karatsuba_zvbc --level 128 --spike
+./scripts/test/run_kat.sh --variant scalar_zb --level all
 ```
 
 Notes:
 
-- QEMU is now the default KAT simulator because it executes heavy Zvbc rejection-sampling paths much faster in this environment.
-- Spike remains available as an explicit fallback with --spike.
+- Spike is the default KAT simulator and the golden reference. It is ~1.5x slower than QEMU on the optimized variants and ~7x slower on `scalar_ref` (measured 2026-12-06), which is acceptable.
+- `--qemu` is an optional faster path for local functional checks; CI uses Spike.
 - KAT references are read from tests/kat/PQCkemKAT_128.rsp, tests/kat/PQCkemKAT_192.rsp, and tests/kat/PQCkemKAT_256.rsp.
 
 ## 3. Benchmarking Pipeline (Stateless)
@@ -127,13 +124,12 @@ python3 scripts/report/extract_results.py --latex > results/reports/tables/table
 | Did correctness break? | ./scripts/test/run_kat.sh --variant karatsuba_zbc --level 128 |
 | Did all levels pass for a variant? | ./scripts/test/run_kat.sh --variant karatsuba_zbc --level all |
 | Need faster vector-KAT loop? | ./scripts/test/run_kat.sh --variant karatsuba_zvbc --level 128 |
-| Need deterministic ISS fallback? | ./scripts/test/run_kat.sh --variant karatsuba_zvbc --level 128 --spike |
 | Run full stateless analysis? | ./scripts/report/run_full_analysis.sh --variant karatsuba_zbc --level all |
 
 ## 8. Notes
 
 - Keep Spike for deterministic instruction-count benchmarking and profiling.
-- Keep QEMU as default for KAT correctness throughput.
+- Use Spike for KAT correctness too (CI does as well); QEMU is optional.
 - Prefer the stateless full-analysis wrapper for reproducible thesis artifacts.
 
 ---

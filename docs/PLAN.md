@@ -114,7 +114,7 @@ Empirical conclusion so far:
 | Component | Source codebase | Reuse level | RISC-V adaptation |
 |---|---|---|---|
 | KEM framework (KeyGen, Encaps, Decaps, FO transform) | HQC Reference C | 100% reuse | compile for `riscv64-unknown-elf` |
-| KAT vectors and baseline behavior | HQC Reference C | 100% reuse | run on QEMU and Spike for each track |
+| KAT vectors and baseline behavior | HQC Reference C | 100% reuse | run on Spike for each track |
 | FAFFT algorithm (recursion, basis conversion, CRT ideas) | Jang et al. FAFFT_HQC | partial reuse | port C logic; replace ARM-specific arithmetic |
 | FAFFT GF(2^m) butterfly | this thesis | new code | `clmul` / `clmulh` + reduction |
 | FAFFT XOR combines | this thesis | new code | RVV `vle64.v` / `vxor.vv` / `vse64.v` helpers |
@@ -148,7 +148,7 @@ workflows are maintained only in `RUNBOOK.md`.
 **Implementation steps and historical notes:**
 
 1. Build the reference `karatsuba_ref` implementation for HQC-128/192/256.
-2. Run KAT on QEMU and Spike to lock in correctness before any optimization.
+2. Run KAT on Spike to lock in correctness before any optimization.
 3. Measure Spike instruction counts for both the `vect_mul` micro-benchmark and
    the full KEM operations (keypair, encaps, decaps).
 4. Generate instruction-frequency histograms and an `llvm-mca` baseline for the

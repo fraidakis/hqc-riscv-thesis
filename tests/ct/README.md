@@ -32,24 +32,3 @@ The constant-time property of our implementations is documented through:
 - **Empirical dudect measurement**: Statistical timing verification on BPI-F3
   hardware for Tier 1/2 variants (see `tests/ct_dudect/`).
 
-### Future: Making Valgrind Work for RISC-V Variants
-
-A cross-compiled QEMU user-mode approach could enable Valgrind-based CT checks:
-
-```bash
-# Requires riscv64-linux-gnu toolchain (NOT bare-metal elf)
-riscv64-linux-gnu-gcc -march=rv64gc_zbc -O2 \
-    -I... tests/ct/ct_harness.c src/mult/karatsuba_zbc/gf2x_clmul.c ... \
-    -o build/ct/ct_hqc128_scalar_zb_riscv
-
-# Run via QEMU user-mode + Valgrind
-qemu-riscv64 valgrind --tool=memcheck --error-exitcode=1 \
-    ./build/ct/ct_hqc128_scalar_zb_riscv
-```
-
-Requirements:
-- `gcc-riscv64-linux-gnu` or `clang --target=riscv64-linux-gnu` with sysroot
-- QEMU user-mode (`qemu-riscv64`) with transparent binfmt registration
-- Valgrind compiled for RISC-V (or running under QEMU's Valgrind passthrough)
-
-This remains future work — the thesis CT claims rely on Zkt + dudect.
