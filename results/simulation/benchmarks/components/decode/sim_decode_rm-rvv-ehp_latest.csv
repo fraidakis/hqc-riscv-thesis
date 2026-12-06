@@ -1,7 +1,7 @@
-# date: 2026-06-30 22:26
-# commit: bdd9cf4
+# date: 2026-12-06 12:02
+# commit: 07cde4a
 # Decode variant: rm_rvv_EHP
 level,op,instructions,codesize
-128,decode,176475,11926
-192,decode,223745,15132
-256,decode,587259,20250
+128,decode,180953,14838
+192,decode,229472,18090
+256,decode,596454,23270
