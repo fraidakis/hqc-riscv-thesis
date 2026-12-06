@@ -34,6 +34,11 @@ Options:
   --quality QUALITY       Iteration quality: dev or publish (hw only, default: dev)
   --remote HOST           Deploy and run on remote HOST via SSH (hw only, default: root@192.168.1.50)
   --local                 Run directly on this machine (hw only)
+  --board bpi-f3|k3       Hardware board (hw only, default: bpi-f3). Selects the
+                          supported variants, isolation policy and results dir:
+                            bpi-f3 → results/hardware/benchmarks/   (X60, no Zvbc)
+                            k3     → results/hardware/k3/benchmarks/ (X100, Zvbc,
+                                     no sudo: taskset only, no isolation)
   --keccak IMPL           Keccak implementation override (e.g., ref, opt)
   --decode IMPL           Decode implementation override (e.g., ref, scalar_zb, rvv, zvbc, rm_rvv_EHP)
   --pgo                   Enable PGO (profile-guided optimization) for hw builds (kem/mul only)
@@ -66,6 +71,7 @@ QUALITY="dev"
 REMOTE=""
 REMOTE_EXPLICIT=0
 LOCAL_MODE=0
+BOARD="bpi-f3"
 KECCAK_IMPL=""
 DECODE_IMPL=""
 PGO=0
@@ -133,6 +139,15 @@ while [[ $# -gt 0 ]]; do
         --local)
             LOCAL_MODE=1
             shift
+            ;;
+        --board)
+            if [[ $# -lt 2 ]]; then
+                echo "ERROR: --board requires a value (bpi-f3 or k3)" >&2
+                usage >&2
+                exit 1
+            fi
+            BOARD="$2"
+            shift 2
             ;;
         --keccak)
             if [[ $# -lt 2 ]]; then
@@ -223,6 +238,13 @@ if [[ "$QUALITY" != "dev" && "$QUALITY" != "publish" ]]; then
     exit 1
 fi
 
+# Validate board (hw only)
+if [[ "$BOARD" != "bpi-f3" && "$BOARD" != "k3" ]]; then
+    echo "ERROR: --board must be 'bpi-f3' or 'k3', got: '$BOARD'" >&2
+    exit 1
+fi
+export HQC_HW_BOARD="$BOARD"
+
 # ── Expand level ─────────────────────────────────────────────────────────────
 if [[ "$LEVEL" == "all" ]]; then
     LEVELS="128 192 256"
@@ -273,7 +295,7 @@ _box_line "$(printf 'Platform: %-5s  Mode: %-7s  Variant: %s' "$PLATFORM" "$MODE
 # Second detail line
 _detail="$(printf 'Level: %-5s' "$LEVEL")"
 if [[ "$PLATFORM" == "hw" ]]; then
-    _detail+="$(printf '  Quality: %-7s' "$QUALITY")"
+    _detail+="$(printf '  Quality: %-7s  Board: %s' "$QUALITY" "$BOARD")"
     if [[ -n "$REMOTE" ]]; then
         _detail+="  Remote: ${REMOTE}"
     elif [[ "$LOCAL_MODE" -eq 1 ]]; then
@@ -529,7 +551,7 @@ case "$PLATFORM" in
         # ── Load credentials ─────────────────────────────────────────────
         CREDS_FILE="${REPO_ROOT}/docs/hardware/BPI-F3/bpi-f3-credentials.env"
         BPI_PASS=""
-        if [[ -f "$CREDS_FILE" ]]; then
+        if [[ "$BOARD" == "bpi-f3" && -f "$CREDS_FILE" ]]; then
             # shellcheck source=/dev/null
             source "$CREDS_FILE"
             BPI_PASS="${BPI_PASS:-}"
@@ -541,7 +563,7 @@ case "$PLATFORM" in
         fi
 
         # ── Default remote when not explicitly specified ─────────────────
-        if [[ "$REMOTE_EXPLICIT" -eq 0 && "$LOCAL_MODE" -eq 0 ]]; then
+        if [[ "$BOARD" == "bpi-f3" && "$REMOTE_EXPLICIT" -eq 0 && "$LOCAL_MODE" -eq 0 ]]; then
             REMOTE="${BPI_USER:-root}@${BPI_HOST:-192.168.1.50}"
         fi
 
@@ -611,6 +633,8 @@ case "$PLATFORM" in
         }
 
         set_governor() {
+            # k3 (cloud host): no sudo — and a password prompt would hang the run.
+            if [[ "$BOARD" == "k3" ]]; then return 0; fi
             run_cmd "echo performance | sudo tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor >/dev/null 2>&1 || true"
         }
 
@@ -621,9 +645,21 @@ case "$PLATFORM" in
         }
 
         # ── Variant expansion ────────────────────────────────────────
-        # Hardware (BPI-F3) supports: scalar_ref, scalar_zb, vector_rvv.
-        # vector_zvk requires Zvbc/Zvbb extensions not available on this SoC.
-        HW_SUPPORTED_VARIANTS=(scalar_ref scalar_zb vector_rvv)
+        # BPI-F3 (X60) supports: scalar_ref, scalar_zb, vector_rvv.
+        # vector_zvk requires Zvbc/Zvbb, available on the K3 (X100) only.
+        case "$BOARD" in
+            k3) HW_SUPPORTED_VARIANTS=(scalar_ref scalar_zb vector_rvv vector_zvk) ;;
+            *)  HW_SUPPORTED_VARIANTS=(scalar_ref scalar_zb vector_rvv) ;;
+        esac
+
+        # ── Board sanity check: k3 must actually have Zvbc ──────────
+        if [[ "$BOARD" == "k3" ]]; then
+            if ! run_cmd "grep -qm1 '^isa.*_zvbc' /proc/cpuinfo"; then
+                echo "ERROR: --board k3 but the target CPU does not report Zvbc in /proc/cpuinfo." >&2
+                echo "       Wrong host? (remote='${REMOTE:-local}')" >&2
+                exit 1
+            fi
+        fi
 
         bench_load_implemented_variants "$REPO_ROOT"
 
@@ -698,7 +734,10 @@ case "$PLATFORM" in
             esac
 
             local exec_prefix
-            if [[ "$QUALITY" == "publish" ]]; then
+            if [[ "$BOARD" == "k3" ]]; then
+                # No sudo on the cloud host: plain taskset on X100 core 7.
+                exec_prefix="$(hw_isolation_exec_prefix_unprivileged 7)"
+            elif [[ "$QUALITY" == "publish" ]]; then
                 exec_prefix="$(hw_isolation_exec_prefix 7)"
             else
                 exec_prefix="$(hw_isolation_exec_prefix_unprivileged 7)"
@@ -773,23 +812,28 @@ ${output}"
             slug="$(bench_variant_slug "$variant")"
             timestamp="$(date +'%Y-%m-%d_%H-%M')"
 
-            # Auto-map keccak/decode implementations from variant
+            # Auto-map keccak/decode implementations from variant.
+            # Use the user's CLI overrides (snapshotted before the loop), not the
+            # globals: bench_parse_track_args overwrites KECCAK_IMPL/DECODE_IMPL,
+            # so with --variant all the first variant's decoder would otherwise
+            # leak into every later variant (e.g. vector_zvk built with ref).
             local track_args=("--variant" "$variant")
-            if [[ -n "$KECCAK_IMPL" ]]; then
-                track_args+=("--keccak" "$KECCAK_IMPL")
+            if [[ -n "$USER_KECCAK_IMPL" ]]; then
+                track_args+=("--keccak" "$USER_KECCAK_IMPL")
             fi
-            if [[ -n "$DECODE_IMPL" ]]; then
-                track_args+=("--decode" "$DECODE_IMPL")
+            if [[ -n "$USER_DECODE_IMPL" ]]; then
+                track_args+=("--decode" "$USER_DECODE_IMPL")
             fi
             bench_parse_track_args "${track_args[@]}"
 
             # Determine operation and output directory based on MODE
-            local op out_dir
+            local op out_dir hw_root
+            hw_root="$(bench_hw_results_root)"
             case "$MODE" in
-                kem)     op="kem";     out_dir="${REPO_ROOT}/results/hardware/benchmarks/kem" ;;
-                mul)     op="mul";     out_dir="${REPO_ROOT}/results/hardware/benchmarks/components/poly_mul" ;;
-                keccak)  op="keccak";  out_dir="${REPO_ROOT}/results/hardware/benchmarks/components/keccak" ;;
-                decode)  op="decode";  out_dir="${REPO_ROOT}/results/hardware/benchmarks/components/decode" ;;
+                kem)     op="kem";     out_dir="${hw_root}/kem" ;;
+                mul)     op="mul";     out_dir="${hw_root}/components/poly_mul" ;;
+                keccak)  op="keccak";  out_dir="${hw_root}/components/keccak" ;;
+                decode)  op="decode";  out_dir="${hw_root}/components/decode" ;;
             esac
             # Route ablation variants to ablation/ subdirectory
             if bench_is_ablation_variant "$variant" "$MODE"; then
@@ -879,6 +923,8 @@ ${accumulated_rows}"
         }
 
         # ── Main execution ───────────────────────────────────────────
+        USER_KECCAK_IMPL="$KECCAK_IMPL"
+        USER_DECODE_IMPL="$DECODE_IMPL"
         deploy
         set_governor
 
@@ -888,6 +934,10 @@ ${accumulated_rows}"
             _do_isolate=1
         elif [[ "$ISOLATE" -eq -1 && "$QUALITY" == "publish" ]]; then
             _do_isolate=1
+        fi
+        if [[ "$BOARD" == "k3" && "$_do_isolate" -eq 1 ]]; then
+            echo "[k3] Isolation needs root — not available on the cloud host; running without it." >&2
+            _do_isolate=0
         fi
 
         if [[ "$_do_isolate" -eq 1 && "$LOCAL_MODE" -eq 1 ]]; then

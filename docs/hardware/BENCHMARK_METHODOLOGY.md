@@ -505,3 +505,28 @@ This visually demonstrates the cumulative optimization impact.
 □ Cross-ref: Compare with published HQC numbers (with caveats)
 □ Reproduce: Document exact versions, flags, kernel, board
 ```
+
+---
+
+## Appendix: Second board — SpacemiT K3 / X100 on Cloud-V (`--board k3`)
+
+`vector_zvk` needs Zvbc/Zvbb, which the X60 lacks. It is measured on a Cloud-V
+K3 host (`ssh cloudv`, cores 0–7 = X100, VLEN=256, GCC 15.2). That host is shared and
+gives no root, so the setup differs from the BPI-F3:
+
+- No sudo: plain `taskset -c 7`, no `nice -n -20`, no IRQ/ASLR isolation, governor
+  left as is (`userspace`, fixed 2.0 GHz). CSV headers record `isolation_*: off`.
+- Results go to `results/hardware/k3/benchmarks/` with `# platform: k3`, so the
+  BPI-F3 CSVs under `results/hardware/benchmarks/` are never overwritten.
+- `--variant all` includes `vector_zvk`; the decode matrix adds `zvbc`.
+
+The board holds a git checkout (laptop remote `cloudv:hqc-riscv`, pushed to with
+`receive.denyCurrentBranch=updateInstead`), so no GitHub credentials live on it:
+
+```bash
+git push cloudv main                                    # laptop
+ssh cloudv; cd hqc-riscv; tmux new -s bench             # board
+./scripts/bench/run_hw_matrix.sh --board k3 --local --quality dev
+git add results/hardware/k3 && git commit -m "perf(results): ..."
+git pull cloudv main && git push origin main            # laptop
+```
