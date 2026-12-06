@@ -32,7 +32,7 @@ runs:
 
     - name: Restore RISC-V toolchain cache
       id: tc-cache
-      uses: actions/cache@v4
+      uses: actions/cache@v5
       with:
         path: ${{ runner.temp }}/riscv
         key: riscv64-elf-gcc-${{ runner.os }}-ubuntu-24.04-${{ inputs.toolchain-tag }}
