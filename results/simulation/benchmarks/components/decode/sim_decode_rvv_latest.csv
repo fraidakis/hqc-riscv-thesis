@@ -1,7 +1,7 @@
-# date: 2026-06-30 16:55
-# commit: 14074be
+# date: 2026-12-06 12:00
+# commit: 07cde4a
 # Decode variant: rvv
 level,op,instructions,codesize
-128,decode,134737,12532
-192,decode,168915,15744
-256,decode,429339,20866
+128,decode,139512,11606
+192,decode,175274,14038
+256,decode,438238,12432
