@@ -1,143 +1,63 @@
 name: Setup RISC-V Environment
-description: Install system dependencies and configure system-provided RISC-V toolchain
+description: >
+  Install the riscv-collab prebuilt bare-metal GCC toolchain (cached) plus
+  QEMU system-mode from apt, and export RISCV/PATH for the CMake toolchain file.
 
 inputs:
+  toolchain-tag:
+    description: riscv-collab/riscv-gnu-toolchain release tag (needs GCC >= 14 for Zvbc intrinsics)
+    required: false
+    default: '2026.10.29'
+  qemu:
+    description: Install qemu-system-riscv64 (needed to run KATs)
+    required: false
+    default: 'true'
   additional-packages:
-    description: 'Additional APT packages to install (space-separated)'
+    description: Additional APT packages to install (space-separated)
     required: false
     default: ''
 
 runs:
   using: composite
   steps:
-    - name: Install system dependencies
+    - name: Install APT packages
       shell: bash
       run: |
-        sudo apt-get update -qq
-        base_packages="cmake ninja-build device-tree-compiler python3 libboost-regex-dev libboost-system-dev build-essential bison flex texinfo gawk"
-        riscv_packages="clang-18 lld-18 gcc-riscv64-unknown-elf libnewlib-riscv64-unknown-elf libc6-dev-riscv64-cross qemu-user qemu-system-misc"
-        additional="${{ inputs.additional-packages }}"
-        if ! sudo apt-get install -y $base_packages $riscv_packages $additional; then
-          echo "::warning:: libnewlib-riscv64-unknown-elf unavailable; retrying with picolibc-riscv64-unknown-elf"
-          riscv_packages_fallback="clang-18 lld-18 gcc-riscv64-unknown-elf picolibc-riscv64-unknown-elf libc6-dev-riscv64-cross qemu-user qemu-system-misc"
-          sudo apt-get install -y $base_packages $riscv_packages_fallback $additional
+        pkgs="${{ inputs.additional-packages }}"
+        [[ "${{ inputs.qemu }}" == "true" ]] && pkgs="qemu-system-misc $pkgs"
+        if [[ -n "${pkgs// }" ]]; then
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends $pkgs
         fi
 
-        if ! command -v qemu-system-riscv64 >/dev/null 2>&1; then
-          echo "::error:: qemu-system-riscv64 not found after package installation"
-          exit 1
-        fi
+    - name: Restore RISC-V toolchain cache
+      id: tc-cache
+      uses: actions/cache@v4
+      with:
+        path: ${{ runner.temp }}/riscv
+        key: riscv64-elf-gcc-${{ runner.os }}-ubuntu-24.04-${{ inputs.toolchain-tag }}
 
-    - name: Provide unversioned LLVM binary aliases
+    - name: Download RISC-V toolchain
+      if: steps.tc-cache.outputs.cache-hit != 'true'
       shell: bash
-      run: |
-        sudo ln -sf /usr/bin/clang-18 /usr/bin/clang
-        sudo ln -sf /usr/bin/clang++-18 /usr/bin/clang++
-        sudo ln -sf /usr/bin/lld-18 /usr/bin/lld
-        sudo ln -sf /usr/bin/ld.lld-18 /usr/bin/ld.lld
-        sudo ln -sf /usr/bin/llvm-ar-18 /usr/bin/llvm-ar
-        sudo ln -sf /usr/bin/llvm-ranlib-18 /usr/bin/llvm-ranlib
-        sudo ln -sf /usr/bin/llvm-objcopy-18 /usr/bin/llvm-objcopy
-        sudo ln -sf /usr/bin/llvm-objdump-18 /usr/bin/llvm-objdump
-        sudo ln -sf /usr/bin/llvm-strip-18 /usr/bin/llvm-strip
-
-    - name: Normalize bare-metal sysroot layout
-      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
       run: |
         set -euo pipefail
+        cd "$RUNNER_TEMP"
+        gh release download "${{ inputs.toolchain-tag }}" \
+          --repo riscv-collab/riscv-gnu-toolchain \
+          --pattern 'riscv64-elf-ubuntu-24.04-gcc.tar.xz'
+        tar xf riscv64-elf-ubuntu-24.04-gcc.tar.xz   # extracts to ./riscv
+        rm riscv64-elf-ubuntu-24.04-gcc.tar.xz
 
-        target_sysroot="/usr/riscv64-unknown-elf"
-        sudo mkdir -p "$target_sysroot"
-
-        find_first_existing_file() {
-          local needle="$1"
-          shift
-          local candidates=("$@")
-          local d
-          for d in "${candidates[@]}"; do
-            if [[ -f "$d/$needle" ]]; then
-              printf '%s\n' "$d"
-              return 0
-            fi
-          done
-          return 1
-        }
-
-        find_dynamic_sysroot_dir() {
-          local needle="$1"
-          local found
-          found="$(find /usr -type f -name "$needle" 2>/dev/null | grep -E '/(riscv64-unknown-elf|newlib|picolibc)/' | head -n1 || true)"
-          if [[ -n "$found" ]]; then
-            dirname "$found"
-            return 0
-          fi
-          return 1
-        }
-
-        # Ensure include path expected by toolchain flags exists.
-        if [[ ! -f "$target_sysroot/include/string.h" ]]; then
-          include_candidates=(
-            "/usr/riscv64-unknown-elf/include"
-            "/usr/include/newlib"
-            "/usr/lib/riscv64-unknown-elf/newlib/include"
-            "/usr/lib/newlib/include"
-            "/usr/lib/picolibc/riscv64-unknown-elf/include"
-            "/usr/riscv64-unknown-elf/picolibc/include"
-          )
-
-          include_dir="$(find_first_existing_file string.h "${include_candidates[@]}" || true)"
-          if [[ -z "$include_dir" ]]; then
-            include_dir="$(find_dynamic_sysroot_dir string.h || true)"
-          fi
-          if [[ -n "$include_dir" ]]; then
-            sudo ln -sfn "$include_dir" "$target_sysroot/include"
-          fi
-        fi
-
-        # Ensure library path expected by toolchain flags exists.
-        if [[ ! -f "$target_sysroot/lib/libc.a" ]]; then
-          lib_candidates=(
-            "/usr/riscv64-unknown-elf/lib"
-            "/usr/lib/riscv64-unknown-elf/newlib"
-            "/usr/lib/riscv64-unknown-elf"
-            "/usr/lib/newlib"
-            "/usr/lib/picolibc/riscv64-unknown-elf/lib"
-            "/usr/riscv64-unknown-elf/picolibc/lib"
-          )
-
-          lib_dir="$(find_first_existing_file libc.a "${lib_candidates[@]}" || true)"
-          if [[ -z "$lib_dir" ]]; then
-            lib_dir="$(find_dynamic_sysroot_dir libc.a || true)"
-          fi
-          if [[ -n "$lib_dir" ]]; then
-            sudo ln -sfn "$lib_dir" "$target_sysroot/lib"
-          fi
-        fi
-
-        if [[ ! -f "$target_sysroot/include/string.h" ]]; then
-          echo "::error:: Unable to locate bare-metal C headers (string.h) for riscv64-unknown-elf"
-          exit 1
-        fi
-        if [[ ! -f "$target_sysroot/lib/libc.a" ]]; then
-          echo "::error:: Unable to locate bare-metal C library (libc.a) for riscv64-unknown-elf"
-          exit 1
-        fi
-
-        echo "::notice:: Normalized sysroot include: $(readlink -f "$target_sysroot/include")"
-        echo "::notice:: Normalized sysroot lib: $(readlink -f "$target_sysroot/lib")"
-
-    - name: Source toolchain environment and persist
+    - name: Export toolchain environment
       shell: bash
       run: |
-        export RISCV="/usr"
-        if [[ ! -x "$RISCV/bin/clang" ]]; then
-          echo "::error:: RISC-V toolchain not found at RISCV=$RISCV"
-          echo "::error:: Expected compiler: $RISCV/bin/clang"
-          exit 1
-        fi
-
+        RISCV="$RUNNER_TEMP/riscv"
+        "$RISCV/bin/riscv64-unknown-elf-gcc" --version | head -1
         echo "RISCV=$RISCV" >> "$GITHUB_ENV"
         echo "$RISCV/bin" >> "$GITHUB_PATH"
-
-        echo "::notice:: RISC-V toolchain configured: RISCV=$RISCV"
-        echo "::notice:: clang: $(which clang)"
+        if [[ "${{ inputs.qemu }}" == "true" ]]; then
+          qemu-system-riscv64 --version | head -1
+        fi

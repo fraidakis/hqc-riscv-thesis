@@ -1,97 +1,94 @@
-name: CI Matrix Build And Analysis
+name: CI
+
+# Correctness gate for the mainstream polymul variants:
+#   kat  — build + KAT (100 vectors) at HQC-128/192/256 under QEMU, one job per
+#          mainstream variant (scalar_ref, scalar_zb, vector_rvv, vector_zvk). vector_zvk additionally
+#          checks that vclmul really ends up in the ELF.
+#   lint — clang-tidy (scripts/ci/lint.sh) over all three decoder configs, plus
+#          experiments/manifest.yaml schema validation.
+# Performance numbers come from Spike/hardware runs, not from CI.
 
 on:
   workflow_dispatch:
   push:
-    branches: [main, dev]
+    branches: [main]
     paths-ignore:
       - '**.md'
       - 'docs/**'
-      - '.gitignore'
-      - 'scripts/report/**'
       - 'results/**'
-      - 'experiments/**'
+      - 'experiments/dropped/**'
+      - 'scripts/report/**'
+      - '.gitignore'
   pull_request:
     branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'results/**'
+      - 'experiments/dropped/**'
+      - 'scripts/report/**'
+      - '.gitignore'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  prepare:
-    name: Prepare Variant Matrix
+  kat:
+    name: KAT ${{ matrix.variant }}
     runs-on: ubuntu-24.04
-    outputs:
-      variants: ${{ steps.variants.outputs.variants }}
-    steps:
-      - uses: actions/checkout@v5
-
-      - uses: ./.github/actions/parse-variants
-        id: variants
-
-      - name: Validate variant matrix JSON
-        run: |
-          variants='${{ steps.variants.outputs.variants }}'
-          if [[ -z "$variants" ]] || [[ "$variants" == "null" ]]; then
-            echo "::error:: Variant matrix is empty or invalid"
-            echo "Output was: $variants"
-            exit 1
-          fi
-          echo "::notice:: Variant matrix JSON validated: $variants"
-
-  build-test-analyze:
-    name: CI (${{ matrix.variant }} / HQC-${{ matrix.level }})
-    runs-on: ubuntu-24.04
-    needs: prepare
     strategy:
-      # fail-fast: false ensures all matrix combinations run even if some fail
-      # This allows better insight into which variants/levels pass or fail independently
       fail-fast: false
       matrix:
-        level: [128]
-        # variant: ${{ fromJson(needs.prepare.outputs.variants) }}
-        variant: ['fafft_zbc']
-
+        # Mainstream variants only; ablations (_A, _AC, _D, _V, ...) are
+        # checked manually with run_kat.sh when they are touched.
+        variant: [scalar_ref, scalar_zb, vector_rvv, vector_zvk]
     steps:
-      - name: Checkout
-        uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with:
+          submodules: recursive
+
+      - uses: ./.github/actions/setup-riscv-env
+
+      # run_kat.sh configures and builds its own build/qemu/kat_* dir, choosing
+      # the decoder track from the variant suffix (lib_bench.sh).
+      - name: KAT HQC-128/192/256 (QEMU)
+        run: ./scripts/test/run_kat.sh --variant ${{ matrix.variant }} --level all --qemu
+
+      - name: Verify vclmul opcodes and ISA attributes
+        if: matrix.variant == 'vector_zvk'
+        run: |
+          elf=$(ls build/qemu/kat_*/hqc128_vector_zvk.elf | head -1)
+          bash scripts/ci/check_opcodes.sh riscv64-unknown-elf-objdump "$elf"
+          bash scripts/ci/check_isa_string.sh "$elf"
+
+  lint:
+    name: Lint + manifest
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
         with:
           submodules: recursive
 
       - uses: ./.github/actions/setup-riscv-env
         with:
-          additional-packages: 'clang-tidy jq'
+          qemu: 'false'
+          additional-packages: clang-tidy-18 python3-yaml
 
-      - name: Restore QEMU build cache
-        uses: actions/cache@v4
-        with:
-          path: build/qemu
-          key: qemu-build-${{ runner.os }}-${{ matrix.level }}-${{ matrix.variant }}-${{ hashFiles('CMakeLists.txt', 'cmake/**', 'src/**', 'tests/**', 'scripts/implemented_variants.txt') }}
+      - name: Validate experiments manifest
+        run: python3 scripts/ci/validate_manifest.py
 
-      - name: Restore Spike build cache
-        uses: actions/cache@v4
-        with:
-          path: build/spike
-          key: spike-build-${{ runner.os }}-${{ matrix.level }}-${{ matrix.variant }}-${{ hashFiles('CMakeLists.txt', 'cmake/**', 'src/**', 'tests/**', 'scripts/implemented_variants.txt') }}
-
-      - name: Configure CMake for QEMU
-        run: |
-          cmake -S . -B build/qemu -G Ninja \
-            -DCMAKE_TOOLCHAIN_FILE=toolchain/riscv-gcc.cmake \
-            -DHQC_SIM=qemu
-
-      - name: Configure CMake for Spike
-        run: |
-          cmake -S . -B build/spike -G Ninja \
-            -DCMAKE_TOOLCHAIN_FILE=toolchain/riscv-gcc.cmake \
-            -DHQC_SIM=spike \
-            -DBENCH_N_ITER=1
-
-      - name: Build variant targets
-        run: |
-          cmake --build build/qemu --target hqc${{ matrix.level }}_${{ matrix.variant }} -j$(nproc)
-          cmake --build build/spike --target hqc${{ matrix.level }}_${{ matrix.variant }} -j$(nproc)
-
-      - name: KAT regression gate (ctest)
-        run: ctest --test-dir build/qemu --output-on-failure
-      - name: Static analysis (lint.sh)
-        run: bash scripts/ci/lint.sh
+      - name: clang-tidy (ref / rvv / zvbc decoder configs)
         env:
-          BUILD_DIR: build/qemu
+          CLANG_TIDY: clang-tidy-18
+        run: |
+          rc=0
+          for d in ref rvv zvbc; do
+            cmake -S . -B build/lint-$d \
+              -DCMAKE_TOOLCHAIN_FILE=toolchain/riscv-gcc.cmake \
+              -DHQC_SIM=qemu -DHQC_DECODE_IMPL=$d -DCMAKE_EXPORT_COMPILE_COMMANDS=ON > /dev/null
+            echo "::group::lint ($d decoder)"
+            BUILD_DIR=build/lint-$d bash scripts/ci/lint.sh || rc=1
+            echo "::endgroup::"
+          done
+          exit $rc
