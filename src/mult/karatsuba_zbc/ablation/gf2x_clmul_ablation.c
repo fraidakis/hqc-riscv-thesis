@@ -88,7 +88,7 @@ void clmul64(uint64_t a, uint64_t b, uint64_t *lo, uint64_t *hi)
  * Requires A=1 (word-level clmul) and C=1 (specialized tree for fixed sizes).
  * Activated as part of the B (assign-on-first-write) policy.
  */
-#include "clmul_leaf_specialized.h"
+#include "../clmul_leaf_specialized.h"
 #endif /* ABLATION_NOINIT */
 
 /* ── Generic leaf multiply ───────────────────────────────────────────────
@@ -156,9 +156,49 @@ static void schoolbook_mul(uint64_t *r, const uint64_t *a, const uint64_t *b, si
  */
 
 #if ABLATION_NOINIT
-#include "karatsuba_specialized_gen.h"
+/* Direct-write combine helpers called by karatsuba_specialized_gen.h.
+ * Must stay identical to the ones in ../gf2x_clmul.c (production scalar_zb). */
+static __attribute__((always_inline)) inline
+void scalar_copy_u64(uint64_t * __restrict__ dst,
+                     const uint64_t * __restrict__ src,
+                     size_t n_words)
+{
+    for (size_t i = 0; i < n_words; i++)
+        dst[i] = src[i];
+}
+
+static __attribute__((always_inline)) inline
+void scalar_xor_u64(uint64_t * __restrict__ dst,
+                    const uint64_t * __restrict__ src1,
+                    const uint64_t * __restrict__ src2,
+                    size_t n_words)
+{
+    for (size_t i = 0; i < n_words; i++)
+        dst[i] = src1[i] ^ src2[i];
+}
+
+static __attribute__((always_inline)) inline
+void scalar_xor3_u64(uint64_t       * __restrict__ dst,
+                     const uint64_t * __restrict__ src_zmid,
+                     const uint64_t * __restrict__ src_z0,
+                     const uint64_t * __restrict__ src_z2,
+                     size_t n_words)
+{
+    if (src_z0 && src_z2) {
+        for (size_t i = 0; i < n_words; i++)
+            dst[i] ^= src_zmid[i] ^ src_z0[i] ^ src_z2[i];
+    } else if (src_z0) {
+        for (size_t i = 0; i < n_words; i++)
+            dst[i] ^= src_zmid[i] ^ src_z0[i];
+    } else {
+        for (size_t i = 0; i < n_words; i++)
+            dst[i] ^= src_zmid[i];
+    }
+}
+
+#include "../karatsuba_specialized_gen.h"
 #else
-#include "karatsuba_specialized_memset_gen.h"
+#include "../karatsuba_specialized_memset_gen.h"
 #endif
 
 #elif ABLATION_SYMMETRIC_TREE
@@ -167,7 +207,7 @@ static void schoolbook_mul(uint64_t *r, const uint64_t *a, const uint64_t *b, si
  * Requires ABLATION_NOINIT=1 (assign-on-first-write discipline).
  */
 
-#include "karatsuba_specialized_symmetric_gen.h"
+#include "../karatsuba_specialized_symmetric_gen.h"
 
 #else /* !ABLATION_AP2 && !ABLATION_SYMMETRIC_TREE — generic recursion */
 
