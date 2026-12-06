@@ -1,7 +1,7 @@
-# date: 2026-06-28 13:21
-# commit: 2464b5e
+# date: 2026-12-06 16:50
+# commit: 266c023
 # Multiplication variant: vector_rvv_D
 level,op,instructions,codesize
-128,vect_mul,181330,10364
-192,vect_mul,565941,9756
-256,vect_mul,1310994,8748
+128,vect_mul,181330,11234
+192,vect_mul,565941,10626
+256,vect_mul,1251903,12820
