@@ -5,6 +5,9 @@ Supports backends via --mode:
   --mode zbc      Scalar zbc: direct-write (noinit) or memset recomposition
   --mode rvv      RVV: direct-write z0/z2 to r, inline RVV intrinsics, tuned LMUL
   --mode rvv_noD  RVV vectorized recomposition without direct-write (ablation)
+  --mode rvv_D    RVV direct-write tree with all-scalar ta/tb prep + recomposition
+                  (ablation vector_rvv_D: D without V; hybrid threshold forced
+                  above every root, so no RVV intrinsics appear in the tree)
   --mode zvbc     Zvbc vector: vclmul_leaf, direct-write recomposition (same as rvv)
 
 Split rule:
@@ -55,6 +58,13 @@ _MODE_CONFIG: dict[str, dict] = {
         "out": REPO_ROOT / "src/mult/karatsuba_rvv/ablation/karatsuba_rvv_ablation_v_only_gen.h",
         "guard": "HQC_KARATSUBA_RVV_ABLATION_V_ONLY_GEN_H",
         "leaf_fn": "scalar",
+    },
+    "rvv_D": {
+        "out": REPO_ROOT / "src/mult/karatsuba_rvv/ablation/karatsuba_rvv_ablation_dw_scalar_gen.h",
+        "guard": "HQC_KARATSUBA_RVV_ABLATION_DW_SCALAR_GEN_H",
+        "leaf_fn": "scalar",
+        # Emitted with the rvv tree logic; see main() for the threshold override.
+        "emit_as": "rvv",
     },
     "zvbc": {
         "out": REPO_ROOT / "src/mult/karatsuba_zvbc/karatsuba_zvbc_specialized_gen.h",
@@ -844,8 +854,9 @@ def generate_header(mode: str, threshold: int, leaf_style: str = "noinit",
         out.append("#endif")
         out.append("")
 
+    emit_mode = cfg.get("emit_as", mode)
     for n in ordered:
-        out.append(emit_function(n, mode, threshold, leaf_style))
+        out.append(emit_function(n, emit_mode, threshold, leaf_style))
 
     out.append("#endif")
     out.append("")
@@ -858,7 +869,7 @@ def main() -> None:
     )
     parser.add_argument(
         "--mode",
-        choices=["zbc", "rvv", "rvv_noD", "zvbc"],
+        choices=["zbc", "rvv", "rvv_noD", "rvv_D", "zvbc"],
         required=True,
         help="Backend mode: zbc (scalar clmul), rvv (RVV direct-write), rvv_noD (RVV vectorized recomposition without direct-write), zvbc (Zvbc vclmul)",
     )
@@ -916,6 +927,12 @@ def main() -> None:
     if args.rvv_hybrid_threshold is not None:
         global RVV_HYBRID_THRESHOLD
         RVV_HYBRID_THRESHOLD = args.rvv_hybrid_threshold
+
+    # rvv_D: every level takes the scalar (n <= threshold) path.
+    if args.mode == "rvv_D":
+        if args.rvv_hybrid_threshold is not None:
+            sys.exit("Error: --rvv-hybrid-threshold is fixed for --mode rvv_D")
+        RVV_HYBRID_THRESHOLD = max(ROOT_NS)
 
     if args.output is not None:
         out_path = Path(args.output)
