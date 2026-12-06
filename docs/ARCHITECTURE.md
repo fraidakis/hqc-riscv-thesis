@@ -24,7 +24,7 @@ Implemented polymul set is tracked in [scripts/implemented_variants.txt](../scri
 
 ```mermaid
 flowchart LR
-  A[Configure + Build] --> B[Run: QEMU or Spike]
+  A[Configure + Build] --> B[Run: Spike]
   B --> C[Collect: CSV, logs, traces]
   C --> D[Report: tables, plots, dashboards]
 
@@ -84,8 +84,7 @@ hqc-riscv/
 ├── sim/                             # Bare-metal runtime and simulator runners
 │   ├── common/
 │   ├── qemu/
-│   ├── spike/
-│   └── rtl-marian/
+│   └── spike/
 │
 ├── tests/                           # KAT, bench, and CT harnesses
 │   ├── bench/
@@ -150,7 +149,7 @@ hqc-riscv/
 - **Where:** Invoked by every `cmake -S . -B build` configure step locally, in CI, and in all benchmark automation scripts.
 
 #### [README.md](../README.md#L1)
-- **Usage:** Quick-start onboarding guide providing prerequisites, toolchain version expectations, one-command build/run procedures for QEMU KAT and Spike benchmarking, and navigation links to deeper methodology and runbook documents.
+- **Usage:** Quick-start onboarding guide providing prerequisites, toolchain version expectations, one-command build/run procedures for Spike KAT and benchmarking, and navigation links to deeper methodology and runbook documents.
 - **Why:** Minimizes setup friction and prevents operational drift between contributors, CI, and thesis-stage result collection.
 - **Where:** Read first by new contributors. Referenced by the project wiki and CI workflow startup instructions.
 
@@ -195,7 +194,7 @@ hqc-riscv/
 #### [toolchain/riscv-clang.cmake](../toolchain/riscv-clang.cmake#L1)
 - **Usage:** CMake cross-toolchain file specifying the Clang compiler, ISA/ABI, and bare-metal linking contract. It sets `CMAKE_C_COMPILER` and `CMAKE_ASM_COMPILER` to the cross Clang binary, then fixes the HQC ISA string to `-march=rv64gcv_zbc_zbb_zbkb_zvbc -mabi=lp64d` so the same extension set is used for every build. The file also applies `-menable-experimental-extensions`, `-fno-tree-vectorize`, and `-fuse-ld=lld -nostartfiles -nostdlib --gc-sections` so the emitted ELF is freestanding and still capable of Zvbc code generation. The sysroot path is resolved through a fallback search that prefers the configured toolchain locations instead of hard-coded absolute paths.
 - **Why:** Bare-metal RISC-V builds need an explicit ISA/ABI contract, because the wrong extension string can silently change the generated code or cause runtime traps on Spike. Disabling auto-vectorization keeps the measurement surface honest by ensuring all SIMD in this project is handwritten. The sysroot search logic exists because different developer setups place LLVM, Spike, and GCC runtime components in different directories, and the thesis workflow needs to tolerate that variance.
-- **Where:** Passed via `-DCMAKE_TOOLCHAIN_FILE=toolchain/riscv-clang.cmake` in every CMake configure invocation. It is used by all build trees, including the QEMU correctness build, the Spike benchmark build, and the CI workflows that compile the KAT and Zvbc targets.
+- **Where:** Passed via `-DCMAKE_TOOLCHAIN_FILE=toolchain/riscv-clang.cmake` in every CMake configure invocation. It is used by all build trees, including the Spike build trees and the CI workflows that compile the KAT and Zvbc targets.
 
 #### [toolchain/riscv-gcc.cmake](../toolchain/riscv-gcc.cmake)
 - **Usage:** Alternative CMake cross-toolchain file using GCC instead of Clang, configured for the same ISA/ABI and bare-metal options but with GCC toolchain paths and linker. Enables compiler-comparison experiments without reconfiguring the entire build system.
@@ -220,13 +219,13 @@ hqc-riscv/
 
 ### Source Files: Common
 #### [src/common/bench.c](../src/common/bench.c)
-- **Usage:** Bare-metal measurement primitives implementing `hqc_rdcycle()` (reads the RISC-V `mcycle` CSR), `hqc_htif_puts()`, `hqc_htif_putu64()`, and `hqc_htif_exit()`. Provides two output backends selectable at compile-time: Spike HTIF (via `tohost` memory-mapped I/O) and QEMU UART, controlled by `HQC_SIM_QEMU`.
+- **Usage:** Bare-metal measurement primitives implementing `hqc_rdcycle()` (reads the RISC-V `mcycle` CSR), `hqc_htif_puts()`, `hqc_htif_putu64()`, and `hqc_htif_exit()`. Provides two output backends selectable at compile-time: Spike HTIF (via `tohost` memory-mapped I/O) and QEMU UART (optional, not used in CI), controlled by `HQC_SIM_QEMU`.
 - **Why:** Bare-metal targets have no OS or libc. The `mcycle` CSR is the authoritative cycle counter (maps to Spike's retired instruction count); HTIF and UART are the only ways to communicate results back to the host.
 - **Where:** Compiled into every KAT, BENCH, and POLYMUL_BENCH target via `LOCAL_COMMON_SOURCES`. Called directly by [tests/kat/kat_gen.c](../tests/kat/kat_gen.c), benchmark harnesses, and mini_bench.
 
 #### [src/common/bench.h](../src/common/bench.h)
 - **Usage:** Public header exposing the timing and output API: macros and inline functions for cycle measurement, formatted I/O, and simulator exit, enabling all test and benchmark code to use a consistent timing interface.
-- **Why:** Centralizes the contract between measurement primitives and benchmark code, reducing coupling and enabling easy backend switching (Spike ↔ QEMU) at compile time.
+- **Why:** Centralizes the contract between measurement primitives and benchmark code, reducing coupling and keeping the optional QEMU backend a compile-time switch.
 - **Where:** Included by all benchmark and timing-sensitive code.
 
 #### [src/common/hqc_parameters.h](../src/common/hqc_parameters.h)
@@ -391,13 +390,8 @@ hqc-riscv/
 
 #### [sim/qemu/run.sh](../sim/qemu/run.sh)
 - **Usage:** Generic QEMU ELF runner for HQC workloads. Resolves `qemu-system-riscv64`, auto-builds the requested ELF if a CMake cache is present, and executes the binary in `virt` system mode with the required hardware flags.
-- **Why:** QEMU is the simulator-specific execution layer for correctness checks. Keeping the hardware configuration here preserves the test/simulator separation of concerns.
-- **Where:** Called by [scripts/test/run_kat.sh](../scripts/test/run_kat.sh) by default (QEMU-first KAT path).
-
-#### [sim/rtl-marian/README.md](../sim/rtl-marian/README.md)
-- **Usage:** Integration guide for running HQC binaries on the PULP Ara / Marian open-source RISC-V vector processor RTL. Documents Verilator and QuestaSim simulation setup, binary loading procedures, and cycle-accurate result collection.
-- **Why:** RTL simulation is the third tier of the evaluation framework (after Spike ISS and QEMU DBT), providing cycle-accurate results including pipeline effects invisible to in-order ISS models. RTL serves as the upper-bound validation for Zvbc speedup claims.
-- **Where:** Read by developers setting up RTL co-simulation. References helper scripts like [sim/rtl-marian/load_binary.py](load_binary.py).
+- **Why:** Optional fast functional path for local KAT runs; Spike is the golden reference (including CI).
+- **Where:** Called by [scripts/test/run_kat.sh](../scripts/test/run_kat.sh) when `--qemu` is passed.
 
 #### [scripts/report/parse_commits.py](../scripts/report/parse_commits.py)
 - **Usage:** Python script parsing Spike `--log-commits` trace output into aggregated instruction statistics. Extracts opcode frequencies, identifies hot loops, and generates instruction-mix CSV files keyed by opcode category.
@@ -463,7 +457,7 @@ hqc-riscv/
 #### [tests/kat/kat_check.py](../tests/kat/kat_check.py)
 - **Usage:** Post-run verification script comparing KAT output to expected NIST vectors. Parses hex shared-secret lines from bare-metal output and compares against `vendor/hqc-ref/KAT/hqc-{1,3,5}/PQCkemKAT_*.rsp`.
 - **Why:** Provides a scriptable pass/fail verdict for the full 100-vector KAT suite, enabling automated CI gating.
-- **Where:** Called by [scripts/test/run_kat.sh](../scripts/test/run_kat.sh) after QEMU/Spike execution.
+- **Where:** Called by [scripts/test/run_kat.sh](../scripts/test/run_kat.sh) after Spike execution.
 
 #### [tests/kat/kat_gen.c](../tests/kat/kat_gen.c#L1)
 - **Usage:** Bare-metal KAT runner. Loops over 100 pre-seeded vectors from `tests/kat/generated/kat_seeds_<LEVEL>.h`, initializes the AES-CTR DRBG for each, calls `crypto_kem_keypair`/`crypto_kem_enc`/`crypto_kem_dec`, verifies `ss_enc == ss_dec`, and emits shared secrets as hex for external diffing against NIST vectors. Compiled with `HQC_KAT_MODE=1`.
@@ -471,7 +465,7 @@ hqc-riscv/
 - **Where:** Compiled into all 18 KAT targets (6 variants × 3 levels). Output processed by [scripts/test/run_kat.sh](../scripts/test/run_kat.sh) and [tests/kat/kat_check.py](../tests/kat/kat_check.py).
 
 #### [scripts/test/run_kat.sh](../scripts/test/run_kat.sh)
-- **Usage:** Unified KAT orchestrator: `--variant <name> --level <128|192|256|all> [--spike]`. Uses QEMU by default for fast functional verification and optionally Spike via `--spike`.
+- **Usage:** Unified KAT orchestrator: `--variant <name> --level <128|192|256|all> [--qemu]`. Uses Spike by default (golden reference, also in CI); `--qemu` is an optional faster local path.
 - **Why:** Provides one correctness entrypoint for local and CI use while preserving a deterministic Spike fallback for difficult debug cases.
 - **Where:** Called by direct developer testing and CI workflows.
 
@@ -598,7 +592,7 @@ hqc-riscv/
 - **Where:** Consulted during onboarding and before large refactors. Referenced by developers and CI maintainers.
 
 #### [docs/METHODOLOGY.md](../docs/METHODOLOGY.md#L1)
-- **Usage:** Formal measurement methodology for benchmark tools, metrics interpretation, and statistical justification. Explains: why retired instruction count is the primary metric (not wall-clock), the CPI dilemma resolution via instruction mix + LLVM-MCA, tool ranking (Spike ISS for reference, QEMU for functional tests, RTL for cycle-accurate bounds). Cites relevant literature (Zhang et al., TCHES 2025).
+- **Usage:** Formal measurement methodology for benchmark tools, metrics interpretation, and statistical justification. Explains: why retired instruction count is the primary metric (not wall-clock), the CPI dilemma resolution via instruction mix + LLVM-MCA, tool ranking (Spike ISS as golden reference for KATs and instruction counts, RTL for cycle-accurate bounds; QEMU optional for fast local functional checks). Cites relevant literature (Zhang et al., TCHES 2025).
 - **Why:** Defends reproducibility and correctness of thesis-level claims. Provides the methodological foundation for all performance conclusions.
 - **Where:** Referenced by results/reports documents and thesis material. Required reading for result interpretation.
 

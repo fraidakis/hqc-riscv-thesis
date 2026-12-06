@@ -41,22 +41,20 @@ Command workflows, rationale, and roadmap are maintained in:
 # 1. Set up environment
 source toolchain/toolchain.env
 
-# 2. Configure QEMU and Spike build trees
-cmake -S . -B build/qemu -DCMAKE_TOOLCHAIN_FILE=toolchain/riscv-gcc.cmake -DHQC_SIM=qemu
+# 2. Configure the Spike build tree (Spike is the default and golden reference)
 cmake -S . -B build/spike -DCMAKE_TOOLCHAIN_FILE=toolchain/riscv-gcc.cmake -DHQC_SIM=spike -DBENCH_N_ITER=1
 
 # 3. Build all targets
-cmake --build build/qemu -j$(nproc)
+cmake --build build/spike -j$(nproc)
 
-# 4. Run KAT under QEMU
-./scripts/test/run_kat.sh --variant scalar_ref --level 128 --qemu
+# 4. Run KAT under Spike
+./scripts/test/run_kat.sh --variant scalar_ref --level 128
 ```
 
 ## Simulation Targets
 
-- **Spike** — functional ISA simulation with `sim/spike/run.sh` (`--clean` for timing, `--profile` for traces)
-- **QEMU** — system-mode emulation via `sim/qemu/run.sh`
-- **Marian/Ara** — RTL co-simulation (see [sim/rtl-marian/README.md](sim/rtl-marian/README.md))
+- **Spike** — golden-reference ISA simulation with `sim/spike/run.sh` (`--clean` for timing, `--profile` for traces). Used for KATs and all simulated benchmarks.
+- **QEMU** — optional fast functional path (`run_kat.sh --qemu`, `HQC_SIM=qemu`); not used in CI and never for timing.
 
 ## Toolchain
 
@@ -65,7 +63,6 @@ cmake --build build/qemu -j$(nproc)
 | GCC         | 15.2.0    | `~/Thesis/installed-tools/bin/riscv64-unknown-elf-gcc` |
 | Clang/LLVM  | 21.1.1    | `~/Thesis/installed-tools/bin/clang`      |
 | Spike       | latest    | `~/Thesis/installed-tools/bin/spike`      |
-| QEMU        | 10.2.2    | `~/Thesis/installed-tools/bin/qemu-system-riscv64` |
 
 ## Variant Index
 

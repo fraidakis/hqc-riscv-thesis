@@ -53,7 +53,7 @@ _start:
     call main
 
     /* ── 6. Exit via tohost (HTIF) ───────────────────────────────── */
-    /* Write (return_code << 1) | 1 to tohost to signal Spike/QEMU exit */
+    /* Write (return_code << 1) | 1 to tohost to signal Spike exit */
     slli a0, a0, 1
     ori  a0, a0, 1
     la   t0, tohost
