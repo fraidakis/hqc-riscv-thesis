@@ -433,7 +433,7 @@ hqc-riscv/
 #### [tests/ct/ct_harness.c](../tests/ct/ct_harness.c)
 - **Usage:** Constant-time verification harness entrypoint for side-channel analyses. Sets up test scenarios and invokes side-channel tools (ctgrind, dudect).
 - **Why:** Constant-time behavior is a security-critical property. Automated CT regression checks prevent silent CT leakage during SIMD optimization.
-- **Where:** Used by [scripts/ci/check_ct.sh](../scripts/ci/check_ct.sh) and `.github/workflows/ct-verify.yml`.
+- **Where:** Used by [scripts/ci/check_ct.sh](../scripts/ci/check_ct.sh) (manual; host-only, so only `scalar_ref` actually runs).
 
 #### [tests/kat/generated/.gitkeep](../tests/kat/generated/.gitkeep)
 - **Usage:** Placeholder keeping the generated KAT seed directory versioned when generated headers are not yet committed.
@@ -519,17 +519,17 @@ hqc-riscv/
 #### [scripts/ci/check_ct.sh](../scripts/ci/check_ct.sh)
 - **Usage:** Entry script for constant-time verification checks. Runs ctgrind-based taint analysis or dudect statistical timing tests on KEM implementations and exits non-zero on CT violations.
 - **Why:** Constant-time behavior is a security-critical property. Automated CI enforcement prevents regressions during optimization.
-- **Where:** Used in CT verification workflows and called by `.github/workflows/ct-verify.yml`.
+- **Where:** Manual use only (no CI workflow); RISC-V-only variants are skipped on x86-64.
 
 #### [scripts/ci/check_isa_string.sh](../scripts/ci/check_isa_string.sh)
 - **Usage:** Reads the ELF NOTES section and verifies that the ISA attribute string includes expected extensions (e.g., `zbc`, `zvbc`, `zicntr`). Exits non-zero if mismatches are found.
 - **Why:** An ELF with the wrong ISA string can pass compilation but trap at runtime on Spike when encountering unrecognized instructions. This check catches ISA mismatches before test execution.
-- **Where:** Called by `.github/workflows/opcode-verify.yml`.
+- **Where:** Called by the `kat (vector_zvk)` job in `.github/workflows/ci.yml`.
 
 #### [scripts/ci/check_opcodes.sh](../scripts/ci/check_opcodes.sh)
 - **Usage:** Disassembles `hqc128_fafft_zvbc.elf` and verifies presence of `vclmul` and `clmul` opcode mnemonics in the output. Exits non-zero if expected opcodes are absent.
 - **Why:** Ensures the compiler actually emitted target ISA extensions rather than silently falling back to scalar code. Guards against `-menable-experimental-extensions` regression.
-- **Where:** Called by `.github/workflows/opcode-verify.yml` and by the `verify_vclmul` CMake custom target.
+- **Where:** Called by the `kat (vector_zvk)` job in `.github/workflows/ci.yml` and by the `verify_vclmul` CMake custom target.
 
 #### [scripts/ci/lint.sh](../scripts/ci/lint.sh)
 - **Usage:** Runs clang-tidy based static checks with project-specific check configuration. Excludes analysis on files with RVV-width-specific pragmas where host analysis is unsupported.
@@ -679,30 +679,10 @@ hqc-riscv/
 - **Where:** Referenced by [experiments/manifest.yaml](../experiments/manifest.yaml) as part of experiment lifecycle tracking.
 
 ### Workflow Files
-#### [.github/workflows/ci.yml](../.github/workflows/ci.yml#L1)
-- **Usage:** Main CI orchestration workflow triggered on every push/PR. Coordinates build, static checks (lint, opcode verification, ISA string validation), KAT correctness gates, and optional profiling/report jobs. Defines job matrix for parallel execution across security levels and variants.
-- **Why:** Provides centralized automation gate for project quality, ensuring every commit passes correctness and ISA compliance checks before merge.
-- **Where:** Triggered by GitHub Actions on push/PR events. Calls CMake build, KAT scripts, and CI scripts.
-
-#### [.github/workflows/ct-verify.yml](../.github/workflows/ct-verify.yml)
-- **Usage:** Dedicated workflow for constant-time verification tasks. Runs ctgrind and dudect analyses on KEM implementations and reports violations or passes.
-- **Why:** Ensures side-channel checks are continuously enforced, preventing CT regressions during optimization work.
-- **Where:** Executes [scripts/ci/check_ct.sh](../scripts/ci/check_ct.sh) and stores verification outputs in [results/ct_verify/](../results/ct_verify/).
-
-#### [.github/workflows/kat.yml](../.github/workflows/kat.yml)
-- **Usage:** KAT matrix workflow spanning levels/variants with a QEMU-default path and optional Spike fallback coverage.
-- **Why:** Protects cryptographic correctness compatibility through automation, gating releases and major changes.
-- **Where:** Runs KAT scripts ([scripts/test/run_kat.sh](../scripts/test/run_kat.sh)) in CI jobs on push/PR events.
-
-#### [.github/workflows/main_cycle_history.yml](../.github/workflows/main_cycle_history.yml)
-- **Usage:** Automates historical cycle/instruction result tracking over mainline evolution. Runs benchmarks on a schedule or manual trigger, commits results to a history branch, and plots trends.
-- **Why:** Preserves longitudinal performance trends for regression visibility and project health tracking.
-- **Where:** Produces history artifacts from scheduled or triggered runs. Results accumulated for trend analysis over time.
-
-#### [.github/workflows/opcode-verify.yml](../.github/workflows/opcode-verify.yml)
-- **Usage:** Verifies ISA/opcode expectations by running opcode and ISA-string validation checks on compiled binaries. Confirms intended instructions (vclmul, clmul) are emitted and targets are compiled for expected extensions.
-- **Why:** Guards against silent compiler fallback from target opcodes or ISA string mismatches that would cause runtime traps.
-- **Where:** Runs [scripts/ci/check_opcodes.sh](../scripts/ci/check_opcodes.sh) and [scripts/ci/check_isa_string.sh](../scripts/ci/check_isa_string.sh) in CI jobs.
+#### [.github/workflows/ci.yml](../.github/workflows/ci.yml)
+- **Usage:** The only CI workflow (push/PR to `main`, manual dispatch). `kat` job: one job per mainstream variant (`scalar_ref`, `scalar_zb`, `vector_rvv`, `vector_zvk`), running `scripts/test/run_kat.sh --level all --qemu`. For `vector_zvk` it also runs `check_opcodes.sh` and `check_isa_string.sh` on the ELF. `lint` job: `validate_manifest.py` plus `lint.sh` over the ref/rvv/zvbc decoder configs.
+- **Toolchain:** [.github/actions/setup-riscv-env](../.github/actions/setup-riscv-env/action.yml) installs the cached riscv-collab prebuilt `riscv64-elf-ubuntu-24.04-gcc` release, plus `qemu-system-misc` from apt.
+- **Not in CI:** constant-time checks (dudect runs on the BPI-F3, see `tests/ct_dudect/`) and cycle/instruction counts (Spike and hardware, see `scripts/bench/`).
 
 ### Results and Vendor Notes
 - [results/](../results/): Generated benchmark corpus, profiling data, CT verification outputs, and report artifacts. Organized by platform (simulation/hardware), category (benchmarks/profiling), and variant. Key subdirectories: `simulation/benchmarks/components/` (polymul/keccak/decode CSVs), `simulation/profiling/` (traces/cpi/cache/mem_access/histograms), `hardware/benchmarks/` (kem/components), `ct_verify/` (valgrind_ct/dudect), `reports/` (figures/tables/scoreboards/variants/summaries).
