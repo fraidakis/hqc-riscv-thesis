@@ -64,7 +64,8 @@ Requirements for the fallback:
 - **sshpass** exposes the password in `/proc/<pid>/cmdline` — any local user can
   see it. This is acceptable for a lab dev board with a default password, but
   should not be used for sensitive hosts.
-- The credentials file (`bpi-f3-credentials.env`) is gitignored and never committed.
+- The credentials file (`bpi-f3-credentials.env`) is gitignored and must not be
+  committed; copy `bpi-f3-credentials.env.example` to create it.
 - SSH keys are the proper solution. The sshpass path exists only for
   out-of-the-box convenience before keys are configured.
 
