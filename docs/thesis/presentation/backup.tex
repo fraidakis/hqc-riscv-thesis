@@ -143,8 +143,8 @@
   \begin{itemize}\small
     \item \code{expand\_and\_sum} (bit-extraction): \insn{vid} για shift amounts $[0,\ldots,31]$, \insn{vsrl.vv}$+$\insn{vand} εξάγει \num{32} bits/word (\en{SEW=32}, \en{LMUL=4})
     \item \code{hadamard} (7-pass FHT): \num{64} butterfly ζεύγη με \insn{vlse16} (strided, byte-stride \num{4}), \num{6} vector εντολές/pass έναντι \num{896} scalar 
-    \item \code{find\_peaks} (argmax): \insn{vredmaxu}$+$\insn{vmseq}/\insn{vfirst\_m} σε ένα pass (\en{LMUL=8})
-    \item \en{RS} Στάδιο~A (syndromes): dot-product επί του \GF{2^8}
+    \item \code{find\_peaks} (argmax): 32-bit κλειδί $|t|\,\|\,(127-i)\,\|\,[t>0]$, μέγιστο με αριθμητική επιλογή και δέντρο \insn{vslidedown}
+    \item \en{RS} Στάδιο~A (syndromes): \en{Horner}, ένα syndrome ανά lane, bit-sliced \GF{2^8} πολλαπλασιασμός με public σταθερές $x\alpha^k$ (
   \end{itemize}
 \end{frame}
 
