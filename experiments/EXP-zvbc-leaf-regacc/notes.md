@@ -8,7 +8,7 @@ when VLEN is too small. The mode is chosen with `-DREGACC_MODE=1|2|3` (default 3
 
 On the SpacemiT X100 (K3, VLEN=256), `vector_zvk` polymul is 2.3x slower than
 `vector_rvv` even though it retires 2.7x fewer instructions.
-`tests/bench/vclmul_probe.c` shows:
+`experiments/EXP-zvbc-leaf-regacc/vclmul_probe.c` shows:
 
 - `vclmul`/`vclmulh` are pipelined: 2 elements per cycle, 3-cycle latency at m1.
 - Vector loads and stores are slow: about 21 B/cycle for loads and 16 B/cycle
