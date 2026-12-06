@@ -1,12 +1,14 @@
 name: CI
 
 # Correctness gate for the mainstream polymul variants:
-#   kat  — build + KAT (100 vectors) at HQC-128/192/256 under QEMU, one job per
-#          mainstream variant (scalar_ref, scalar_zb, vector_rvv, vector_zvk). vector_zvk additionally
-#          checks that vclmul really ends up in the ELF.
+#   kat  — build + KAT (100 vectors) at HQC-128/192/256 under Spike (the same
+#          simulator and HTIF build path that produce the thesis numbers), one job per
+#          optimized variant (scalar_zb, vector_rvv, vector_zvk). vector_zvk additionally
+#          checks that vclmul really ends up in the ELF. The scalar_ref baseline is
+#          pure vendor code and runs separately in kat-ref.yml.
 #   lint — clang-tidy (scripts/ci/lint.sh) over all three decoder configs, plus
 #          experiments/manifest.yaml schema validation.
-# Performance numbers come from Spike/hardware runs, not from CI.
+# Performance numbers come from local Spike/hardware runs, not from CI.
 
 on:
   workflow_dispatch:
@@ -40,9 +42,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Mainstream variants only; ablations (_A, _AC, _D, _V, ...) are
-        # checked manually with run_kat.sh when they are touched.
-        variant: [scalar_ref, scalar_zb, vector_rvv, vector_zvk]
+        # Optimized variants only; ablations (_A, _AC, _D, _V, ...) are
+        # checked manually with run_kat.sh when they are touched. scalar_ref
+        # lives in kat-ref.yml (only runs when its inputs change).
+        variant: [scalar_zb, vector_rvv, vector_zvk]
     steps:
       - uses: actions/checkout@v5
         with:
@@ -50,15 +53,15 @@ jobs:
 
       - uses: ./.github/actions/setup-riscv-env
 
-      # run_kat.sh configures and builds its own build/qemu/kat_* dir, choosing
+      # run_kat.sh configures and builds its own build/spike/kat_* dir, choosing
       # the decoder track from the variant suffix (lib_bench.sh).
-      - name: KAT HQC-128/192/256 (QEMU)
-        run: ./scripts/test/run_kat.sh --variant ${{ matrix.variant }} --level all --qemu
+      - name: KAT HQC-128/192/256 (Spike)
+        run: ./scripts/test/run_kat.sh --variant ${{ matrix.variant }} --level all
 
       - name: Verify vclmul opcodes and ISA attributes
         if: matrix.variant == 'vector_zvk'
         run: |
-          elf=$(ls build/qemu/kat_*/hqc128_vector_zvk.elf | head -1)
+          elf=$(ls build/spike/kat_*/hqc128_vector_zvk.elf | head -1)
           bash scripts/ci/check_opcodes.sh riscv64-unknown-elf-objdump "$elf"
           bash scripts/ci/check_isa_string.sh "$elf"
 
@@ -72,7 +75,7 @@ jobs:
 
       - uses: ./.github/actions/setup-riscv-env
         with:
-          qemu: 'false'
+          spike: 'false'
           additional-packages: clang-tidy-18 python3-yaml
 
       - name: Validate experiments manifest
@@ -86,7 +89,7 @@ jobs:
           for d in ref rvv zvbc; do
             cmake -S . -B build/lint-$d \
               -DCMAKE_TOOLCHAIN_FILE=toolchain/riscv-gcc.cmake \
-              -DHQC_SIM=qemu -DHQC_DECODE_IMPL=$d -DCMAKE_EXPORT_COMPILE_COMMANDS=ON > /dev/null
+              -DHQC_SIM=spike -DHQC_DECODE_IMPL=$d -DCMAKE_EXPORT_COMPILE_COMMANDS=ON > /dev/null
             echo "::group::lint ($d decoder)"
             BUILD_DIR=build/lint-$d bash scripts/ci/lint.sh || rc=1
             echo "::endgroup::"

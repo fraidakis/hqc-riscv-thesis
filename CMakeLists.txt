@@ -43,9 +43,10 @@ include(cmake/options.cmake)
 include(cmake/hqc_core.cmake)
 
 # ── Simulator backend ─────────────────────────────────────────────────────────
-# HQC_SIM=qemu  (default) — UART output + test-finisher (for qemu-system-riscv64 virt)
-# HQC_SIM=spike           — HTIF tohost/fromhost output  (for Spike ISS)
-set(HQC_SIM "qemu" CACHE STRING "Simulator backend: qemu or spike")
+# HQC_SIM=spike (default) — HTIF tohost/fromhost output (Spike ISS, golden reference)
+# HQC_SIM=qemu            — UART output + test-finisher (qemu-system-riscv64 virt).
+#                           Optional fast path for local runs (run_kat.sh --qemu); CI uses Spike.
+set(HQC_SIM "spike" CACHE STRING "Simulator backend: spike (default) or qemu")
 message(STATUS "Simulator backend: ${HQC_SIM}")
 
 if(HQC_SIM STREQUAL "spike")
@@ -57,7 +58,7 @@ elseif(HQC_SIM STREQUAL "qemu")
     set(BENCH_SIM_RUNNER "${CMAKE_SOURCE_DIR}/sim/qemu/run.sh")
     set(BENCH_SIM_ARGS "")
 else()
-    message(FATAL_ERROR "Unsupported HQC_SIM='${HQC_SIM}'. Use 'qemu' or 'spike'.")
+    message(FATAL_ERROR "Unsupported HQC_SIM='${HQC_SIM}'. Use 'spike' or 'qemu'.")
 endif()
 
 set(HQC_TRACE_MODE 0 CACHE STRING "Compile trace/hist benchmark binaries without warm-up loops")
@@ -553,7 +554,7 @@ foreach(LEVEL ${SECURITY_LEVELS})
         endif()
 
         # CTest KAT gate — must pass before any branch is merged.
-        # run_kat.sh drives simulator (Spike by default, QEMU with --qemu) and diffs against .rsp
+        # run_kat.sh drives simulator (Spike, also in CI; --qemu optional) and diffs against .rsp
         add_test(
             NAME "kat_${KAT_TARGET}"
             COMMAND ${CMAKE_SOURCE_DIR}/scripts/test/run_kat.sh

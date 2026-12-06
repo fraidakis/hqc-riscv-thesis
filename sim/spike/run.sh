@@ -30,7 +30,7 @@ fi
 ELF="${1:?Usage: $0 [--clean|--profile] <elf> [flags...]}"
 shift || true
 RISCV="${RISCV:-$HOME/Thesis/installed-tools}"
-SPIKE="$RISCV/bin/spike"
+SPIKE="${SPIKE:-$RISCV/bin/spike}"   # CI exports SPIKE (separate prefix)
 
 # ── Auto-build: rebuild the specific ELF target before running ────────────────
 _BUILD_DIR="$(dirname "$ELF")"

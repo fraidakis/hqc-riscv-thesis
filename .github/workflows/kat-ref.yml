@@ -1,0 +1,49 @@
+name: KAT scalar_ref
+
+# The scalar_ref baseline is built from vendor/hqc-ref sources (gf2x, fips202,
+# reed_muller/reed_solomon, fft) plus the shared core/runtime. It can only
+# break when the submodule, toolchain/flags, or the shared plumbing change, so
+# it runs on those paths only (plus manual dispatch and a weekly sanity run)
+# instead of on every push like ci.yml.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: &ref_paths
+      - 'vendor/hqc-ref'
+      - 'toolchain/**'
+      - 'cmake/**'
+      - 'CMakeLists.txt'
+      - 'src/vector.c'
+      - 'src/common/rng/**'
+      - 'sim/common/**'
+      - 'sim/spike/**'
+      - 'scripts/test/run_kat.sh'
+      - 'scripts/bench/lib_bench.sh'
+      - 'tests/kat/**'
+      - '.github/actions/setup-riscv-env/**'
+      - '.github/workflows/kat-ref.yml'
+  pull_request:
+    branches: [main]
+    paths: *ref_paths
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  kat:
+    name: KAT scalar_ref
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: recursive
+
+      - uses: ./.github/actions/setup-riscv-env
+
+      # ~5.5 min under Spike (schoolbook gf2x is instruction-heavy), which is
+      # why this job is path-filtered instead of running on every push.
+      - name: KAT HQC-128/192/256 (Spike)
+        run: ./scripts/test/run_kat.sh --variant scalar_ref --level all

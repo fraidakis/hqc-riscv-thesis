@@ -22,8 +22,9 @@ Flags:
     --level <value>    Security level(s) to run.
                        Accepts: 128, 192, 256, all, or comma-separated values
                        (example: 128,192,256). Default: all.
-    --qemu             Use QEMU instead of Spike (default: Spike).
-    --spike            Alias for default Spike mode (kept for backward compatibility).
+    --qemu             Use QEMU instead of Spike (faster, but not the golden
+                       reference; CI uses Spike).
+    --spike            Alias for the default Spike mode.
 EOF
 }
 
