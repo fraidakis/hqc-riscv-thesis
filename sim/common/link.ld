@@ -1,9 +1,9 @@
 /* sim/common/link.ld
  * Bare-metal linker script for HQC-RISC-V targets.
- * Memory layout targets Spike (default) and QEMU virt machine.
+ * Memory layout targets Spike (default) and the QEMU virt machine (optional).
  *
  * Memory map:
- *   0x8000_0000  DRAM base (Spike / QEMU virt)
+ *   0x8000_0000  DRAM base (Spike)
  *   Stack grows down from top of DRAM region (128 MiB allocated)
  */
 

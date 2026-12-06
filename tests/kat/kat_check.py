@@ -3,7 +3,7 @@
 tests/kat/kat_check.py
 
 Compare the shared-secret output emitted by the bare-metal KAT runner
-(captured from Spike / QEMU console) against the reference .rsp file.
+(captured from the Spike console, or QEMU with --qemu) against the reference .rsp file.
 
 Usage:
     kat_check.py --actual <log file or "-" for stdin> \

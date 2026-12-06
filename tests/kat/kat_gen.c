@@ -1,6 +1,6 @@
 /* tests/kat/kat_gen.c
  *
- * Bare-metal KAT runner for HQC on RISC-V (Spike / QEMU).
+ * Bare-metal KAT runner for HQC on RISC-V (Spike; optionally QEMU).
  *
  * Behaviour:
  *   For each of 100 KAT test vectors:

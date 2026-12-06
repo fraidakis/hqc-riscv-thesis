@@ -60,13 +60,11 @@ instructions are not pathologically expensive (see §12.3).
 
 ### 11.1 Dual-Simulator Strategy (Operational Policy)
 
-To keep both correctness and performance workflows efficient, the project uses
-a strict dual-simulator split:
-
-- QEMU (JIT): functional verification and KAT throughput only. It runs heavy
-  Zvbc rejection-sampling paths in seconds and is the default KAT backend.
-- Spike (ISS): deterministic instruction-count benchmarking, profiling, and
-  trace collection only. It is authoritative for `instret`-based analysis.
+Spike (ISS) is the single golden-reference simulator: it runs the KATs and
+all deterministic instruction-count benchmarking, profiling, and trace
+collection, and is authoritative for `instret`-based analysis. CI runs its KATs
+on Spike too. QEMU remains an optional fast path (`run_kat.sh --qemu`) for
+local functional checks.
 
 This separation prevents simulator wall-clock behavior from contaminating
 performance claims while preserving fast correctness feedback during development.
@@ -246,28 +244,15 @@ latency=1, throughput=1). Interpret output as a **theoretical lower-bound IPC**
 # Report: results/reports/llvm_mca/fafft_vclmul_mca.txt
 ```
 
-### 13.3 QEMU — rank 3 (correctness only, NOT for benchmarking)
+### 13.3 QEMU — optional, functional only
 
-| Attribute | Value |
-|---|---|
-| Available | Yes (`~/Thesis/installed-tools/bin/qemu-system-riscv64`, v10.2.2) |
-| `rdcycle` semantics | **Meaningless** — DBT software counter, not instruction count |
-| Zvbc support | Yes: `-cpu rv64,v=true,vlen=256,elen=64,zbkb=true,zbc=true,zvbc=true` |
-| Speed | Fast JIT execution (~3-10 s for 100 HQC-128 KAT vectors, variant-dependent) |
-
-**QEMU is our correctness gatekeeper, not our benchmarking tool.**
-Run QEMU KAT after every code change. **Never use QEMU `rdcycle` values in
-the thesis.**
+QEMU is an optional fast path for local KAT runs (`--qemu`). Its `rdcycle` is a DBT
+software counter, so **never use QEMU timing values in the thesis**. The default
+(and CI) KAT path is Spike:
 
 ```bash
-./scripts/test/run_kat.sh --variant karatsuba_zvbc --level 128
+./scripts/test/run_kat.sh --variant vector_zvk --level 128
 # Expected: PASS [HQC-128]: 100/100 vectors matched
-```
-
-Use Spike KAT mode only when deterministic fallback behavior is required:
-
-```bash
-./scripts/test/run_kat.sh --variant karatsuba_zvbc --level 128 --spike
 ```
 
 ### 13.4 FPGA — optional rank 4 (supplementary evidence)
@@ -390,7 +375,7 @@ Reason:
 - Constant-time confidence is tracked through dudect-based workflows.
 
 ## Timing Analysis and Emulation Policy
-Spike/QEMU timing was deemed invalid for side-channel timing analysis.
+Simulator (Spike/QEMU) timing was deemed invalid for side-channel timing analysis.
 
 Reason:
 - Emulation introduces timing artifacts and microarchitectural mismatch relative to physical hardware.
