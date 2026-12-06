@@ -45,7 +45,7 @@ static inline uint32_t barrett_reduce(uint32_t x) {
  */
 static inline uint32_t support_contains_value(const uint32_t *support, size_t begin, size_t end, uint32_t value) {
 #if defined(__riscv_vector)
-    long global_match_count = 0;
+    size_t global_match_count = 0;
     size_t i = begin;
 
     // Execute the loop fully across the entire range with zero data-dependent breaks
@@ -90,7 +90,7 @@ static inline uint32_t support_contains_value(const uint32_t *support, size_t be
  * @param[in]     weight  Desired Hamming weight.
  */
 void vect_generate_random_support1(shake256_xof_ctx *ctx, uint32_t *support, uint16_t weight) {
-    size_t random_bytes_size = 3 * weight;
+    size_t random_bytes_size = 3 * (size_t)weight;
     uint8_t rand_bytes[3 * PARAM_OMEGA_R] = {0};
     uint8_t inc;
     size_t i, j;
