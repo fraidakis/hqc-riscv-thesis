@@ -4,7 +4,7 @@
  * Berlekamp-Massey (Axis B) and Forney (Axis D) phases.
  *
  * Status:
- *   Axis A — compute_syndromes:   DONE (inherited from reed_solomon_rvv.c)
+ *   Axis A — compute_syndromes:   DONE (constant-time Horner with vclmul.vv)
  *   Axis B — compute_elp:         DONE — three inner loops vectorised via Zvbc
  *   Axis C — compute_roots / fft: scalar fallback (unchanged)
  *   Axis D — compute_error_values:DONE — inv-power dot-product + inner-k batch
@@ -28,7 +28,7 @@
  *                                                  : X_sigma_p[0..D-1]
  *      (u16m4 integer SIMD, no GF multiply)
  *   3. Discrepancy dot:  d ^= sum_i gf_mul(sigma[i], syndromes[mu+1-i])
- *      (vlse16 negative-stride load + vclmul + vredxor)
+ *      (vlse16 negative-stride load + vclmul + constant-time slide-XOR tree)
  *
  * Axis D — compute_error_values inner loops:
  *   1. Inv-power precompute:  scalar chain inv_pow[j] = inverse^j (unavoidable)
@@ -106,74 +106,88 @@ static inline vuint64m4_t gf_reduce_vec_u64m4(vuint64m4_t v, size_t vl)
     return v;
 }
 
-/* ── Axis A: Vectorised syndrome computation (RVV log/exp gather) ─────────────
+/* ── Constant-time XOR reduction (Zvkt-safe) ────────────────────────────────
  *
- * Uses RVV indexed gather loads on gf_log[]/gf_exp[] tables for GF(2^8)
- * multiplication. Operates at SEW=16, LMUL=4 (vl=64 at VLEN=256), providing
- * 4× wider parallelism per pass compared to the Zvbc vclmul.vv approach
- * (SEW=64, vl=16). This is faster for Axis A because the syndrome inner loop
- * is a simple dot-product with no data reuse — the wider parallelism dominates.
+ * vredxor and vmv.x.s are NOT in the Zvkt data-independent-latency list, so
+ * secret dot products are summed with a log-step tree of vslidedown + vxor
+ * (both Zvkt; the slide amount is a public control operand), and lane 0 is
+ * read back through a store to a public stack address.
  *
- * Axes B, C, D continue to use Zvbc vclmul.vv because their access patterns
- * (broadcast-scalar × vector, negative-stride loads, segment decomposition)
- * benefit from the compute-only pipeline without gather latency.
+ * Usage: acc = ct_xor_acc_init(); per strip: acc = ct_xor_acc_add(acc, v, vl);
+ *        result = ct_xor_acc_finish(acc).
  */
+static inline vuint64m4_t ct_xor_acc_init(void)
+{
+    return __riscv_vmv_v_x_u64m4(0u, __riscv_vsetvlmax_e64m4());
+}
+
+static inline vuint64m4_t ct_xor_acc_add(vuint64m4_t acc, vuint64m4_t v, size_t vl)
+{
+    /* tail-undisturbed: lanes >= vl keep their accumulated value */
+    return __riscv_vxor_vv_u64m4_tu(acc, acc, v, vl);
+}
+
+static inline uint64_t ct_xor_acc_finish(vuint64m4_t acc)
+{
+    for (size_t s = __riscv_vsetvlmax_e64m4() >> 1; s > 0; s >>= 1) {
+        vuint64m4_t hi = __riscv_vslidedown_vx_u64m4(acc, s, s);
+        acc = __riscv_vxor_vv_u64m4(acc, hi, s);
+    }
+    uint64_t out;
+    __riscv_vse64_v_u64m4(&out, acc, 1);
+    return out;
+}
+
+/* ── Axis A: Vectorised syndrome computation (constant-time, Zvbc) ──────────
+ *
+ * syndromes[i] = cdw(alpha^{i+1}) = XOR_{j=0}^{N1-1} cdw[j] * alpha^{(i+1)j},
+ * i = 0 .. 2*PARAM_DELTA-1 (matches the vendor compute_syndromes()).
+ *
+ * One syndrome per 64-bit lane; all lanes are evaluated together with Horner's
+ * rule over j = N1-1 .. 0:   acc = reduce(vclmul(acc, x)) XOR cdw[j],
+ * with x[i] = alpha^{i+1} public.  Secret data only flows through vclmul.vv,
+ * the Barrett reduction (vsrl.vx, vclmul.vx, vxor, vand) and vxor.vx, all in
+ * Zvkt.  No table look-ups (the earlier version gathered gf_log[cdw[j]], a
+ * secret-dependent address), no reductions, and only public loop bounds.
+ * Strip-mined over the syndrome index, so it is correct for any VLEN.
+ */
+/* LMUL=8 copy of gf_reduce_vec_u64m4 (same 5-instruction Barrett sequence). */
+static inline vuint64m8_t gf_reduce_vec_u64m8(vuint64m8_t v, size_t vl)
+{
+    const uint64_t BARRETT_POLY = 0x11Du;
+    vuint64m8_t q = __riscv_vsrl_vx_u64m8(v, 8, vl);
+    q = __riscv_vclmul_vx_u64m8(q, BARRETT_POLY, vl);
+    q = __riscv_vsrl_vx_u64m8(q, 8, vl);
+    q = __riscv_vclmul_vx_u64m8(q, BARRETT_POLY, vl);
+    return __riscv_vand_vx_u64m8(__riscv_vxor_vv_u64m8(v, q, vl), 0xFFu, vl);
+}
+
 static void compute_syndromes_rvv(uint16_t *syndromes, const uint8_t *cdw)
 {
-    for (size_t i = 0; i < 2u * PARAM_DELTA; i++) {
-        uint16_t acc = (uint16_t)cdw[0];
+    const size_t nsyn = 2u * PARAM_DELTA;
 
-        const uint8_t  *pa  = cdw + 1;
-        const uint16_t *pb  = alpha_ij_pow[i];
-        size_t          rem = PARAM_N1 - 1u;
+    /* LMUL=8: one strip for HQC-128/192 (2*delta = 30/32) at VLEN=256. */
+    for (size_t i0 = 0; i0 < nsyn;) {
+        size_t vl = __riscv_vsetvl_e64m8(nsyn - i0);
 
-        while (rem > 0) {
-            size_t vl = __riscv_vsetvl_e16m4(rem);
+        /* x[i] = alpha^{i0+i+1} = gf_exp[i0+i+1] (public). */
+        vuint16m2_t e16 = __riscv_vle16_v_u16m2(gf_exp + i0 + 1u, vl);
+        vuint64m8_t x   = __riscv_vzext_vf4_u64m8(e16, vl);
 
-            /* Load codeword bytes, zero-extend u8 → u16 for table indexing. */
-            vuint8m2_t   a8    = __riscv_vle8_v_u8m2(pa, vl);
-            vuint16m4_t  a16   = __riscv_vzext_vf2_u16m4(a8, vl);
-
-            /* Load precomputed alpha powers (already uint16_t, values 0..255). */
-            vuint16m4_t  b16   = __riscv_vle16_v_u16m4(pb, vl);
-
-            /* Gather gf_log[a] and gf_log[b] via indexed loads.
-             * Byte offset = value << 1 (gf_log is uint16_t[256]). */
-            vuint16m4_t  idx_a = __riscv_vsll_vx_u16m4(a16, 1, vl);
-            vuint16m4_t  idx_b = __riscv_vsll_vx_u16m4(b16, 1, vl);
-            vuint16m4_t  log_a = __riscv_vluxei16_v_u16m4(gf_log, idx_a, vl);
-            vuint16m4_t  log_b = __riscv_vluxei16_v_u16m4(gf_log, idx_b, vl);
-
-            /* Sum of logs; reduce mod 255 branchlessly.
-             * if sum >= 255: sum -= 255. */
-            vuint16m4_t  log_sum = __riscv_vadd_vv_u16m4(log_a, log_b, vl);
-            vbool4_t     ge_mask = __riscv_vmsgeu_vx_u16m4_b4(log_sum, 255, vl);
-            log_sum = __riscv_vsub_vx_u16m4_mu(ge_mask, log_sum, log_sum, 255, vl);
-
-            /* Gather gf_exp[log_sum] to get the GF product. */
-            vuint16m4_t  idx_exp = __riscv_vsll_vx_u16m4(log_sum, 1, vl);
-            vuint16m4_t  prod    = __riscv_vluxei16_v_u16m4(gf_exp, idx_exp, vl);
-
-            /* Zero-mask: gf_mul(0, x) = gf_mul(x, 0) = 0. */
-            vbool4_t     a_nz   = __riscv_vmsne_vx_u16m4_b4(a16, 0, vl);
-            vbool4_t     b_nz   = __riscv_vmsne_vx_u16m4_b4(b16, 0, vl);
-            vbool4_t     nz     = __riscv_vmand_mm_b4(a_nz, b_nz, vl);
-            vuint16m4_t  zero16 = __riscv_vmv_v_x_u16m4(0, vl);
-            prod = __riscv_vmerge_vvm_u16m4(zero16, prod, nz, vl);
-
-            /* XOR-reduce into the running accumulator. */
-            vuint16m1_t  zero_v = __riscv_vmv_v_x_u16m1(0u, 1);
-            vuint16m1_t  red    = __riscv_vredxor_vs_u16m4_u16m1(prod, zero_v, vl);
-            acc ^= __riscv_vmv_x_s_u16m1_u16(red);
-
-            pa  += vl;
-            pb  += vl;
-            rem -= vl;
+        vuint64m8_t acc = __riscv_vmv_v_x_u64m8((uint64_t)cdw[PARAM_N1 - 1u], vl);
+        for (size_t j = PARAM_N1 - 1u; j-- > 0;) {
+            acc = __riscv_vclmul_vv_u64m8(acc, x, vl);
+            acc = gf_reduce_vec_u64m8(acc, vl);
+            acc = __riscv_vxor_vx_u64m8(acc, (uint64_t)cdw[j], vl);
         }
 
-        syndromes[i] = acc;
+        vuint32m4_t a32 = __riscv_vnsrl_wx_u32m4(acc, 0, vl);
+        vuint16m2_t a16 = __riscv_vnsrl_wx_u16m2(a32, 0, vl);
+        __riscv_vse16_v_u16m2(syndromes + i0, a16, vl);
+        i0 += vl;
     }
 }
+
 
 /* ── Axis B: Vectorised Berlekamp-Massey ELP ─────────────────────────────────
  *
@@ -190,7 +204,7 @@ static void compute_syndromes_rvv(uint16_t *syndromes, const uint8_t *cdw)
  *
  *  Loop 3 — discrepancy dot-product:
  *    d = s[mu+1] XOR sum_{i=1}^{n} gf_mul(sigma[i], s[mu+1-i])
- *    (vlse16 negative-stride load + vclmul.vv + vredxor)
+ *    (vlse16 negative-stride load + vclmul.vv + constant-time slide-XOR tree)
  *
  * All scalar control flow (masks, pp, d_p, degree tracking) is unchanged.
  */
@@ -305,6 +319,7 @@ static uint16_t compute_elp_zvbc(uint16_t *sigma, const uint16_t *syndromes)
             const uint16_t *psyn  = syndromes + mu;   /* start: syndromes[mu] */
             d = syndromes[mu + 1u];
             size_t rem = (size_t)n_elts;
+            vuint64m4_t dacc = ct_xor_acc_init();
 
             while (rem > 0) {
                 size_t vl = __riscv_vsetvl_e64m4(rem);
@@ -323,12 +338,11 @@ static uint16_t compute_elp_zvbc(uint16_t *sigma, const uint16_t *syndromes)
                 vuint64m4_t prod  = __riscv_vclmul_vv_u64m4(sig64, syn64, vl);
                 prod = gf_reduce_vec_u64m4(prod, vl);
 
-                vuint64m1_t zero_v = __riscv_vmv_v_x_u64m1(0u, 1);
-                vuint64m1_t red    = __riscv_vredxor_vs_u64m4_u64m1(prod, zero_v, vl);
-                d ^= (uint16_t)__riscv_vmv_x_s_u64m1_u64(red);
+                dacc = ct_xor_acc_add(dacc, prod, vl);
 
                 psig += vl;  psyn -= vl;  rem -= vl;
             }
+            d ^= (uint16_t)ct_xor_acc_finish(dacc);
         }
     }
     return deg_sigma;
@@ -427,6 +441,7 @@ static void compute_error_values_zvbc(uint16_t *error_values,
             const uint16_t *pi  = inv_pow + 1;
             const uint16_t *pz  = z + 1;
             size_t          rem = PARAM_DELTA;
+            vuint64m4_t     tacc = ct_xor_acc_init();
 
             while (rem > 0) {
                 size_t vl = __riscv_vsetvl_e64m4(rem);
@@ -439,12 +454,11 @@ static void compute_error_values_zvbc(uint16_t *error_values,
                 vuint64m4_t prod  = __riscv_vclmul_vv_u64m4(vi64, vz64, vl);
                 prod = gf_reduce_vec_u64m4(prod, vl);
 
-                vuint64m1_t zero_v = __riscv_vmv_v_x_u64m1(0u, 1);
-                vuint64m1_t red    = __riscv_vredxor_vs_u64m4_u64m1(prod, zero_v, vl);
-                tmp1 ^= (uint16_t)__riscv_vmv_x_s_u64m1_u64(red);
+                tacc = ct_xor_acc_add(tacc, prod, vl);
 
                 pi += vl;  pz += vl;  rem -= vl;
             }
+            tmp1 ^= (uint16_t)ct_xor_acc_finish(tacc);
         }
 
         /* ── Step 3: vectorised inner-k batch then scalar product ─────────── *
