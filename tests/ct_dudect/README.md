@@ -18,15 +18,17 @@ cycle-accurate timing.
 |------------|-------------------------------------------------|
 | `TARGET`   | `polymul` (vect_mul) · `kem` (crypto_kem_dec)   |
 | `LEVEL`    | `128` · `192` · `256`                           |
-| `POLYMUL`  | `ref_scalar` · `karatsuba_zbc` · `karatsuba_rvv`|
+| `POLYMUL`  | `scalar_ref` · `scalar_zb` · `vector_rvv` · `vector_zvk` |
 
-ISA flags are set automatically per variant:
+ISA flags are set automatically per variant (see `Makefile.hw` for the
+ablation variants):
 
-| Variant          | `-march`                          | Extra flags            |
-|------------------|-----------------------------------|------------------------|
-| `ref_scalar`     | `rv64gc_zbc_zbb_zbs`             | `-fno-tree-vectorize`  |
-| `karatsuba_zbc`  | `rv64gc_zbc_zbb_zbs`             | `-fno-tree-vectorize`  |
-| `karatsuba_rvv`  | `rv64gcv_zbc_zbb_zba_zbs`        | —                      |
+| Variant       | `-march`                                 | Extra flags              |
+|---------------|------------------------------------------|--------------------------|
+| `scalar_ref`  | `rv64gc_zbc_zbb_zbs`                     | `-fno-tree-vectorize`    |
+| `scalar_zb`   | `rv64gc_zbc_zbb_zbs`                     | `-fno-tree-vectorize`    |
+| `vector_rvv`  | `rv64gcv_zbc_zbb_zba_zbs`                | `-fno-tree-vectorize`    |
+| `vector_zvk`  | `rv64gcv_zbc_zbb_zba_zbs_zvbc_zvbb`      | `-DHQC_POLYMUL_ZVBC=1`   |
 
 ## MODE Flag
 
@@ -41,46 +43,47 @@ Default: `MODE=dev`.
 
 ## Build Commands
 
-All commands are run from `tests/ct_dudect/`.
+All commands are run from the repository root using the top-level
+`Makefile.hw` with `SUITE=dudect`. Binaries are written to `build-hw/`.
 
 ### Single-variant build
 
 ```bash
-make -f Makefile.hw TARGET=polymul LEVEL=128 POLYMUL=karatsuba_zbc
+make -f Makefile.hw SUITE=dudect TARGET=polymul LEVEL=128 POLYMUL=scalar_zb
 ```
 
-Produces: `dudect_polymul_hqc128_karatsuba_zbc`
+Produces: `build-hw/dudect_polymul_hqc128_scalar_zb`
 
 ### Build with publish mode
 
 ```bash
-make -f Makefile.hw TARGET=kem LEVEL=128 POLYMUL=ref_scalar MODE=publish
+make -f Makefile.hw SUITE=dudect TARGET=kem LEVEL=128 POLYMUL=scalar_ref MODE=publish
 ```
 
-Produces: `dudect_kem_hqc128_ref_scalar` compiled with N_MAX=10000000 and
+Produces: `build-hw/dudect_kem_hqc128_scalar_ref` compiled with N_MAX=10000000 and
 BATCH_SIZE=10000.
 
 ### Build all variants for a given target and level
 
 ```bash
-make -f Makefile.hw all_variants TARGET=polymul LEVEL=128 MODE=dev
+make -f Makefile.hw SUITE=dudect all_variants TARGET=polymul LEVEL=128 MODE=dev
 ```
 
-Builds `ref_scalar`, `karatsuba_zbc`, and `karatsuba_rvv` for the
+Builds `scalar_ref`, `scalar_zb`, and `vector_rvv` for the
 specified target and level.
 
 ### Clean
 
 ```bash
-make -f Makefile.hw clean
+make -f Makefile.hw SUITE=dudect clean
 ```
 
-Removes all `dudect_polymul_hqc*` and `dudect_kem_hqc*` binaries.
+Removes all `build-hw/dudect_*` binaries.
 
 ### Show configuration
 
 ```bash
-make -f Makefile.hw info
+make -f Makefile.hw SUITE=dudect info
 ```
 
 Prints the resolved values of all configuration variables.
@@ -92,13 +95,13 @@ Prints the resolved values of all configuration variables.
 The `run` target executes the binary pinned to core 7 at highest priority:
 
 ```bash
-make -f Makefile.hw run TARGET=polymul LEVEL=128 POLYMUL=karatsuba_zbc
+make -f Makefile.hw SUITE=dudect run TARGET=polymul LEVEL=128 POLYMUL=scalar_zb
 ```
 
 Equivalent to:
 
 ```bash
-sudo nice -n -20 taskset -c 7 ./dudect_polymul_hqc128_karatsuba_zbc
+sudo nice -n -20 taskset -c 7 ./build-hw/dudect_polymul_hqc128_scalar_zb
 ```
 
 ### Output directory override (`--outdir`)
@@ -107,7 +110,7 @@ By default, CSV results are written to `results/ct_verify/dudect/` (relative
 to the repository root). Override with:
 
 ```bash
-./dudect_polymul_hqc128_karatsuba_zbc --outdir /tmp/my_results
+./build-hw/dudect_polymul_hqc128_scalar_zb --outdir /tmp/my_results
 ```
 
 The directory is created automatically if it does not exist.
@@ -115,8 +118,8 @@ The directory is created automatically if it does not exist.
 ### Publish-mode run (thesis-quality)
 
 ```bash
-make -f Makefile.hw TARGET=polymul LEVEL=128 POLYMUL=karatsuba_zbc MODE=publish
-sudo nice -n -20 taskset -c 7 ./dudect_polymul_hqc128_karatsuba_zbc
+make -f Makefile.hw SUITE=dudect TARGET=polymul LEVEL=128 POLYMUL=scalar_zb MODE=publish
+sudo nice -n -20 taskset -c 7 ./build-hw/dudect_polymul_hqc128_scalar_zb
 ```
 
 This collects up to 10,000,000 measurements (≈ 1000 batches of 10,000).
@@ -126,7 +129,7 @@ This collects up to 10,000,000 measurements (≈ 1000 batches of 10,000).
 For deterministic, reproducible runs, pass a fixed PRNG seed at compile time:
 
 ```bash
-make -f Makefile.hw TARGET=polymul LEVEL=128 POLYMUL=karatsuba_zbc SEED=0xDEADBEEF
+make -f Makefile.hw SUITE=dudect TARGET=polymul LEVEL=128 POLYMUL=scalar_zb SEED=0xDEADBEEF
 ```
 
 When `SEED` is set, the harness uses the given value instead of reading
@@ -149,7 +152,7 @@ resulting 4×64-bit state:
 Override the default t-statistic threshold (4.5) with `T_THRESH`:
 
 ```bash
-make -f Makefile.hw TARGET=polymul LEVEL=128 POLYMUL=karatsuba_zbc T_THRESH=5.0
+make -f Makefile.hw SUITE=dudect TARGET=polymul LEVEL=128 POLYMUL=scalar_zb T_THRESH=5.0
 ```
 
 ## Output Format
@@ -171,7 +174,7 @@ Each row is flushed immediately so partial results survive interruption.
 ### Stderr progress
 
 ```
-[dudect] target=vect_mul variant=karatsuba_zbc level=128
+[dudect] target=vect_mul variant=scalar_zb level=128
 [dudect] PRNG seed: a1b2c3d4...
 [dudect] CPU governor: performance ✓
 [dudect] batch  1: n=  5000  t1= 0.123  t2= 0.089
@@ -213,12 +216,12 @@ or
 ## File Layout
 
 ```
-tests/ct_dudect/
-├── Makefile.hw              # Standalone build system
+tests/ct_dudect/              # built via ../../Makefile.hw SUITE=dudect
 ├── dudect_polymul.c         # Polymul harness (vect_mul)
 ├── dudect_kem.c             # KEM harness (crypto_kem_dec)
 ├── dudect_ttest.h           # Streaming Welch's t-test (header-only)
 ├── dudect_percentile.h      # Percentile cropping (header-only)
 ├── dudect_prng.h            # xoshiro256** PRNG (header-only)
+├── run_multi.sh             # Multi-run driver
 └── README.md                # This file
 ```

@@ -24,10 +24,10 @@
  * the operand cache lines) while Class A operands may be cold.
  *
  * Usage:
- *   ./dudect_polymul_hqc128_karatsuba_zbc [--outdir /path/to/results]
+ *   ./build-hw/dudect_polymul_hqc128_scalar_zb [--outdir /path/to/results]
  *
  * Build with Makefile.hw:
- *   make -f Makefile.hw TARGET=polymul LEVEL=128 POLYMUL=karatsuba_zbc
+ *   make -f Makefile.hw SUITE=dudect TARGET=polymul LEVEL=128 POLYMUL=scalar_zb
  *
  * Requirements: 1.1, 1.2, 1.3, 1.4, 3.1, 3.2, 3.3, 3.4, 5.1, 5.2,
  *               6.1, 6.2, 6.3, 6.4, 7.1, 7.2, 7.3, 8.1, 8.2, 8.3, 8.4,
