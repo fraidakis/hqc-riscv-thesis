@@ -22,7 +22,7 @@ if [[ -f "$TOOLCHAIN_ENV" ]]; then
 fi
 
 CLANG_TIDY="${CLANG_TIDY:-clang-tidy}"
-BUILD_DIR="${BUILD_DIR:-build/qemu}"
+BUILD_DIR="${BUILD_DIR:-build/spike}"
 
 # Disabled checks:
 #   bugprone-easily-swappable-parameters — high false-positive rate on
@@ -41,7 +41,7 @@ cd "$REPO_ROOT"
 LINTABLE_FILES=$(python3 - <<'PYEOF'
 import json, os, sys
 
-build_dir = os.environ.get("BUILD_DIR", "build/qemu")
+build_dir = os.environ.get("BUILD_DIR", "build/spike")
 cc_path = os.path.join(build_dir, "compile_commands.json")
 
 try:
