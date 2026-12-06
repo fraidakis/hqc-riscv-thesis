@@ -461,7 +461,11 @@ bench_hw_csv_header() {
     echo "# date: ${date_str}"
     echo "# commit: ${commit}"
     echo "# variant: ${variant}"
-    echo "# platform: bpi-f3"
+    local board="${HQC_HW_BOARD:-bpi-f3}"
+    echo "# platform: ${board}"
+    case "$board" in
+        k3) echo "# board: SpacemiT K3 (X100 core ${HW_ISOLATION_CORE:-7}, VLEN=256), shared cloud host, no sudo/isolation" ;;
+    esac
     echo "# n_iter: ${n_iter}"
     echo "# n_warmup: ${n_warmup}"
     echo "# mode: ${mode}"
@@ -490,6 +494,23 @@ bench_hw_csv_header() {
 #   mul files → results/hardware/benchmarks/components/poly_mul/hw_mul_{slug}_{timestamp}.csv
 #
 # Returns: the path written (via stdout from bench_refresh_tracked_csv).
+# ── bench_hw_results_root ─────────────────────────────────────────────────────
+# Root directory for hardware benchmark CSVs of the board in $HQC_HW_BOARD.
+# bpi-f3 (default) keeps the historical path that the thesis figures cite;
+# every other board gets its own subtree so results never overwrite each other.
+#   bpi-f3 → results/hardware/benchmarks
+#   <b>    → results/hardware/<b>/benchmarks
+bench_hw_results_root() {
+    local repo_root
+    repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+    local board="${HQC_HW_BOARD:-bpi-f3}"
+    if [[ "$board" == "bpi-f3" ]]; then
+        echo "${repo_root}/results/hardware/benchmarks"
+    else
+        echo "${repo_root}/results/hardware/${board}/benchmarks"
+    fi
+}
+
 bench_hw_store_result() {
     local csv_content="$1"
     local variant="$2"
@@ -504,17 +525,17 @@ bench_hw_store_result() {
         slug="$(bench_variant_slug "$variant")"
     fi
 
-    local repo_root
-    repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+    local hw_root
+    hw_root="$(bench_hw_results_root)"
 
     # Route to the appropriate category directory based on operation type.
     local category_dir
     case "$op" in
-        kem)     category_dir="${repo_root}/results/hardware/benchmarks/kem" ;;
-        mul)     category_dir="${repo_root}/results/hardware/benchmarks/components/poly_mul" ;;
-        keccak)  category_dir="${repo_root}/results/hardware/benchmarks/components/keccak" ;;
-        decode)  category_dir="${repo_root}/results/hardware/benchmarks/components/decode" ;;
-        *)       category_dir="${repo_root}/results/hardware/benchmarks/components/${op}" ;;
+        kem)     category_dir="${hw_root}/kem" ;;
+        mul)     category_dir="${hw_root}/components/poly_mul" ;;
+        keccak)  category_dir="${hw_root}/components/keccak" ;;
+        decode)  category_dir="${hw_root}/components/decode" ;;
+        *)       category_dir="${hw_root}/components/${op}" ;;
     esac
     mkdir -p "$category_dir"
 
