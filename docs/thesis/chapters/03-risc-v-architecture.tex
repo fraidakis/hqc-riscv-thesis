@@ -560,11 +560,6 @@ vector register file.
     δεξιά) εκτελούν την αντίστοιχη πράξη μεταξύ αντίστοιχων στοιχείων δύο
     vector registers (element-wise, lane προς lane) και υλοποιούν την
     ανασύνθεση του Karatsuba και το $\theta$-step του Keccak.
-  \item \emph{Reduction}: οι \insn{vredxor}, \insn{vredmaxu} και
-    \insn{vfirst} συμπτύσσουν ολόκληρο το vector σε ένα scalar αποτέλεσμα
-    (XOR όλων των στοιχείων, μέγιστο, και θέση του πρώτου ενεργού στοιχείου
-    αντίστοιχα) και χρησιμοποιούνται στο Hadamard peak-find του Reed-Muller
-    αποκωδικοποιητή.
   \item \emph{Μετάθεση}: οι \insn{vrgather}, \insn{vslidedown} και
     \insn{vslide1up} αναδιατάσσουν στοιχεία μεταξύ lanes (gather βάσει
     δεικτών, μετατόπιση στοιχείων προς χαμηλότερες/υψηλότερες θέσεις [slide

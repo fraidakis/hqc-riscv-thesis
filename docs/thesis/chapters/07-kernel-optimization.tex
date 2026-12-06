@@ -218,37 +218,35 @@ vse16_v(out + 64, vsub_vv(even, odd, vl));     // diffs
 \speedup{2.4} έναντι του scalar path.
 
 \paragraph{Reed-Muller, βήμα 3: \code{find\_peaks} (vectorized argmax).}
-Η \code{find\_peaks} εντοπίζει το μέγιστο absolute value στον μετασχηματισμένο 
-πίνακα. Με LMUL=8, SEW=16 ($\text{vl}=128$)
-σαρώνει ολόκληρο τον πίνακα σε ένα pass: \insn{vredmaxu} για το μέγιστο,
-\insn{vmseq}~+~\insn{vfirst\_m} για τη θέση. Προσθέτει \speedup{1.38} σε σχέση 
-με το βήμα~2 (σωρευτικά \speedup{3.3}, ολοκληρώνοντας την \gls{rm}
-vectorization).
+Η \code{find\_peaks} εντοπίζει τη θέση και το πρόσημο της μέγιστης απόλυτης 
+τιμής μεταξύ των \num{128} μετασχηματισμένων συντελεστών. 
+Κάθε συντελεστής $t_i$ πακετάρεται σε ένα 32-bit κλειδί
+ $|t_i| \cdot 2^8 + (127-i) \cdot 2 + [t_i > 0]$ (\SEW=32, \LMUL=8):
+το μέγιστο κλειδί αντιστοιχεί στη μέγιστη απόλυτη τιμή και το
+χαμηλότερο bit φέρει το πρόσημο της κορυφής. Το μέγιστο υπολογίζεται με
+αριθμητική επιλογή, $\max(A,B) = B \oplus \bigl((A \oplus B) \wedge
+((B-A) \gg_a 31)\bigr)$, πρώτα μεταξύ strips και στη συνέχεια με δέντρο
+υποδιπλασιασμού \insn{vslidedown} εντός του register. 
+Προσθέτει \speedup{1.38} σε σχέση με το βήμα~2 (σωρευτικά \speedup{3.3}, 
+ολοκληρώνοντας την \gls{rm} vectorization).
 
 \paragraph{Reed-Solomon Στάδιο~A: Vectorized Syndrome Computation.}
-Το Στάδιο~A υπολογίζει $2\delta$ syndromes. Καθένα είναι ένα εσωτερικό γινόμενο 
-(dot product) μήκους $N_1 - 1$ επί του $\GF{2^8}$, ανεξάρτητο από τα 
-υπόλοιπα. Ο εξωτερικός βρόχος (ανά
-syndrome) παραμένει scalar, ενώ ο εσωτερικός (ανά στοιχείο) διανυσματοποιείται
-πλήρως. Ο $\GF{2^8}$ πολλαπλασιασμός υλοποιείται μέσω της ταυτότητας
-λογαρίθμου/αντιλογαρίθμου:
+Το Στάδιο~A υπολογίζει $2\delta$ syndromes $S_i = \text{cdw}(\alpha^{i+1})$,
+αμοιβαία ανεξάρτητα. Η διανυσματοποίηση αναθέτει ένα syndrome ανά lane
+(\SEW=8, \LMUL=2) και αποτιμά όλα μαζί το πολυώνυμο της κωδικής λέξης με τον
+κανόνα Horner πάνω στα $N_1$ σύμβολα:
 \begin{equation}
-  \text{gf\_mul}(a, b) = \text{gf\_exp}\bigl[(\text{gf\_log}[a] + \text{gf\_log}[b]) \bmod 255\bigr]
+  S \leftarrow S \cdot x \oplus c_j, \qquad j = N_1 - 1, \ldots, 0,
 \end{equation}
-%
-
-Η προσέγγιση αυτή μετατρέπει κάθε πολλαπλασιασμό πεδίου σε δύο indexed gathers
-και μία ακέραια πρόσθεση, επιτρέποντας λειτουργία σε SEW=16 με LMUL=4
-($\text{vl}=64$ στο \VLEN{}=\num{256}). Η υλοποίηση εκτελεί πέντε vectorized βήματα ανά iteration:
-(1)~indexed gather στον \code{gf\_log[]} πίνακα μέσω \insn{vluxei16},
-(2)~modular πρόσθεση λογαρίθμων με branchless conditional subtract
-($\geq 255 \Rightarrow -255$)\ifTODO~%
-(\cref{sec:ct-verification}, χωρίς εξάρτηση από \ext{Zkt})\fi,
-(3)~indexed gather στον \code{gf\_exp[]} πίνακα, (4)~zero-masking μέσω
-\insn{vmsne} + \insn{vmand} + \insn{vmerge} για τη συνθήκη $0 \cdot x = 0$, και
-(5)~XOR-reduction μέσω \insn{vredxor}. Ο αριθμός passes ανά syndrome είναι
-$\lceil (N_1 - 1) / 64 \rceil$: μόλις \num{1} pass για HQC-128/192
-($N_1 = 46, 56$) και \num{2} passes για HQC-256 ($N_1 = 90$).
+όπου $x_i = \alpha^{i+1}$ δημόσια σταθερά ανά lane και $c_j$ το $j$-οστό
+σύμβολο, κοινό σε όλα τα lanes (\insn{vxor.vx}). Το γινόμενο
+$S \cdot x$ υπολογίζεται bit-sliced ως προς τα οκτώ bits του μυστικού τελεστέου:
+\begin{equation}
+  S \cdot x = \bigoplus_{k=0}^{7} \text{mask}_k(S) \wedge (x \cdot \alpha^k),
+  \qquad \text{mask}_k(S) = (S \ll (7-k)) \gg_a 7,
+\end{equation}
+όπου τα οκτώ διανύσματα $x \cdot \alpha^k$ υπολογίζονται από πριν και η
+$\text{mask}_k(S)$ ισούται με \code{0x00} ή \code{0xFF} ανά lane.
 
 Το Στάδιο~A προσθέτει \speedup{1.31} σε σχέση με το πλήρως vectorized \gls{rm}
 (σωρευτικά \speedup{4.3}).
@@ -260,13 +258,15 @@ syndromes διανυσματοποιείται αποδοτικά με τη βα
 Tier~2 για δύο λόγους. Πρώτον, ο εξωτερικός βρόχος τους είναι εγγενώς
 σειριακός: κάθε επανάληψη \gls{bm} εξαρτάται από την τιμή discrepancy της
 προηγούμενης, ενώ ο παρονομαστής Forney περιέχει σειριακή αλυσίδα γινομένου
-$\BigO{\delta}$. Δεύτερον, οι εσωτερικοί τους βρόχοι είναι μικρού και
-ανομοιόμορφου μήκους (από \num{1} έως $\delta$), οπότε το σταθερό setup cost
-της base-\RVV indexed-gather προσέγγισης δεν αποσβένεται. Αντίθετα, το Στάδιο~A
-είναι ένα μακρύ ($N_1 - 1$), ομοιόμορφο, ανεξάρτητο εσωτερικό γινόμενο, ιδανικό
-για base-\RVV. Η αποδοτική διανυσματοποίηση των B/C/D απαιτεί τον πυκνό
-\gls{zvbc} \insn{vclmul.vv} lane-packing πολλαπλασιασμό (ένα \code{gf\_mul} ανά
-lane, χωρίς indexed gather), όπως αναλύεται στην \cref{sec:decode-zvbc-bm-forney}.
+$\BigO{\delta}$. Δεύτερον, ο bit-sliced πολλαπλασιασμός είναι φθηνός μόνο όταν
+ο ένας τελεστέος είναι δημόσιος και σταθερός, ώστε τα $x \cdot \alpha^k$ να
+υπολογίζονται μία φορά. Αυτό ισχύει στο Στάδιο~A ($x_i = \alpha^{i+1}$),
+όχι όμως στα B και D, όπου και οι δύο τελεστέοι είναι μυστικοί και
+μεταβάλλονται σε κάθε επανάληψη, ενώ οι εσωτερικοί βρόχοι είναι μικρού και
+ανομοιόμορφου μήκους (από \num{1} έως $\delta$). Η αποδοτική
+διανυσματοποίηση των B/C/D απαιτεί τον \gls{zvbc} \insn{vclmul.vv}
+lane-packing πολλαπλασιασμό (ένα \code{gf\_mul} ανά lane), όπως αναλύεται
+στην \cref{sec:decode-zvbc-bm-forney}.
 
 \begin{table}[htbp]
   \centering
@@ -292,7 +292,9 @@ lane, χωρίς indexed gather), όπως αναλύεται στην \cref{sec
 \gls{rs} αποκωδικοποιητή (Στάδια B, C, D) μέσω \gls{zvbc} \insn{vclmul.vv}
 lane-packing. Κάθε 64-bit lane φέρει ένα στοιχείο $\GF{2^8}$ και υφίσταται 
 carry-less πολλαπλασιασμό με αναγωγή, εξαλείφοντας τις scalar \Zbc \code{gf\_mul} 
-κλήσεις στους εσωτερικούς βρόχους.
+κλήσεις στους εσωτερικούς βρόχους. Ο ίδιος πολλαπλασιασμός αντικαθιστά και τον
+bit-sliced πολλαπλασιασμό στο Στάδιο~A: ο κανόνας Horner παραμένει, με
+$S \leftarrow \operatorname{reduce}(\operatorname{clmul}(S, x)) \oplus c_j$ ανά lane.
 
 \paragraph{Στάδια B+D: Berlekamp-Massey και Forney.}
 Ο \gls{bm} (\cref{sec:reed-solomon-theory}) εκτελεί $2\delta$ διαδοχικά εξαρτημένες
@@ -302,14 +304,15 @@ carry-less πολλαπλασιασμό με αναγωγή, εξαλείφον�
 X_{\sigma_p}$) μέσω \insn{vclmul.vx}, μια branchless (constant-time) 
 επιλογή μέσω mask, και το εσωτερικό γινόμενο του discrepancy, όπου το 
 ιστορικό syndromes διαβάζεται με αντίστροφη σειρά μέσω \insn{vlse16} 
-αρνητικού βήματος και αθροίζεται με XOR-reduction (\insn{vredxor}). 
+αρνητικού βήματος και αθροίζεται με δέντρο \insn{vslidedown}/\insn{vxor}. 
 Οι εσωτερικοί βρόχοι χωρούν σε \num{1} pass για HQC-128/192
 ($\delta \leq 16$) και \num{2} για HQC-256 ($\delta = 29$). Ο τύπος
 Forney επαναχρησιμοποιεί την ίδια δομή: 
 ο αριθμητής $z(\beta_j^{-1})$ είναι dot-product και διανυσματοποιείται 
 όπως το discrepancy, ενώ ο παρονομαστής υπολογίζεται σε
 inner-k batch μέσω \insn{vclmul.vx}, αφήνοντας μόνο την $\BigO{\delta}$
-ακολουθιακή αλυσίδα γινομένου scalar. Οριακό κέρδος: \speedup{1.41} σε σχέση με
+ακολουθιακή αλυσίδα γινομένου scalar. Οριακό κέρδος (μαζί με το \insn{vclmul.vv}
+Στάδιο~A): \speedup{1.39} σε σχέση με
 την RVV optimized υλοποίηση του Tier~2 (HQC-128).
 
 \paragraph{Στάδιο C: FFT Root-Finding.}
@@ -324,7 +327,7 @@ $\BigO{2^M}$ κλήσεις συναρτήσεων) σε επαναληπτικ�
 ενεργοποιεί τρεις vectorized helpers στο \insn{vclmul.vv} pipeline:
 \code{beta\_scale\_zvbc} (κλιμάκωση $\beta^i$), \code{xor\_broadcast\_zvbc}
 (XOR-broadcast ανά επίπεδο δέντρου) και \code{gammas\_sums\_combine\_zvbc}
-(butterfly combination). Οριακό κέρδος: \speedup{1.30} σε σχέση με τη 
+(butterfly combination). Οριακό κέρδος: \speedup{1.28} σε σχέση με τη 
 βελτιστοποίηση μόνο των Σταδίων~B+D (HQC-128).
 
 \begin{figure}[htbp]
@@ -338,13 +341,16 @@ $\BigO{2^M}$ κλήσεις συναρτήσεων) σε επαναληπτικ�
   \centering
   \caption{Ablation των σταδίων Tier~3 \Zvbc στο decode (HQC-128, \instret, median).}
   \label{tab:decode-zvbc-ablation}
+  % Source: results/simulation/benchmarks/components/decode/
+  %   sim_decode_rvv_latest.csv, ablation/sim_decode_zvbc-bd_latest.csv,
+  %   sim_decode_zvbc_latest.csv (L128: 139512 -> 100308 -> 78533, commit 07cde4a+CT)
   \begin{thesistblr}{
     colspec = {l r r},
   }
     Στάδιο & Οριακό κέρδος & Σωρευτικό \\
     Tier~2 Base-\RVV (baseline)         &                & \speedup{1.00} \\
-    {}+ Στάδια B+D (\gls{bm}, Forney)    & \speedup{1.41} & \speedup{1.41} \\
-    {}+ Στάδιο C (FFT root-finding)      & \speedup{1.30} & \best{\speedup{1.83}} \\
+    {}+ Στάδια A+B+D (\insn{vclmul.vv} syndromes, \gls{bm}, Forney) & \speedup{1.39} & \speedup{1.39} \\
+    {}+ Στάδιο C (FFT root-finding)      & \speedup{1.28} & \best{\speedup{1.78}} \\
   \end{thesistblr}
 \end{table}
 
@@ -488,29 +494,40 @@ index), \insn{andi} (εξαγωγή bit position), και \insn{sll}~+~\insn{or}
 \ifTODO
 \paragraph{Side-channel σκέψεις.}
 Η πρόσβαση \code{v[support[i] >> 6]} εξαρτάται από τα δεδομένα: η
-διεύθυνση εγγραφής αποκαλύπτει τη θέση support μέσω cache access
-patterns, καθιστώντας τη συνάρτηση \emph{μη} constant-time ως προς
-αυτό το όρισμα.
-%
-Το απειλητικό μοντέλο εξαρτάται κρίσιμα από τον τύπο του διανύσματος:
+διεύθυνση εγγραφής αποκαλύπτει τη λέξη κάθε θέσης support μέσω cache
+access patterns. Κατά συνέπεια, ο direct-scatter \emph{δεν} είναι
+constant-time ως προς το \code{support[]}. Το πρόβλημα αφορά \emph{όλα}
+τα σημεία κλήσης, διότι όλα τα διανύσματα που κατασκευάζει η συνάρτηση
+είναι μυστικά:
 %
 \begin{itemize}
-  \item \textbf{Εφήμερα διανύσματα} ($r_1$, $r_2$, $e$ στο \Encaps):
-        η θέση support παράγεται από δημόσιο ή ephemeral randomness και
-        δεν αποτελεί μυστικό υπό κανένα standard threat model. Ο direct-scatter
-        είναι ασφαλής.
   \item \textbf{Μυστικά διανύσματα κλειδιού} ($x$, $y$ στο \KeyGen):
-        η θέση support αποτελεί μακροπρόθεσμο μυστικό. Σε deployments
-        με απαίτηση αντίστασης σε timing ή cache side-channels, η
-        baseline constant-time mask-and-accumulate υλοποίηση \emph{πρέπει
-        να διατηρηθεί} στα αντίστοιχα call sites.
+        οι θέσεις support αποτελούν μέρος του μακροπρόθεσμου ιδιωτικού
+        κλειδιού.
+  \item \textbf{Εφήμερα διανύσματα} ($r_1$, $r_2$, $e$ στο \Encaps και
+        στη re-encryption της \Decaps): η τυχαιότητα των θέσεων
+        \emph{δεν} τις καθιστά δημόσιες. Ένα διάνυσμα είναι μυστικό όταν
+        ο αντίπαλος δεν γνωρίζει την τιμή του, ανεξάρτητα από την
+        κατανομή από την οποία προήλθε. Αν διαρρεύσουν τα $r_2$ και $e$,
+        ο αντίπαλος υπολογίζει $v - s \cdot r_2 - e = m \cdot G$ από το
+        δημόσιο $s$ και το κρυπτογράφημα, ανακτά το $m$ και, μέσω αυτού,
+        το κοινό μυστικό. Στη \Decaps τα $r_1, r_2, e$ παράγονται
+        ντετερμινιστικά από το $m'$, οπότε η διαρροή τους κατά τη
+        re-encryption αποκαλύπτει επίσης το μήνυμα.
 \end{itemize}
 %
-Η παρούσα υλοποίηση χρησιμοποιεί τον ταχύ direct-scatter \emph{σε όλα}
-τα σημεία κλήσης, συμπεριλαμβανομένου του \KeyGen, ως πείραμα
-απόδοσης σε simulator context. Η επιλογή αυτή τεκμηριώνεται, και η
-επίπτωσή της στις επαληθεύσεις σταθερού χρόνου αναλύεται στο
-\cref{sec:ct-verification}.
+Για τον λόγο αυτό, στην τελική υλοποίηση ο direct-scatter αντικαταστάθηκε
+από constant-time σάρωση όλων των \code{VEC\_N\_SIZE\_64} λέξεων, με το
+ίδιο μοτίβο πρόσβασης με την υλοποίηση αναφοράς. Στα vector tracks κάθε
+θέση support απαιτεί ένα \insn{vmseq} και ένα masked \insn{vor} ανά strip
+λέξεων, εντολές που ανήκουν στη λίστα σταθερού χρόνου της Zvkt. Στα
+scalar tracks χρησιμοποιείται branchless βρόχος \insn{xor}, \insn{sltiu},
+\insn{sll}, \insn{or}, με οκτώ λέξεις ανά φόρτωση θέσης support. Το
+κόστος σε \instret του πλήρους \gls{kem} μετρήθηκε στο Spike σε
+\pct{1.8}–\pct{2.6} για το \code{vector\_rvv} και \pct{2.4}–\pct{4.9}
+για το \code{vector\_zvk} (HQC-128 έως HQC-256), ενώ στο \code{scalar\_zb}
+το \Encaps του HQC-128 αυξάνεται κατά \pct{34}. Η επίπτωση στις
+επαληθεύσεις σταθερού χρόνου αναλύεται στο \cref{sec:ct-verification}.
 \fi
 
 %% --------------------------------------------------------------------------
