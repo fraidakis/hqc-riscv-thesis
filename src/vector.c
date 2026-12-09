@@ -15,6 +15,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "parameters.h"
+#include "ct_barrier.h"
 
 #if defined(__riscv_vector)
 #include <riscv_vector.h>
@@ -139,7 +140,7 @@ void vect_generate_random_support2(shake256_xof_ctx *ctx, uint32_t *support, uin
     for (int32_t i = (weight - 1); i-- > 0;) {
         uint32_t found = support_contains_value(support, (size_t)i + 1, weight, support[i]);
 
-        uint32_t mask = -found;
+        uint32_t mask = ct_barrier_u32(-found);   /* else GCC branches on found */
         support[i] = (mask & i) ^ (~mask & support[i]);
     }
 }
