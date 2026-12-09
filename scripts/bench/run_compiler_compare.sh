@@ -101,7 +101,7 @@ VARIANT_CSV_NAME="$(variant_csv_name "$MUL_VARIANT")"
 VARIANT_SLUG="$(bench_variant_slug "$MUL_VARIANT")"
 
 # ── Load credentials ─────────────────────────────────────────────────────────
-CREDS_FILE="${REPO_ROOT}/docs/hardware/BPI-F3/bpi-f3-credentials.env"
+CREDS_FILE="${REPO_ROOT}/docs/archive/BPI-F3/bpi-f3-credentials.env"
 BPI_PASS=""
 if [[ -f "$CREDS_FILE" ]]; then
     # shellcheck source=/dev/null

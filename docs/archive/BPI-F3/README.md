@@ -1,3 +1,5 @@
+> **Historical (archived 2026-12-09).** Kept for provenance; it is out of date. Variant names, paths, flags and platforms may no longer exist, and relative links may be broken. For the current layout and commands see the top-level `README.md`.
+
 # Working with the BPI-F3
 
 Operational notes for the Banana Pi BPI-F3 (SpacemiT X60) lab board used for the hardware
@@ -27,7 +29,7 @@ benchmarks (`scripts/bench/run_bench.sh --platform hw`, `Makefile.hw`).
 ### Connection parameters
 
 When `--remote` is not given, the scripts read the target from
-`docs/hardware/BPI-F3/bpi-f3-credentials.env` (gitignored; copy
+`docs/archive/BPI-F3/bpi-f3-credentials.env` (gitignored; copy
 `bpi-f3-credentials.env.example` to create it):
 
 | Variable | Default |

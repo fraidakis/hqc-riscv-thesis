@@ -289,7 +289,7 @@ _hw_validate_inputs() {
 _hw_profile_setup() {
     # Sets up shared variables for all hw profiling modes.
     # Called once at the top of each hw mode function.
-    local creds_file="${REPO_ROOT}/docs/hardware/BPI-F3/bpi-f3-credentials.env"
+    local creds_file="${REPO_ROOT}/docs/archive/BPI-F3/bpi-f3-credentials.env"
     _hw_bpi_pass=""
     if [[ -f "$creds_file" ]]; then
         source "$creds_file"
