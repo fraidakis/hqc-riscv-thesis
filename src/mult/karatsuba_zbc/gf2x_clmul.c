@@ -6,8 +6,9 @@
  *   - A: Word-level carry-less multiply (Zbc clmul/clmulh)
  *   - C: Compile-time specialized recursion tree (gen_karatsuba_specialized.py)
  *   - B: Assign-on-first-write policy — both tree recomposition (direct-write
- *        discipline: z0/z2 written directly to output r[], overlap-save combine,
- *        eliminating two copy loops per recursion node) and fixed-size hybrid
+ *        discipline: z0/z2 written directly to output r[], then a one-pass
+ *        refined in-place combine with no overlap save, eliminating the copy
+ *        loops per recursion node) and fixed-size hybrid
  *        leaf specializations (clmul_leaf_n8, clmul_leaf_n9, clmul_leaf_n14,
  *        clmul_leaf_n15) eliminating memset via assign-on-first-write; compact
  *        inner loops for I-cache efficiency on in-order cores
@@ -64,19 +65,9 @@ void clmul64(uint64_t a, uint64_t b, uint64_t *lo, uint64_t *hi)
 
 /* ── Scalar helpers: direct-write Karatsuba combine ──────────────────────
  *
- * Called by the generated karatsuba_specialized_gen.h for tree-level
- * copy/XOR operations.  Plain scalar loops — no vector instructions.
+ * Called by the generated karatsuba_specialized_gen.h: scalar_xor_u64 for
+ * the ta/tb operand sums, scalar_combine_refined for the recomposition.
  */
-
-/* scalar_copy_u64: dst[i] = src[i] for n_words elements. */
-static __attribute__((always_inline)) inline
-void scalar_copy_u64(uint64_t * __restrict__ dst,
-                     const uint64_t * __restrict__ src,
-                     size_t n_words)
-{
-    for (size_t i = 0; i < n_words; i++)
-        dst[i] = src[i];
-}
 
 /* scalar_xor_u64: dst[i] = src1[i] ^ src2[i] for n_words elements. */
 static __attribute__((always_inline)) inline
@@ -89,25 +80,36 @@ void scalar_xor_u64(uint64_t * __restrict__ dst,
         dst[i] = src1[i] ^ src2[i];
 }
 
-/* scalar_xor3_u64: dst[i] ^= zmid[i] ^ (z0 ? z0[i] : 0) ^ (z2 ? z2[i] : 0).
- * NULL z0 or z2 means that component is absent (treated as 0).
- */
+/* scalar_combine_refined: one-pass refined Karatsuba combine, in place.
+ * On entry r[0..2n0) = z0, r[2n0..2n0+2n1) = z2, zm[0..2n0) = zmid.
+ *   t        = z0[n0+i] ^ z2[i]
+ *   r[n0+i]  = t ^ z0[i]     ^ zmid[i]
+ *   r[2n0+i] = t ^ z2[n0+i] ^ zmid[n0+i]
+ * Reads r[0..4n0), writes r[n0..3n0). Iteration i reads r[i], r[n0+i],
+ * r[2n0+i], r[3n0+i] and writes only r[n0+i], r[2n0+i]; no later iteration
+ * reads those, so no save is needed. z2 has 2n1 words: r[3n0+i] is part of
+ * it only while n0+i < 2n1. */
 static __attribute__((always_inline)) inline
-void scalar_xor3_u64(uint64_t       * __restrict__ dst,
-                     const uint64_t * __restrict__ src_zmid,
-                     const uint64_t * __restrict__ src_z0,
-                     const uint64_t * __restrict__ src_z2,
-                     size_t n_words)
+void scalar_combine_refined(uint64_t * __restrict__ r,
+                            const uint64_t * __restrict__ zm,
+                            size_t n0, size_t n1)
 {
-    if (src_z0 && src_z2) {
-        for (size_t i = 0; i < n_words; i++)
-            dst[i] ^= src_zmid[i] ^ src_z0[i] ^ src_z2[i];
-    } else if (src_z0) {
-        for (size_t i = 0; i < n_words; i++)
-            dst[i] ^= src_zmid[i] ^ src_z0[i];
-    } else {
-        for (size_t i = 0; i < n_words; i++)
-            dst[i] ^= src_zmid[i];
+    const size_t m = 2 * n1 - n0;
+    uint64_t *r1 = r + n0, *r2 = r + 2 * n0;
+    const uint64_t *r3 = r + 3 * n0, *zh = zm + n0;
+    for (size_t i = 0; i < m; i++) {
+        uint64_t t = r1[i] ^ r2[i];
+        uint64_t x = t ^ r[i] ^ zm[i];
+        uint64_t y = t ^ r3[i] ^ zh[i];
+        r1[i] = x;
+        r2[i] = y;
+    }
+    for (size_t i = m; i < n0; i++) {
+        uint64_t t = r1[i] ^ r2[i];
+        uint64_t x = t ^ r[i] ^ zm[i];
+        uint64_t y = t ^ zh[i];
+        r1[i] = x;
+        r2[i] = y;
     }
 }
 

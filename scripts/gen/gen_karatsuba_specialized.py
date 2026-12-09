@@ -2,7 +2,8 @@
 """Generate fixed-size Karatsuba kernel headers for HQC poly-mul variants.
 
 Supports backends via --mode:
-  --mode zbc      Scalar zbc: direct-write (noinit) or memset recomposition
+  --mode zbc      Scalar zbc: direct-write (noinit, one-pass refined combine)
+                  or memset recomposition
   --mode rvv      RVV: direct-write z0/z2 to r, inline RVV intrinsics, tuned LMUL
   --mode rvv_noD  RVV vectorized recomposition without direct-write (ablation)
   --mode rvv_D    RVV direct-write tree with all-scalar ta/tb prep + recomposition
@@ -596,34 +597,19 @@ def _helper_recomposition_directwrite(lines: list[str], n0: int, n1: int) -> Non
 
 
 def _scalar_helper_recomposition_directwrite(lines: list[str], n0: int, n1: int) -> None:
-    """Emit direct-write recomposition using scalar_copy_u64 / scalar_xor3_u64 helper calls.
+    """Emit the one-pass refined Karatsuba combine for the pure-scalar (zbc) variant.
 
-    Same logic as _helper_recomposition_directwrite but using scalar helpers.
-    For the pure-scalar (zbc) variant — no vector instructions.
+    On entry r[0..2*n0) holds z0 and r[2*n0..2*n0+2*n1) holds z2 (direct write);
+    zmid is in scratch. scalar_combine_refined (gf2x_clmul.c) computes in place
+        t        = z0[n0+i] ^ z2[i]
+        r[n0+i]  = t ^ z0[i]     ^ zmid[i]
+        r[2n0+i] = t ^ z2[n0+i] ^ zmid[n0+i]   (z2 term only while n0+i < 2*n1)
+    Iteration i reads r[i], r[n0+i], r[2n0+i], r[3n0+i] and writes only
+    r[n0+i], r[2n0+i]; no later iteration reads those, so no overlap save
+    (and no copy into ta) is needed.
     """
-    two_n0 = 2 * n0
-    two_n1 = 2 * n1
-    second_half_count = two_n1 - n0
-
-    lines.append(f"    /* Save overlap region r[n0..2*n0-1] to ta */")
-    lines.append(f"    scalar_copy_u64(ta, r + {n0}u, {n0}u);")
-    lines.append("")
-
-    lines.append(f"    /* Loop 3A: r[n0..2*n0-1] ^= zmid[0..n0-1] ^ z0[0..n0-1] ^ z2[0..n0-1] */")
-    lines.append(f"    scalar_xor3_u64(r + {n0}u, zmid, r, r + {two_n0}u, {n0}u);")
-
-    if second_half_count > 0:
-        lines.append("")
-        lines.append(f"    /* Loop 3A second half: z0 from saved ta, z2 from r[3*n0..] */")
-        lines.append(f"    scalar_xor3_u64(r + {two_n0}u, zmid + {n0}u, ta, r + {3 * n0}u, {second_half_count}u);")
-
-    if two_n0 > two_n1:
-        rem = two_n0 - two_n1
-        rm_off = n0 + two_n1
-        ta_off = two_n1 - n0
-        lines.append("")
-        lines.append(f"    /* Loop 3B: odd-n tail where z2 is absent */")
-        lines.append(f"    scalar_xor3_u64(r + {rm_off}u, zmid + {two_n1}u, ta + {ta_off}u, (const uint64_t *)0, {rem}u);")
+    lines.append(f"    /* Refined one-pass combine (in place, no overlap save) */")
+    lines.append(f"    scalar_combine_refined(r, zmid, {n0}u, {n1}u);")
 
 
 def _scalar_inline_xor_prep(lines: list[str], n0: int, n1: int) -> None:
@@ -788,7 +774,7 @@ def emit_function(n: int, mode: str, threshold: int, leaf_style: str = "noinit")
             _rvv_recomposition_noD(lines, n0, n1)
     else:
         # zbc mode: select recomposition style based on leaf_style flag.
-        # leaf_style="noinit" → direct-write via scalar helper calls
+        # leaf_style="noinit" → direct-write + refined one-pass combine
         # leaf_style="memset" → memset + XOR-accumulate (B off, reference style)
         if leaf_style == "memset":
             _manual_loop_recomposition_memset(lines, n0, n1)

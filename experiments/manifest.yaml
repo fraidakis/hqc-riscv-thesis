@@ -639,6 +639,9 @@ experiments:
       still fastest at HQC-128/192. dudect dev (100k) no leakage.
       Not yet done: X60 cycles, dudect publish mode, asm leaf, Toom-3 for
       Tier 2.
+      Refined combine (T1R) promoted to src/ scalar_zb 2026-12-09 (GCC binary
+      identical to T1R; "shipped" above = pre-promotion code, now tag T1);
+      Comba leaf (T1LRni) pending.
     path: experiments/EXP-zbc-regleaf
     hardware_class: scalar_zbc
     target_levels: [HQC-128, HQC-192, HQC-256]
