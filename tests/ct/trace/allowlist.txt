@@ -1,0 +1,6 @@
+# Functions whose trace may differ between trials. Each call is cut out of the
+# trace (callees included) before the comparison, so only behaviour outside
+# these calls is checked. One function per line, with the reason after '#'.
+# Every entry needs an argument why the divergence reveals nothing secret.
+
+vect_generate_random_support1  # Rejection sampling of the keygen supports (spec GenerateRandomSupport, as in the vendor reference). The retry count and the rand_bytes index depend only on rejected candidates, whose number is independent of the accepted support set.
