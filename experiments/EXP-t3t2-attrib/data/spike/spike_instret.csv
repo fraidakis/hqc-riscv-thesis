@@ -1,0 +1,20 @@
+# Spike instret (run_bench.sh --platform sim, clang, rv64gcv_zbc_zbb_zba_zbs_zvbc_zvbb_zvl256b), 2026-12-07,
+# scratch copies of the current working tree (T2/T3 baselines from the same tree; the tracked *_latest.csv KEM
+# totals are ~2.5% lower, polymul identical). T3C/P1/P2 replace src/mult/karatsuba_zvbc/gf2x_vclmul.c (spike_exp.sh)
+# and inherit the vector_zvk CMake flags. P2 = gf2x_fused.c (clang ignores the FUSED_NOSCHED pragma).
+config,level,vect_mul,kem_total,kat
+T2,128,148479,2063679,
+T2,192,449808,4848971,
+T2,256,1043726,9946234,
+T3,128,70070,1532544,
+T3,192,207443,3315758,
+T3,256,318972,5400637,
+T3C,128,49251,1407630,
+T3C,192,145622,2944832,
+T3C,256,219886,4806121,
+P1,128,116921,1813650,100/100
+P1,192,351414,4179584,100/100
+P1,256,507313,6530683,100/100
+P2,128,121003,1838142,100/100
+P2,192,367161,4274066,100/100
+P2,256,884368,8793013,100/100
