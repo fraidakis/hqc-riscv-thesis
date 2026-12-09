@@ -1,4 +1,4 @@
-# archive_hybrid_zbc — Abandoned Hybrid Approach
+# EXP-hybrid-zbc — Abandoned Hybrid Approach
 
 ## Status: Archived (superseded by specialized fixed-tree variants)
 
@@ -13,6 +13,7 @@ Files in this archive:
 - `hybrid_v2.c` — second iteration with partial loop unrolling
 - `hybrid_v3.c` / `hybrid_v3.h` — third iteration with split-size tuning
 - `vect_mul_keycache.h` — keycache pre-computation header (shared)
+- `run_hybrid_depth_sweep.sh` — Karatsuba-depth sweep driver (formerly `scripts/experiments/`; the `hybrid` CMake variant no longer exists, so it does not run as-is)
 
 ## Why it was abandoned
 
@@ -28,4 +29,4 @@ Measured vect_mul instret at HQC-128:
 
 ## Do not re-promote without benchmarking all three HQC security levels
 
-See `experiments/manifest.yaml` and `docs/METHODOLOGY.md` for promotion criteria.
+See `experiments/manifest.yaml` and `docs/archive/METHODOLOGY.md` for promotion criteria.

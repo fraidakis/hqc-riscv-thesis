@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# scripts/experiments/run_hybrid_depth_sweep.sh
+# experiments/dropped/EXP-hybrid-zbc/run_hybrid_depth_sweep.sh
 #
 # Hybrid Karatsuba-FAFFT depth sweep.
 #
@@ -8,7 +8,7 @@
 # and saves CSVs to results/simulation/benchmarks/experiments/hybrid/.
 #
 # Usage:
-#   scripts/experiments/run_hybrid_depth_sweep.sh [--depths "0 1 2 3 4"] [--levels "128 192 256"]
+#   experiments/dropped/EXP-hybrid-zbc/run_hybrid_depth_sweep.sh [--depths "0 1 2 3 4"] [--levels "128 192 256"]
 #
 # Output:
 #   results/simulation/benchmarks/experiments/hybrid/hqc{LEVEL}_hybrid_d{D}_polymul_N1.csv
@@ -20,7 +20,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
+REPO_ROOT="$(cd "${SCRIPT_DIR}/../../.." && pwd)"
 source "${REPO_ROOT}/scripts/bench/lib_bench.sh"
 
 RISCV="${RISCV:-$HOME/Thesis/installed-tools}"
