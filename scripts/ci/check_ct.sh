@@ -235,7 +235,7 @@ gcc -O2 -DNDEBUG \
     "${KECCAK_SRCS[@]}" \
     "${DECODE_SRCS[@]}" \
     "${POLYMUL_SRCS[@]}" \
-    tests/ct/ct_harness.c \
+    tests/ct/valgrind/ct_harness.c \
     -o "$BINARY"
 
 echo "[check_ct] Build OK: $BINARY"

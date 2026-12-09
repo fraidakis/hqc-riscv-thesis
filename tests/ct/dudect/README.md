@@ -216,7 +216,7 @@ or
 ## File Layout
 
 ```
-tests/ct_dudect/              # built via ../../Makefile.hw SUITE=dudect
+tests/ct/dudect/              # built via ../../../Makefile.hw SUITE=dudect
 ├── dudect_polymul.c         # Polymul harness (vect_mul)
 ├── dudect_kem.c             # KEM harness (crypto_kem_dec)
 ├── dudect_ttest.h           # Streaming Welch's t-test (header-only)

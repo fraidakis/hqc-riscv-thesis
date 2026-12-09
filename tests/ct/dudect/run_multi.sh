@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# tests/ct_dudect/run_multi.sh
+# tests/ct/dudect/run_multi.sh
 #
 # Run N independent dudect trials with different PRNG seeds and report
 # the distribution of final t-statistics. For thesis-quality evidence:
