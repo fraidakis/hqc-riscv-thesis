@@ -351,10 +351,46 @@ Other order: refined combine first is 1.047x / 1.093x / 1.048x, and then the Com
   - X60 numbers;
   - deciding between T1LRni (simpler) and TC3LR16x (+3–9%, adds the Toom layer).
 
+## Promotion of T1R to `src/` (2026-12-09)
+
+The refined combine alone (T1R: row-wise leaf, refined one-pass combine, no pragma)
+is now the shipped `scalar_zb`. The generator (`_scalar_helper_recomposition_directwrite`)
+emits `scalar_combine_refined`, which is copied from `combine_refined` here, and the
+ablation file uses the same helper, so `scalar_zb_ACB` is T1R as well. The Comba leaf
+(T1LRni) is still pending.
+
+- **Tag meaning from this date:** `T1` (defaults) reproduces the *pre-promotion*
+  shipped code (saved-copy combine). `SHIPPED` is T1R's algorithm. The eqcheck
+  "vs shipped" in `build_spec.sh`/`k3_build.sh` therefore compares against T1R, and
+  the "/ SHIPPED" column (then "/ shipped T1") of `scripts/experiments/summarize_k3.py` is now relative to T1R. New tag `AC`
+  = `src/` ablation `scalar_zb_AC` (reference, no eqcheck, covered by KAT).
+- **Bit-exact:** eqcheck 1000/1000 for T1 and T1R vs the new `src/` at every level
+  (GCC 15.2). `hw_build_fast.sh` reports SHIPPED and T1R as the *same binary* at all
+  levels (mul and kem).
+- **Spike/clang:** KAT pass for scalar_zb and all ablations (A, AC, ACB, ABC_nosplit)
+  at all levels. vect_mul instret 169,464 / 524,087 / 1,179,889, equal to T1R
+  (ACB 169,461 / 524,081 / 1,179,893).
+- **K3 session promo** (`data/k3/summary-promo.md`, load 4.1-4.4): SHIPPED 63,717 /
+  200,589 / 514,217, within 0.6% of abl22's T1R. T1 → SHIPPED 1.054 / 1.094 / 1.047x.
+  **AC → SHIPPED (paper Tier 1 step 3) 1.363 / 1.361 / 1.270x cycles**, 1.296 /
+  1.290 / 1.193x instret.
+- **dudect polymul (dev, 100k), K3:** no leakage. L128 t1/t2 0.17 / 0.42, L256
+  0.31 / 0.57 (`data/k3/dudect/dudect_T1R_{128,256}.txt`).
+- **Now stale vs `src/`, not refreshed on purpose:** the refresh waits for the Comba
+  promotion, which changes the same numbers again. This covers the Spike 182,726
+  scalar_zb instret in thesis ch08 (4×),
+  `figures/ch8-results/microbench-{bar-chart,polymul-table}.tex`,
+  `figures/ch9-discussion/code-size-dual-axis.tex` and the deck
+  (`sections/06-scalar.tex`), the thesis ch06 prose on the overlap save (~l.300-315),
+  and the `scalar_zb`/`scalar_zb_ACB` `*_latest.csv` files (sim, hw, k3 ablation).
+  The gem5 O3 4-wide AC → ACB re-run for the paper (TODO in
+  `docs/paper/sections/4-implementation.tex`) is also still open.
+
 ## Data
 
 Tracked: `data/k3/summary.md`, `summary-t2.md`, `summary-t2r.md` (tables from
-`scripts/experiments/summarize_k3.py`), `data/k3/dudect/*.txt`, `data/spike_kat_instret.txt`, `data/k3/summary-abl22.md` (2x2 ablation).
+`scripts/experiments/summarize_k3.py`), `data/k3/dudect/*.txt`, `data/spike_kat_instret.txt`, `data/k3/summary-abl22.md` (2x2 ablation),
+`data/k3/summary-promo.md` (T1R promotion check).
 
 Not tracked: the raw per-round timing CSVs of the three sessions (`data/k3/raw/`,
 `raw-t2/`, `raw-t2r/`, 960 files). They are archived outside the repo, with the full
@@ -369,6 +405,13 @@ The 75 raw CSVs of the 2x2 ablation session (`raw-abl22/`) are archived with the
 `~/Thesis/archive/zbc-regleaf-raw-abl22-2026-12-09.tar.gz`. Regenerate with
 `tar xzf <archive> -C experiments` and
 `python3 scripts/experiments/summarize_k3.py experiments/EXP-zbc-regleaf/data/k3/raw-abl22`.
+
+The 45 raw CSVs of the promotion session (`raw-promo/`, tracked summary
+`data/k3/summary-promo.md`, dudect logs `data/k3/dudect/dudect_T1R_*.txt`) are archived
+with the `data/` tree as of that session (66 files) in
+`~/Thesis/archive/zbc-regleaf-raw-promo-2026-12-09.tar.gz`. Regenerate with
+`tar xzf <archive> -C experiments` and
+`python3 scripts/experiments/summarize_k3.py experiments/EXP-zbc-regleaf/data/k3/raw-promo`.
 
 ## Reproduce
 
