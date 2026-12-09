@@ -221,7 +221,7 @@ operations εντός του κόμβου που τις καλεί, με unified
 παρουσιάζεται στην \cref{sec:polymul-codesize}.\fi
 
 \paragraph{Υποστήριξη πολλαπλών backends.}
-Ο generator υποστηρίζει τρεις modes μέσω της παραμέτρου
+Ο generator υποστηρίζει τρία modes μέσω της παραμέτρου
 \code{-{}-mode}: \code{zbc} (scalar combine loops), \code{rvv}
 (inline RVV intrinsics στους combine loops) και \code{zvbc} (vector
 leaf dispatch). Η λογική διάσχισης του δέντρου
@@ -233,7 +233,7 @@ leaf dispatch). Η λογική διάσχισης του δέντρου
 \paragraph{Worked example: ο παραγόμενος κόμβος \code{kmul\_34}.}
 Η αναδρομική αποσύνθεση που ακολουθεί το \code{kmul\_277} (συνολικά
 $3^5 = \num{243}$ leaf calls σε πέντε επίπεδα) δίνεται αναλυτικά
-στο \cref{sec:karatsuba-hqc-structure}. Για παράδειγμα, ο \cref{lst:kmul34} παραθέτει τη δομή του παραγόμενου
+στην \cref{sec:karatsuba-hqc-structure}. Για παράδειγμα, ο \cref{lst:kmul34} παραθέτει τη δομή του παραγόμενου
 κόμβου-συνάρτησης \code{kmul\_34} ($n = 34$, $n_0 = n_1 = 17$), ενός
 εσωτερικού κόμβου που καλεί τρεις φορές τον \code{kmul\_17}. Το πρώτο όρισμα
 $r$ κάθε \code{kmul\_*} είναι ο buffer εξόδου, στον οποίο γράφεται το γινόμενο.
