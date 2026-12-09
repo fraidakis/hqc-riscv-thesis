@@ -337,7 +337,7 @@ Avoid these constructions — they weaken scientific prose:
 
 ### Data in Tables and Figures
 
-Benchmark data lives under `results/simulation/benchmarks/` and `results/hardware/benchmarks/` (`*_latest.csv`). Tables and figures **bake the numbers in as literals** (no `pgfplotstable` import). Every table/figure that uses measured data must carry a header comment pointing to its source CSV (and ideally the commit), e.g.:
+Benchmark data lives under `results/simulation/benchmarks/` and `results/hardware/<board>/benchmarks/` (`*_latest.csv`; `k3/` is the SpacemiT K3 X100, `x60/` is historical BPI-F3 data). Tables and figures **bake the numbers in as literals** (no `pgfplotstable` import). Every table/figure that uses measured data must carry a header comment pointing to its source CSV (and ideally the commit), e.g.:
 ```latex
 % Source: results/simulation/benchmarks/kem/sim_kem_vector-zvk_latest.csv
 ```

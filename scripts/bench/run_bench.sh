@@ -36,7 +36,7 @@ Options:
   --local                 Run directly on this machine (hw only)
   --board bpi-f3|k3       Hardware board (hw only, default: bpi-f3). Selects the
                           supported variants, isolation policy and results dir:
-                            bpi-f3 → results/hardware/benchmarks/   (X60, no Zvbc)
+                            bpi-f3 → results/hardware/x60/benchmarks/   (X60, no Zvbc)
                             k3     → results/hardware/k3/benchmarks/ (X100, Zvbc,
                                      no sudo: taskset only, no isolation)
   --keccak IMPL           Keccak implementation override (e.g., ref, opt)

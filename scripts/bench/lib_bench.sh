@@ -490,22 +490,22 @@ bench_hw_csv_header() {
 #   $4 - timestamp    (e.g. 2025-06-01_14-30)
 #
 # The storage path model (split by operation type):
-#   kem files → results/hardware/benchmarks/kem/hw_kem_{slug}_{timestamp}.csv
-#   mul files → results/hardware/benchmarks/components/poly_mul/hw_mul_{slug}_{timestamp}.csv
+#   kem files → $(bench_hw_results_root)/kem/hw_kem_{slug}_{timestamp}.csv
+#   mul files → $(bench_hw_results_root)/components/poly_mul/hw_mul_{slug}_{timestamp}.csv
 #
 # Returns: the path written (via stdout from bench_refresh_tracked_csv).
 # ── bench_hw_results_root ─────────────────────────────────────────────────────
 # Root directory for hardware benchmark CSVs of the board in $HQC_HW_BOARD.
-# bpi-f3 (default) keeps the historical path that the thesis figures cite;
-# every other board gets its own subtree so results never overwrite each other.
-#   bpi-f3 → results/hardware/benchmarks
+# Every board gets its own subtree so results never overwrite each other.
+# bpi-f3 is the historical X60 board (no longer accessible), stored as x60/.
+#   bpi-f3 → results/hardware/x60/benchmarks
 #   <b>    → results/hardware/<b>/benchmarks
 bench_hw_results_root() {
     local repo_root
     repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
     local board="${HQC_HW_BOARD:-bpi-f3}"
     if [[ "$board" == "bpi-f3" ]]; then
-        echo "${repo_root}/results/hardware/benchmarks"
+        echo "${repo_root}/results/hardware/x60/benchmarks"
     else
         echo "${repo_root}/results/hardware/${board}/benchmarks"
     fi

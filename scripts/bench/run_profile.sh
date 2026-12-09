@@ -408,7 +408,7 @@ profile_counters_hw_mode() {
         *)       components=(kem) ;;
     esac
 
-    local out_base="$REPO_ROOT/results/hardware/profiling/counters/$(variant_to_dir "$variant")"
+    local out_base="$REPO_ROOT/results/hardware/x60/profiling/counters/$(variant_to_dir "$variant")"
     mkdir -p "$out_base"
 
     echo -e "\n╔══════════════════════════════════════════════════════════════╗"
@@ -550,7 +550,7 @@ profile_hotspots_hw_mode() {
         *)       components=(mul) ;;
     esac
 
-    local out_base="$REPO_ROOT/results/hardware/profiling/hotspots/$(variant_to_dir "$variant")"
+    local out_base="$REPO_ROOT/results/hardware/x60/profiling/hotspots/$(variant_to_dir "$variant")"
     mkdir -p "$out_base"
 
     echo -e "\n╔══════════════════════════════════════════════════════════════╗"
@@ -748,7 +748,7 @@ profile_isa_mix_hw_mode() {
         *)       components=(mul) ;;
     esac
 
-    local out_base="$REPO_ROOT/results/hardware/profiling/isa_mix/$(variant_to_dir "$variant")"
+    local out_base="$REPO_ROOT/results/hardware/x60/profiling/isa_mix/$(variant_to_dir "$variant")"
     mkdir -p "$out_base"
 
     echo -e "\n╔══════════════════════════════════════════════════════════════╗"
@@ -858,7 +858,7 @@ profile_annotate_hw_mode() {
         *)       components=(mul) ;;
     esac
 
-    local out_base="$REPO_ROOT/results/hardware/profiling/annotate/$(variant_to_dir "$variant")"
+    local out_base="$REPO_ROOT/results/hardware/x60/profiling/annotate/$(variant_to_dir "$variant")"
     mkdir -p "$out_base"
 
     echo -e "\n╔══════════════════════════════════════════════════════════════╗"

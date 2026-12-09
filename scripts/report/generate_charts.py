@@ -330,6 +330,7 @@ class DataLoader:
             self._root
             / "results"
             / "hardware"
+            / "x60"
             / "benchmarks"
             / "compiler_compare"
             / f"hw_compiler_compare_{slug}_latest.csv"
@@ -1717,6 +1718,7 @@ def _load_hw_kem_data(repo_root: Path) -> pd.DataFrame | None:
             repo_root
             / "results"
             / "hardware"
+            / "x60"
             / "benchmarks"
             / "kem"
             / f"hw_kem_{slug}_latest.csv"
@@ -1725,6 +1727,7 @@ def _load_hw_kem_data(repo_root: Path) -> pd.DataFrame | None:
             repo_root
             / "results"
             / "hardware"
+            / "x60"
             / "benchmarks"
             / "kem"
             / dir_name
@@ -1745,7 +1748,7 @@ def _load_hw_kem_data(repo_root: Path) -> pd.DataFrame | None:
     if not frames:
         print(
             "Error: No hardware KEM benchmark data found in "
-            "results/hardware/benchmarks/kem/",
+            "results/hardware/x60/benchmarks/kem/",
             file=sys.stderr,
         )
         return None

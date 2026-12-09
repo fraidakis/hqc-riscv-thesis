@@ -13,7 +13,7 @@ Operation unit:
   The arith_intensity is then instret / dram_bytes_est (ops/byte).
 
 Output:
-  results/hardware/profiling/roofline/roofline_latest.csv
+  results/hardware/x60/profiling/roofline/roofline_latest.csv
 
 Columns:
   variant,level,arith_intensity,achieved_ops_per_s,

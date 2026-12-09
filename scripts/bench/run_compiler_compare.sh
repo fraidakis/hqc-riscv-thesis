@@ -8,7 +8,7 @@
 #   run_compiler_compare.sh --local --variant scalar_ref --level 128
 #
 # Output:
-#   results/hardware/benchmarks/compiler_compare/hw_compiler_compare_<slug>_latest.csv
+#   results/hardware/x60/benchmarks/compiler_compare/hw_compiler_compare_<slug>_latest.csv
 #
 # GCC is automatically SKIP-guarded for vector_zvk (Zvbb incompatible).
 
@@ -201,7 +201,7 @@ echo "╚═══════════════════════�
 echo ""
 
 # ── Output file ───────────────────────────────────────────────────────────────
-OUT_DIR="${REPO_ROOT}/results/hardware/benchmarks/compiler_compare"
+OUT_DIR="${REPO_ROOT}/results/hardware/x60/benchmarks/compiler_compare"
 mkdir -p "$OUT_DIR"
 STAMP="$(date +'%Y-%m-%d_%H-%M')"
 CSV_OUT="${OUT_DIR}/hw_compiler_compare_${VARIANT_SLUG}_${STAMP}.csv"

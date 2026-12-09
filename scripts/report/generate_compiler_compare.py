@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate a compiler showdown Markdown report from hardware compare_compilers CSV files.
 
-The script scans results/hardware/benchmarks/compiler_compare for CSV outputs
+The script scans results/hardware/x60/benchmarks/compiler_compare for CSV outputs
 matching the pattern hw_compiler_compare_*.csv and, for each (variant, level),
 picks the best Clang and best GCC run by minimum cycle count among rows
 where status == OK. It then computes the winner and the percentage margin:
@@ -20,7 +20,7 @@ from hqc_bench import resolve_variant
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-COMPARE_ROOT = REPO_ROOT / "results" / "hardware" / "benchmarks" / "compiler_compare"
+COMPARE_ROOT = REPO_ROOT / "results" / "hardware" / "x60" / "benchmarks" / "compiler_compare"
 OUT_PATH = REPO_ROOT / "results" / "reports" / "summaries" / "compiler_analysis.md"
 TARGET_COMPILERS = {"clang", "gcc"}
 VARIANT_ORDER = [
@@ -154,7 +154,7 @@ def build_markdown(
     lines.append("# Compiler Showdown Analysis")
     lines.append("")
     lines.append(
-        "Derived from hardware compiler compare CSVs under results/hardware/benchmarks/compiler_compare."
+        "Derived from hardware compiler compare CSVs under results/hardware/x60/benchmarks/compiler_compare."
     )
     lines.append(f"Scanned CSV files: {scanned_files}")
     lines.append("")

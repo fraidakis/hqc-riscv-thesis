@@ -6,7 +6,7 @@
 #   each at HQC-128/192/256.
 #
 # Thin loop over run_bench.sh --platform hw. Results go wherever run_bench.sh
-# puts them for the board (bpi-f3 → results/hardware/benchmarks/,
+# puts them for the board (bpi-f3 → results/hardware/x60/benchmarks/,
 # k3 → results/hardware/k3/benchmarks/). The full log is written under
 # build-hw/logs/ (untracked).
 #

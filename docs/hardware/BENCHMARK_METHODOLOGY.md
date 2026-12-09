@@ -517,7 +517,7 @@ gives no root, so the setup differs from the BPI-F3:
 - No sudo: plain `taskset -c 7`, no `nice -n -20`, no IRQ/ASLR isolation, governor
   left as is (`userspace`, fixed 2.0 GHz). CSV headers record `isolation_*: off`.
 - Results go to `results/hardware/k3/benchmarks/` with `# platform: k3`, so the
-  BPI-F3 CSVs under `results/hardware/benchmarks/` are never overwritten.
+  BPI-F3 CSVs under `results/hardware/x60/benchmarks/` are never overwritten.
 - `--variant all` includes `vector_zvk`; the decode matrix adds `zvbc`.
 
 The board holds a git checkout (laptop remote `cloudv:hqc-riscv`, pushed to with
