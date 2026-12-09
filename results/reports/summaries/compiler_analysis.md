@@ -1,6 +1,6 @@
 # Compiler Showdown Analysis
 
-Derived from hardware compiler compare CSVs under results/hardware/benchmarks/compiler_compare.
+Derived from hardware compiler compare CSVs under results/hardware/x60/benchmarks/compiler_compare.
 Scanned CSV files: 3
 
 | Variant | Level | Best Clang | Best GCC | Winner | Margin |

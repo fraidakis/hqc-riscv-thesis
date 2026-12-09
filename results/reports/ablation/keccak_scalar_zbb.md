@@ -106,5 +106,5 @@ scripts/bench/run_bench.sh --platform hw --mode keccak --keccak ref_nozbb --qual
 
 ## Data Files
 
-- Baseline: `results/hardware/benchmarks/components/keccak/hw_keccak_ref_latest.csv`
-- Ablation: `results/hardware/benchmarks/components/keccak/hw_keccak_ref-nozbb_latest.csv`
+- Baseline: `results/hardware/x60/benchmarks/components/keccak/hw_keccak_ref_latest.csv`
+- Ablation: `results/hardware/x60/benchmarks/components/keccak/hw_keccak_ref-nozbb_latest.csv`

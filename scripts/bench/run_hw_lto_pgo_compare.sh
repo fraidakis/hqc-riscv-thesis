@@ -25,7 +25,7 @@
 #   bash scripts/bench/run_hw_lto_pgo_compare.sh --polymul scalar_zb --level 128
 #
 # Output:
-#   results/hardware/benchmarks/lto_pgo/hw_lto_pgo_compare_<timestamp>.csv
+#   results/hardware/x60/benchmarks/lto_pgo/hw_lto_pgo_compare_<timestamp>.csv
 #
 # Requires: GCC with PGO support (gcc 14+ on the board).
 
@@ -80,7 +80,7 @@ MARCH="rv64gc_zbc_zbb_zbs"
 # Paths
 BENCH_DIR="${REPO_ROOT}/tests/bench"
 BUILD_DIR="${REPO_ROOT}/build/hw_lto_pgo/${POLYMUL}"
-OUT_DIR="${REPO_ROOT}/results/hardware/benchmarks/lto_pgo"
+OUT_DIR="${REPO_ROOT}/results/hardware/x60/benchmarks/lto_pgo"
 TIMESTAMP="$(date +'%Y-%m-%d_%H-%M')"
 
 mkdir -p "$BUILD_DIR"/{baseline,lto,pgo_gen,pgo_use}

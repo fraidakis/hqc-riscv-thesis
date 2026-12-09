@@ -225,7 +225,7 @@ generate_report() {
     local trace_hotspots_csv="${REPO_ROOT}/results/simulation/profiling/hotspots/${new_variant_dir}/hotspots_kem_L${REPORT_LEVEL}_${variant_slug}_latest.csv"
     local trace_lines_csv="${REPO_ROOT}/results/simulation/profiling/hotspots/${new_variant_dir}/hotspots_lines_kem_L${REPORT_LEVEL}_${variant_slug}_latest.csv"
 
-    local compiler_csv="${REPO_ROOT}/results/hardware/benchmarks/compiler_compare/hw_compiler_compare_${variant_slug}_latest.csv"
+    local compiler_csv="${REPO_ROOT}/results/hardware/x60/benchmarks/compiler_compare/hw_compiler_compare_${variant_slug}_latest.csv"
 
     local vlen_csv_128="${REPO_ROOT}/results/simulation/benchmarks/vlen_scaling/${new_variant_dir}/vlen_sweep_L128_${variant_slug}_latest.csv"
     local vlen_csv_192="${REPO_ROOT}/results/simulation/benchmarks/vlen_scaling/${new_variant_dir}/vlen_sweep_L192_${variant_slug}_latest.csv"
@@ -534,7 +534,7 @@ run_variant_analysis() {
         generate_reports
 
     # Step 10: Generate hardware speedups report (conditional on hardware data)
-    local hw_data_dir="${REPO_ROOT}/results/hardware/benchmarks"
+    local hw_data_dir="${REPO_ROOT}/results/hardware/x60/benchmarks"
     if find "$hw_data_dir" -path '*/*_latest.csv' -print -quit 2>/dev/null | grep -q .; then
         run_step_with_timer 10 11 "Generate hardware speedups report" \
             python3 ./scripts/report/generate_speedups.py --platform hw
@@ -573,7 +573,7 @@ generate_summary_reports() {
 
     # Hardware speedups report (conditional on hardware data existing)
     step=$((step + 1))
-    local hw_data_dir="${REPO_ROOT}/results/hardware/benchmarks"
+    local hw_data_dir="${REPO_ROOT}/results/hardware/x60/benchmarks"
     if find "$hw_data_dir" -path '*/*_latest.csv' -print -quit 2>/dev/null | grep -q .; then
         run_step_with_timer $step $total "Generate hardware speedups report" \
             python3 ./scripts/report/generate_speedups.py --platform hw

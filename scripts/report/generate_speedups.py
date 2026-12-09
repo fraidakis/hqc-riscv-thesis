@@ -41,8 +41,8 @@ KECCAK_DIR = REPO_ROOT / "results/simulation/benchmarks/components/keccak"
 DECODE_DIR = REPO_ROOT / "results/simulation/benchmarks/components/decode"
 
 # Hardware result directories
-HW_KEM_DIR = REPO_ROOT / "results" / "hardware" / "benchmarks" / "kem"
-HW_MUL_DIR = REPO_ROOT / "results" / "hardware" / "benchmarks" / "components" / "poly_mul"
+HW_KEM_DIR = REPO_ROOT / "results" / "hardware" / "x60" / "benchmarks" / "kem"
+HW_MUL_DIR = REPO_ROOT / "results" / "hardware" / "x60" / "benchmarks" / "components" / "poly_mul"
 
 # Hardware report configuration
 HW_BASELINE_VARIANT = "scalar_ref"
@@ -410,7 +410,7 @@ def generate_cross_report(out_path: Path | None) -> None:
     """
     from hqc_bench import read_hw_csv, fmt_cycles
 
-    HW_MUL_DIR = REPO_ROOT / "results" / "hardware" / "benchmarks" / "components" / "poly_mul"
+    HW_MUL_DIR = REPO_ROOT / "results" / "hardware" / "x60" / "benchmarks" / "components" / "poly_mul"
 
     # Champion configurations: maps a champion to its sim baseline/champion paths
     # and hardware baseline/champion variants.

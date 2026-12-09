@@ -169,7 +169,7 @@ target shifts from "make clmul faster" to "reduce Karatsuba data movement."
 ## Output Layout
 
 ```
-results/hardware/profiling/
+results/hardware/x60/profiling/
 ├── counters/<variant_dir>/
 │   └── counters_<component>_L<level>_<slug>_latest.csv
 ├── hotspots/<variant_dir>/

@@ -501,11 +501,11 @@ else
 fi
 
 # Data source directories (ablation CSVs live under ablation/ subdirectory)
-HW_CSV_DIR="${REPO_ROOT}/results/hardware/benchmarks/components/poly_mul/ablation"
+HW_CSV_DIR="${REPO_ROOT}/results/hardware/x60/benchmarks/components/poly_mul/ablation"
 SIM_CSV_DIR="${REPO_ROOT}/results/simulation/benchmarks/components/poly_mul/ablation"
 
 # Champion data may still be in the parent directory
-HW_CSV_PARENT="${REPO_ROOT}/results/hardware/benchmarks/components/poly_mul"
+HW_CSV_PARENT="${REPO_ROOT}/results/hardware/x60/benchmarks/components/poly_mul"
 SIM_CSV_PARENT="${REPO_ROOT}/results/simulation/benchmarks/components/poly_mul"
 
 # Helper: resolve CSV path (check ablation/ first, then parent for champions)
@@ -1093,7 +1093,7 @@ if [[ $DO_DECODE_RVV -eq 1 && $DRY_RUN -eq 0 ]]; then
     fi
 
     # Decode CSVs live under results/{hardware,simulation}/benchmarks/components/decode/
-    DEC_HW_CSV_DIR="${REPO_ROOT}/results/hardware/benchmarks/components/decode"
+    DEC_HW_CSV_DIR="${REPO_ROOT}/results/hardware/x60/benchmarks/components/decode"
     DEC_SIM_CSV_DIR="${REPO_ROOT}/results/simulation/benchmarks/components/decode"
     DEC_HW_ABLATION_DIR="${DEC_HW_CSV_DIR}/ablation"
     DEC_SIM_ABLATION_DIR="${DEC_SIM_CSV_DIR}/ablation"
@@ -1307,7 +1307,7 @@ if [[ $DO_ZVBC_DECODE -eq 1 && $DRY_RUN -eq 0 ]]; then
     fi
 
     # Decode CSVs live under results/{hardware,simulation}/benchmarks/components/decode/
-    DEC_HW_CSV_DIR="${REPO_ROOT}/results/hardware/benchmarks/components/decode"
+    DEC_HW_CSV_DIR="${REPO_ROOT}/results/hardware/x60/benchmarks/components/decode"
     DEC_SIM_CSV_DIR="${REPO_ROOT}/results/simulation/benchmarks/components/decode"
     DEC_HW_ABLATION_DIR="${DEC_HW_CSV_DIR}/ablation"
     DEC_SIM_ABLATION_DIR="${DEC_SIM_CSV_DIR}/ablation"

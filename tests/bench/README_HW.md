@@ -103,7 +103,7 @@ make -f Makefile.hw LEVEL=128 MODE=dev lto_pgo_compare
 bash ../../scripts/bench/run_hw_lto_pgo_compare.sh --level 128 --mode publish
 ```
 
-Results saved to `results/hardware/benchmarks/lto_pgo/`.
+Results saved to `results/hardware/x60/benchmarks/lto_pgo/`.
 
 ## Output Format
 

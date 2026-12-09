@@ -36,7 +36,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 OUTPUT_DIR = REPO_ROOT / "results" / "reports" / "figures"
 
 SIM_KEM_DIR = REPO_ROOT / "results" / "simulation" / "benchmarks" / "kem"
-HW_KEM_DIR  = REPO_ROOT / "results" / "hardware"   / "benchmarks" / "kem"
+HW_KEM_DIR  = REPO_ROOT / "results" / "hardware" / "x60" / "benchmarks" / "kem"
 
 # Baseline (scalar_ref)
 SIM_REF_CSV = SIM_KEM_DIR / "sim_kem_scalar-ref_latest.csv"
