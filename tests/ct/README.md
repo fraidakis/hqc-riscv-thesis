@@ -1,8 +1,13 @@
 # Constant-time tests
 
-- [`dudect/`](dudect/) — statistical timing tests (dudect Welch t-test) for the
-  polymul and the full KEM, built with `make -f Makefile.hw SUITE=dudect` and run
-  on hardware. This is the CT evidence used for promotion.
-- [`valgrind/`](valgrind/) — Valgrind Memcheck ("ctgrind") harness driven by
-  `scripts/ci/check_ct.sh`. Only the native `scalar_ref` build can run under it;
-  see its README for why it does not cover the RISC-V variants.
+Two checks, covering different things:
+
+- [`trace/`](trace/) — Spike trace-equivalence check: every trial of polymul,
+  keypair, encaps and decaps must execute the same PCs and memory addresses
+  (vector accesses per element). Deterministic, covers all variants and VLENs,
+  catches secret-dependent branches, loop bounds, `vl` and addresses, including
+  ones the compiler introduces. Run with `scripts/test/run_ct_trace.sh`.
+- [`dudect/`](dudect/) — statistical timing test (dudect Welch t-test) of the
+  polymul and of decapsulation on the K3. It covers what the trace cannot:
+  operand-dependent instruction latency of the hardware (e.g. `clmul`,
+  `vclmul`). Built with `make -f Makefile.hw SUITE=dudect`.

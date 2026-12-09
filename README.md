@@ -72,7 +72,8 @@ Profiling: `scripts/bench/run_profile.sh`. Whole matrix:
 New optimizations start in `experiments/EXP-<name>/` and are logged in
 `experiments/manifest.yaml`. They are not linked into the default build until
 promoted. Promotion requires KATs at all three levels, benchmarks at
-HQC-128/192/256 and a constant-time check (`tests/ct/dudect/`). Shared
+HQC-128/192/256 and constant-time checks: the Spike trace check
+(`scripts/test/run_ct_trace.sh`) and dudect on the K3 (`tests/ct/dudect/`). Shared
 experiment helpers (timing loop, Spike overlay runner, K3 summary) are in
 `scripts/experiments/`. Abandoned work is in `experiments/dropped/`.
 
