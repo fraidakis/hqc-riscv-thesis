@@ -1,0 +1,123 @@
+name: Thesis
+
+# Builds the thesis (docs/thesis, LuaLaTeX + biber + TikZ externalization) and
+# the defense deck (docs/thesis/presentation) in a full TeX Live container, and
+# uploads both PDFs as run artifacts. A build fails on any LaTeX error in the
+# log; undefined references and chktex findings are reported as warnings.
+#
+# The externalized TikZ figures (docs/thesis/build/figures-cache) are cached
+# across runs. tikz/external checks each figure's md5, so a partially matching
+# cache only re-renders the figures that changed; a cold cache renders them in
+# parallel with `make figures-parallel`.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: &thesis_paths
+      - 'docs/thesis/**'
+      - '!docs/thesis/**.md'
+      - '.github/workflows/thesis.yml'
+  pull_request:
+    branches: [main]
+    paths: *thesis_paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  thesis:
+    name: thesis PDF
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    container: texlive/texlive:latest
+    defaults:
+      run:
+        working-directory: docs/thesis
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Install make
+        run: command -v make >/dev/null || { apt-get update -qq && apt-get install -y -qq --no-install-recommends make; }
+
+      - name: Restore TikZ figure cache
+        id: figures
+        uses: actions/cache@v5
+        with:
+          path: docs/thesis/build/figures-cache
+          key: thesis-figures-${{ hashFiles('docs/thesis/figures/**', 'docs/thesis/preamble/**') }}
+          restore-keys: thesis-figures-
+
+      - name: Build thesis (cached figures)
+        if: steps.figures.outputs.cache-hit == 'true'
+        run: make pdf
+
+      - name: Build thesis (render missing figures in parallel)
+        if: steps.figures.outputs.cache-hit != 'true'
+        run: make figures-parallel JOBS="$(nproc)"
+
+      # .latexmkrc runs lualatex in batchmode with $force_mode, so errors only
+      # show up in the log.
+      - name: Check LaTeX log
+        run: |
+          log=build/main.log
+          test -s build/main.pdf || { echo "::error::build/main.pdf was not produced"; exit 1; }
+          if grep -q '^! ' "$log"; then
+            grep -n -A3 '^! ' "$log" | head -60
+            echo "::error file=docs/thesis/main.tex::LaTeX errors in build/main.log (see above)"
+            exit 1
+          fi
+          undef=$(grep -c -E "LaTeX Warning: (Reference|Citation)|Package biblatex Warning: The following entry could not be found" "$log" || true)
+          [[ "$undef" -eq 0 ]] || echo "::warning::$undef undefined references/citations in the thesis"
+          pages=$(grep -oE 'Output written on .*\(([0-9]+) pages' "$log" | grep -oE '[0-9]+ pages' || true)
+          echo "### Thesis" >> "$GITHUB_STEP_SUMMARY"
+          echo "- PDF: ${pages:-?} (artifact \`thesis-pdf\`)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Undefined references/citations: $undef" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Lint (chktex, informational)
+        run: |
+          n=$(chktex -q main.tex chapters/*.tex 2>/dev/null | grep -c '^Warning' || true)
+          echo "chktex: $n warnings"
+          echo "- chktex warnings: $n" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload thesis PDF
+        uses: actions/upload-artifact@v7
+        with:
+          name: thesis-pdf
+          path: docs/thesis/build/main.pdf
+          retention-days: 30
+
+  deck:
+    name: defense deck
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    container: texlive/texlive:latest
+    defaults:
+      run:
+        working-directory: docs/thesis/presentation
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Install make
+        run: command -v make >/dev/null || { apt-get update -qq && apt-get install -y -qq --no-install-recommends make; }
+
+      # The deck's .latexmkrc uses --halt-on-error, so latexmk fails on errors.
+      - name: Build defense deck
+        run: make
+
+      - name: Upload deck PDF
+        uses: actions/upload-artifact@v7
+        with:
+          name: defense-deck-pdf
+          path: docs/thesis/presentation/build/main.pdf
+          retention-days: 30

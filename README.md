@@ -1,5 +1,9 @@
 # HQC-RISCV: Hardware-Accelerated HQC on RISC-V
 
+[![KAT](https://github.com/fraidakis/hqc-riscv-thesis/actions/workflows/kat.yml/badge.svg)](https://github.com/fraidakis/hqc-riscv-thesis/actions/workflows/kat.yml)
+[![Constant-time trace](https://github.com/fraidakis/hqc-riscv-thesis/actions/workflows/ct-trace.yml/badge.svg)](https://github.com/fraidakis/hqc-riscv-thesis/actions/workflows/ct-trace.yml)
+[![Thesis](https://github.com/fraidakis/hqc-riscv-thesis/actions/workflows/thesis.yml/badge.svg)](https://github.com/fraidakis/hqc-riscv-thesis/actions/workflows/thesis.yml)
+
 Implementation and evaluation framework for the thesis **"Hardware-Accelerated
 HQC on RISC-V Vector Extension"**. It speeds up the HQC post-quantum KEM
 (NIST reference v5.0, vendored as the `vendor/hqc-ref` submodule) on rv64 by

@@ -1,0 +1,64 @@
+name: KAT (vendor baseline)
+
+# Known-answer tests for scalar_ref, the unmodified vendor baseline. It is
+# built from vendor/hqc-ref sources (gf2x, fips202, reed_muller/reed_solomon,
+# fft) plus the shared core/runtime, so it can only break when the submodule,
+# the toolchain/flags or the shared plumbing change. It therefore runs on those
+# paths only (plus manual dispatch) instead of on every push like kat.yml.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: &baseline_paths
+      - 'vendor/hqc-ref'
+      - 'toolchain/**'
+      - 'cmake/**'
+      - 'CMakeLists.txt'
+      - 'src/vector.c'
+      - 'src/common/rng/**'
+      - 'sim/common/**'
+      - 'sim/spike/**'
+      - 'scripts/test/run_kat.sh'
+      - 'scripts/bench/lib_bench.sh'
+      - 'scripts/ci/step_summary.py'
+      - 'tests/kat/**'
+      - '.github/actions/setup-riscv-env/**'
+      - '.github/workflows/kat-baseline.yml'
+  pull_request:
+    branches: [main]
+    paths: *baseline_paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash   # explicit shell => -eo pipefail, so `| tee` keeps the exit status
+
+jobs:
+  kat:
+    name: scalar_ref
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository (with vendor/hqc-ref)
+        uses: actions/checkout@v5
+        with:
+          submodules: recursive
+
+      - name: Set up RISC-V toolchain and Spike
+        uses: ./.github/actions/setup-riscv-env
+
+      # ~5.5 min under Spike (schoolbook gf2x is instruction-heavy), which is
+      # why this workflow is path-filtered instead of running on every push.
+      - name: Run KATs (HQC-128/192/256, Spike)
+        run: ./scripts/test/run_kat.sh --variant scalar_ref --level all 2>&1 | tee kat.log
+
+      - name: Write job summary
+        if: always()
+        run: python3 scripts/ci/step_summary.py kat scalar_ref kat.log >> "$GITHUB_STEP_SUMMARY"
