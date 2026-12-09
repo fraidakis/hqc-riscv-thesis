@@ -1,0 +1,29 @@
+# date: 2026-12-08 20:30-21:00
+# commit: 1035c51 (src/ clean)
+# platform: SpacemiT K3 X100 (cloudv), core 7 (taskset), userspace governor @ 2.0 GHz, GCC 15.2 -O3 (Makefile.hw, LTO)
+# bench: Makefile.hw SUITE=bench mul, N_ITER=1000 N_WARMUP=50; value = median over rounds of per-run median cycles
+# rounds: 2 interleaved sessions x 5 rounds, shuffled variant order; scalar_ref/scalar_zb session 1 only, AB/ABC_nosplit session 2 only
+# scalar_zb_AB / scalar_zb_ABC_nosplit: Makefile.hw POLYMUL=scalar_zb_A with EXTRA_CFLAGS override (CMake ablation flags); vect_mul == scalar_zb on 200 random inputs
+# raw: ~/Thesis/archive/tier1-abl-k3-raw-2026-12-08.tar.gz
+level,variant,median_cycles,min_round_cycles,max_round_cycles,instret,rounds
+128,scalar_ref,5070441,5070179,5070864,18241504,5
+192,scalar_ref,15425943,15424534,15433167,55471440,5
+256,scalar_ref,38701598,38699709,38702969,137902009,5
+128,scalar_zb_A,138376,137642,140038,445847,10
+192,scalar_zb_A,433657,430876,437976,1375470,10
+256,scalar_zb_A,901566,898005,930179,2878916,10
+128,scalar_zb_AB,133470,133124,134646,417078,5
+192,scalar_zb_AB,412220,410473,412755,1287087,5
+256,scalar_zb_AB,867879,866776,871531,2741301,5
+128,scalar_zb_AC,86734,86453,86939,251298,10
+192,scalar_zb_AC,273130,272017,274460,780927,10
+256,scalar_zb_AC,648680,647586,657674,1861876,10
+128,scalar_zb_ABC_nosplit,78765,78507,78978,233595,5
+192,scalar_zb_ABC_nosplit,248531,247650,248962,723756,5
+256,scalar_zb_ABC_nosplit,605623,603593,609073,1778917,5
+128,scalar_zb_ACB,66554,66103,67016,206301,10
+192,scalar_zb_ACB,219945,219161,221348,648996,10
+256,scalar_zb_ACB,540362,539374,541553,1639212,10
+128,scalar_zb,66777,66689,66980,206300,5
+192,scalar_zb,220003,218149,221448,648999,5
+256,scalar_zb,539322,538667,541134,1639211,5
