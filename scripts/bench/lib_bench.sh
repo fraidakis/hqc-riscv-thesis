@@ -461,7 +461,7 @@ bench_hw_csv_header() {
     echo "# date: ${date_str}"
     echo "# commit: ${commit}"
     echo "# variant: ${variant}"
-    local board="${HQC_HW_BOARD:-bpi-f3}"
+    local board="${HQC_HW_BOARD:-k3}"
     echo "# platform: ${board}"
     case "$board" in
         k3) echo "# board: SpacemiT K3 (X100 core ${HW_ISOLATION_CORE:-7}, VLEN=256), shared cloud host, no sudo/isolation" ;;
@@ -503,7 +503,7 @@ bench_hw_csv_header() {
 bench_hw_results_root() {
     local repo_root
     repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-    local board="${HQC_HW_BOARD:-bpi-f3}"
+    local board="${HQC_HW_BOARD:-k3}"
     if [[ "$board" == "bpi-f3" ]]; then
         echo "${repo_root}/results/hardware/x60/benchmarks"
     else
