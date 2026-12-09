@@ -1,0 +1,381 @@
+# EXP-zbc-regleaf: register-resident (Comba) leaf + refined combine for Tier 1
+
+Date: 2026-12-08. Platform: SpacemiT K3 X100 (cloudv), core 7, GCC 15.2,
+Makefile.hw `-O3 -flto`, userspace governor at 2.0 GHz, shared host (load 2.3–3.1).
+
+## Hypothesis
+
+The shipped Tier 1 (`scalar_zb`) leaf scans operands row by row and accumulates
+in memory (`r[i+j] ^= lo; r[i+j+1] ^= hi`). On the X100 the n=9 leaf retires 607
+instructions in 201 cycles. Its 162 clmul/clmulh run at 0.8/cycle against a
+2.8/cycle peak (`results/reports/ablation/tier3_vs_tier2_cycles.md` §2.4), so
+the limit is load/store/xor traffic, not the multiplier.
+
+A product-scanning (Comba) leaf computes each output word in registers and
+stores it once. For n=9 that is 162 clmul + ~162 xor + 18 ld + 18 sd. A refined
+Karatsuba combine (one pass with `t = z0_hi ^ z2_lo`) removes the overlap-save
+copy and 1/3 of the combine's loads.
+
+## Implementation
+
+- `gen_regleaf.py`:
+  - **leaves**: `clmul_leaf_comba_n<N>` for N = 2..18. Each output column is two
+    linear XOR chains (lo, hi) and is stored before the next column starts.
+  - **Column barrier**: an empty `asm volatile` with `"+r"` on the pinned operands.
+    It emits no instructions. Without it, GCC (and clang) compute later columns'
+    independent clmuls early and spill ~190 words per n=9 leaf.
+  - **Row blocks for big leaves**: leaves with n ≥ 12 are split into row blocks of
+    h rows (h + n ≤ 19 pinned GPRs). Only the n overlap columns between blocks
+    are read-modify-write.
+  - **tree**: imports `scripts/gen/gen_karatsuba_specialized.py --mode zbc` and
+    replaces two hooks: leaf calls become `LEAF_<n>()` and the recombine becomes
+    `KCOMBINE()`. Tree shape and ta/tb prep are byte-for-byte the shipped ones.
+    `T1` (defaults) reproduces the shipped Spike instret exactly (182,726 at L128).
+- `gf2x_clmul_regleaf.c`: one source for every config via `-D`:
+  - `REGLEAF`, `REFINED`, `KT` (8/16), `TC3`. `TC3` adds the
+    `EXP-toom3-bodrato/tc3_bodrato.h` layer.
+  - `LEAF_NOINLINE`, `LEAF_NOSCHED` (sched1 off for the leaf functions only).
+  - `NOSCHED1` (sched1 off for the whole TU).
+- `cfg.sh` (TAG → flags), `k3_build.sh` (Makefile.hw command-line overrides +
+  `eqcheck.c` vs shipped), `k3_run.sh` (interleaved, shuffled, core 7),
+  `summarize.py`, `run_sim.sh` (Spike KAT + instret on a scratch tree copy).
+- No tracked `src/`, generated header, thesis or `*_latest.csv` file was changed.
+
+| Tag | Leaf | Combine | Tree | Notes |
+|---|---|---|---|---|
+| SHIPPED | row-wise (src) | shipped | T=16 | `src/` as-is |
+| T1R | row-wise | refined | T=16 | |
+| T1Ls | Comba, inlined | shipped | T=16 | sched1 on |
+| T1Lni | Comba, noinline | shipped | T=16 | sched1 on |
+| T1LRsni | Comba, noinline | refined | T=16 | sched1 on |
+| T1LRni | Comba, noinline | refined | T=16 | **sched1 off for the whole TU** (`NOSCHED1`, see `cfg.sh`) |
+| T1LRx | Comba, noinline | refined | T=16 | sched1 off in leaves only |
+| T1LR8 | Comba, inlined | refined | T=8 | TU sched1 off |
+| CTL8 | row-wise | shipped | T=8 | = EXP-toom3-bodrato control |
+| TC3_8 | row-wise | shipped | Toom-3 + T=8 | = EXP-toom3-bodrato |
+| TC3LR8 | Comba, inlined | refined | Toom-3 + T=8 | TU sched1 off |
+| TC3LR16x | Comba, noinline | refined | Toom-3 + T=16 | sched1 off in leaves only |
+| T2 | — | — | — | `vector_rvv` + rvv decoder (reference line) |
+
+## Results (K3, 5 interleaved rounds × N_ITER=1000; median of per-run medians [min–max])
+
+Full tables: `data/k3/summary.md`. Raw CSVs: archived (see Data).
+
+### vect_mul cycles
+
+| Config | HQC-128 | HQC-192 | HQC-256 | vs shipped (128/192/256) |
+|---|---|---|---|---|
+| SHIPPED | 66,722 | 220,055 | 538,143 | 1 |
+| T1R (refined combine only) | 63,647 | 202,373 | 514,147 | −4.6 / −8.0 / −4.5% |
+| T1Ls (Comba leaf only) | 50,139 | 162,103 | 441,502 | −24.9 / −26.3 / −18.0% |
+| **T1LRni** (Comba + refined) | **45,352** | **138,783** | **296,860** | **−32.0 / −36.9 / −44.8%** |
+| T1LRx | 46,673 | 144,237 | 298,827 | |
+| T1LR8 | 51,020 | 153,732 | 296,373 | |
+| CTL8 (row-wise, T=8) | 87,807 | 279,051 | 385,044 | +32 / +27 / −28% |
+| TC3_8 (Toom-3, row-wise) | 56,637 | 170,907 | 576,631 | −15 / −22 / +7% |
+| TC3LR8 | 44,033 | 129,139 | 297,435 | |
+| **TC3LR16x** (Toom-3 + Comba + refined) | **43,036** | **126,667** | **293,548** | **−35.5 / −42.4 / −45.5%** |
+| T2 (`vector_rvv`) | 56,051 | 166,289 | 349,946 | |
+
+- **Tier 1 now beats Tier 2 polymul at every level.** TC3LR16x is 0.77 / 0.76 /
+  0.84 × T2. T1LRni (no Toom) is 0.81 / 0.83 / 0.85 × T2.
+- **The best Tier 1 matches or beats the best Tier 3 prototype.** P2ns1
+  (EXP-zvbc-fused-node, different session) is 45,538 / 138,381 / 286,104.
+- **The leaf is most of the win, the refined combine adds ~8–11%.**
+  - Comba leaf kept out of line, without the refined combine (T1Lni, single probe
+    round, load 6.7; confirmed by the 5-round 2x2 below): 50,966 / 158,004 / 322,179, i.e. −24 / −28 / −40%.
+  - Adding the refined combine (T1LRni) gives −32 / −37 / −45%.
+- **Do not inline the big leaves.** At L256, inlining the n=14/15 Comba leaves
+  into the tree costs a lot: T1Ls 441.5k vs T1Lni 322k. At L128 the inlined and
+  out-of-line versions are about equal.
+- **Toom-3 adds 3–9% on top of the Comba leaf** (TC3LR16x vs T1LRni). With the
+  row-wise leaf it is mixed: −15% / −22% at L128/192, +7% at L256.
+- **Spike instret does not predict X100 cycles for the tree shape.**
+  - The T=8 control is −9% instret on Spike (clang) but +32% cycles on K3 at L128.
+  - Under GCC its instret is also +13% (232k vs 206k), because the generic row-wise
+    leaf for n=4/5/7 compiles worse than the specialized n=8/9 leaves.
+  - The T=16 threshold stays right for the row-wise leaf.
+- **sched1**:
+  - Turning it off for the whole TU (`NOSCHED1`, used in T1L and T1LR, single
+    probe round only) hurts: 55.1k vs 49.8k for T1Ls.
+  - Turning it off only in out-of-line leaves (`x` configs) is ±3% vs leaving it
+    on (`ni`) and not consistently better.
+  - GCC's sched1 with the column barrier leaves ~30 spill ld/sd in the n=9 leaf.
+    The X100 absorbs them.
+
+### KEM cycles (keypair + encaps + decaps; Tier 1 track = ref decoder)
+
+| Config | HQC-128 | HQC-192 | HQC-256 |
+|---|---|---|---|
+| SHIPPED | 1,280,571 | 3,265,806 | 6,884,955 |
+| T1LRni | 1,187,289 (−7.3%) | 2,785,809 (−14.7%) | 5,418,301 (−21.3%) |
+| TC3LR16x | 1,156,677 (−9.7%) | 2,673,928 (−18.1%) | 5,379,244 (−21.9%) |
+| T2 | 919,265 | 2,162,279 | 4,160,632 |
+
+The Tier 1 KEM is still 1.24–1.29 × T2. What remains is outside polymul: the
+vendor `ref` RM/RS decoder and the rest of the Tier 1 track.
+
+### Mechanism (perf stat, whole mul bench, user mode, core 3)
+
+| Config | L | cycles | instructions | IPC | L1D loads | L1D stores |
+|---|---|---|---|---|---|---|
+| SHIPPED | 128 | 199.1M | 605.1M | 3.04 | 166.3M | 124.7M |
+| T1LRni | 128 | 140.1M | 435.5M | 3.11 | 86.0M (−48%) | 53.1M (−57%) |
+| TC3LR16x | 128 | 133.3M | 437.3M | 3.28 | 79.6M | 48.6M |
+| T2 | 128 | 170.0M | 430.6M | 2.53 | 114.3M | 85.2M |
+| SHIPPED | 256 | 1636.7M | 4899.0M | 2.99 | 1567.2M | 999.4M |
+| T1LRni | 256 | 920.1M | 3105.7M | 3.38 | 531.3M (−66%) | 360.1M (−64%) |
+| TC3LR16x | 256 | 877.1M | 2711.9M | 3.09 | 571.4M | 351.7M |
+
+The win comes from the memory traffic that is removed. IPC stays at ~3.1–3.4.
+
+## Tier 2 (vector_rvv) with the Comba leaf
+
+Tier 2 uses the same scalar leaf and an RVV combine at nodes with n > 29 (scalar
+below). `gf2x_rvv_regleaf.c` is a wrapper. It defines the Comba leaves,
+suppresses `clmul_leaf_specialized.h`, renames the four leaf calls, and
+`#include`s the unmodified `src/mult/karatsuba_rvv/gf2x_clmul.c`. The Tier 2
+combine is unchanged (no refined combine).
+- **T2W** = wrapper with REGLEAF=0. It matches shipped T2 exactly in Spike instret
+  and on K3.
+- **T2L** = Comba leaf, inlined.
+- **T2Lni** = Comba leaf, out of line.
+- **T2Lx** = Comba leaf, out of line, sched1 off in the leaf only.
+
+Second session, same protocol: 5 rounds, load 3.1–4.1. Tier 1 configs were
+re-run for comparison and reproduce the first session within 0.6%. Data:
+`data/k3/summary-t2.md` (raw CSVs archived, see Data).
+
+| vect_mul cycles | HQC-128 | HQC-192 | HQC-256 |
+|---|---|---|---|
+| T2 (shipped) | 56,578 | 166,536 | 349,311 |
+| T2Lx | **48,298 (−14.6%)** | **145,819 (−12.4%)** | 293,089 (−16.1%) |
+| T2Lni | 49,802 (−12.0%) | 150,619 (−9.6%) | **282,865 (−19.0%)** |
+| T2L | 49,479 (−12.5%) | 150,816 (−9.4%) | 287,211 (−17.8%) |
+| T1LRni (Tier 1, Comba + refined) | 45,270 | 139,510 | 297,749 |
+| TC3LR16x (Tier 1, + Toom-3) | 42,776 | 126,644 | 293,832 |
+
+| KEM cycles | HQC-128 | HQC-192 | HQC-256 |
+|---|---|---|---|
+| T2 (shipped) | 918,481 | 2,165,226 | 4,157,356 |
+| T2Lx | **870,711 (−5.2%)** | **2,045,449 (−5.5%)** | 3,809,783 (−8.4%) |
+| T2Lni | 882,153 (−4.0%) | 2,059,245 (−4.9%) | **3,748,489 (−9.8%)** |
+
+- **The Comba leaf helps Tier 2 less than Tier 1:** −12…−19% vs −32…−45%
+  polymul. Tier 2's leaf share is smaller because its upper-level combine is
+  already vectorized.
+- **After the change, Tier 1 (scalar only) is faster than Tier 2 at
+  HQC-128/192.** T1LRni 45.3k vs T2Lx 48.3k; TC3LR16x 42.8k.
+  - The Tier 1 build also has the refined combine. The Tier 2 RVV combine
+    (overlap-save copy + two xor3 passes, `rvv_*_u64` helpers) does not, so on
+    the X100 the scalar refined pass now beats it.
+  - At HQC-256, Tier 2 still wins narrowly: T2Lni 282.9k vs 293.8k.
+  - The refined combine for Tier 2 is in the next section.
+- **Best Tier 2 setting differs by level.** `x` (sched1 off in the leaf) is best
+  at L128/192 and `ni` at L256. The differences are 1–4%.
+- **dudect polymul (dev, 100k) shows no leakage:**
+
+  | Config | L128 t1 / t2 | L256 t1 / t2 |
+  |---|---|---|
+  | T2Lni | 1.63 / 1.84 | 0.12 / 1.00 |
+  | T2L | 0.75 / 0.76 | 0.42 / 0.20 |
+
+- **Correctness:** Spike KAT 100/100 for T2W/T2L/T2Lni at all levels, and K3
+  eqcheck OK for all four configs at all levels.
+
+## Tier 2 with the Comba leaf + refined combine (2026-12-09)
+
+**How it is built:**
+- `gen_regleaf.py` also emits `tree_rvv_t16_gen.h`. This is the shipped Tier 2
+  tree: the generator defaults reproduce `karatsuba_rvv_specialized_gen.h` byte
+  for byte.
+- The tree has hooks for the leaf (`LEAF_<n>`) and for both recombine paths:
+  `KCOMB_S` at nodes n ≤ 29 (scalar loops in the shipped code) and `KCOMB_V`
+  above (`rvv_copy_u64` + `rvv_xor3_u64`).
+- `t2_tree_hooks.h` defines the recombines. The Tier 2 source includes it
+  through its existing `RVV_ABLATION_HEADER` hook (`T2TREE=1`).
+- New: `t2_comb_v_refined`, the one-pass formula in RVV (LMUL=m2, in place,
+  6 loads + 2 stores per element). It needs no overlap save, because a chunk
+  has vl ≤ n0.
+
+| Tag | Leaf | Recombine n ≤ 29 | Recombine n > 29 |
+|---|---|---|---|
+| T2HW | shipped | shipped scalar | shipped RVV |
+| T2LRs | Comba | refined scalar | shipped RVV |
+| T2LRv | Comba | refined scalar | **refined RVV** |
+| T2LRa | Comba | refined scalar | refined scalar |
+
+`_ni` = leaf out of line; `_x` = leaf out of line, sched1 off in the leaf.
+
+**Baseline check.** T2HW is the hooked tree with everything shipped. It equals
+T2 within 1% (L128 57.1k [55.8–58.4] vs 56.6k; L192/256 within 0.9%). The
+hook path also enlarges the unused stack tmp buffer, from 4n to 16n words,
+because the Tier 2 source sizes it on `RVV_ABLATION_HEADER`.
+
+**Session.** Third session, same protocol (5 rounds), load 3.2–6.5. The Tier 1
+and T2L* configs reproduce earlier sessions within 0.6%. Data:
+`data/k3/summary-t2r.md` (raw CSVs archived, see Data).
+
+| vect_mul cycles | HQC-128 | HQC-192 | HQC-256 |
+|---|---|---|---|
+| T2 (shipped) | 56,552 | 167,236 | 349,815 |
+| T2Lx / T2Lni (Comba leaf only) | 48,294 / 49,988 | 145,656 / 150,600 | 293,055 / 283,049 |
+| T2LRs_x / T2LRs_ni | 47,484 / 49,309 | 143,342 / 148,751 | 288,445 / 277,828 |
+| T2LRa_x / T2LRa_ni | 44,873 / 46,308 | 135,890 / 140,890 | 280,439 / 269,739 |
+| **T2LRv_x** / T2LRv_ni | **44,321** / 46,187 | **133,487** / 137,897 | 277,833 / **266,815** |
+| T1LRni (Tier 1, no Toom) | 45,278 | 138,901 | 297,126 |
+| TC3LR16x (Tier 1 + Toom-3) | **43,039** | **126,516** | 293,626 |
+
+| KEM cycles | HQC-128 | HQC-192 | HQC-256 |
+|---|---|---|---|
+| T2 (shipped) | 918,437 | 2,164,929 | 4,156,347 |
+| T2Lx / T2Lni (leaf only) | 870,091 | 2,044,705 | 3,752,412 |
+| **T2LRv_x** / T2LRv_ni | **854,968 (−6.9%)** | **1,956,207 (−9.6%)** | 3,719,899 / **3,659,751 (−11.9%)** |
+
+**Findings:**
+- **Leaf + refined RVV combine vs shipped Tier 2:** polymul −21.6% / −20.2% /
+  −23.7% (best leaf setting per level), KEM −6.9% / −9.6% / −11.9%. The refined
+  RVV combine adds −8.2% / −8.4% / −5.7% on top of the Comba leaf alone.
+- **The upper-level RVV combine is where the gain is.** Refining only the
+  scalar n ≤ 29 nodes (T2LRs) gives just −1.7% / −1.6% / −1.9% over leaf-only.
+- **Vector beats scalar at the upper levels, by 1–4%.** Doing the refined
+  combine in scalar there too (T2LRa) is that much slower than refined RVV
+  (T2LRv), so the vector unit still pays off for the upper levels once the
+  combine is one pass.
+- **Tier ranking after the change:**
+  - Without Toom-3 on either tier, Tier 2 is ahead again at every level:
+    T2LRv_x 44.3k vs T1LRni 45.3k (L128); 133.5k vs 138.9k (L192); 266.8k vs
+    297.1k (L256).
+  - Tier 1 + Toom-3 (TC3LR16x) is still the fastest polymul at HQC-128/192.
+    Toom-3 on Tier 2 is untested.
+  - At HQC-256, Tier 2 (T2LRv_ni) is the fastest overall.
+  - KEM: Tier 2 stays far ahead of Tier 1, because of its decoder.
+- **Best leaf setting is unchanged:** `x` at L128/192, `ni` at L256.
+- **dudect polymul (dev, 100k): no leakage.**
+
+  | Config | L128 t1 / t2 | L256 t1 / t2 |
+  |---|---|---|
+  | T2LRv_x | 0.50 / 0.66 | −0.58 / −0.63 |
+  | T2LRv_ni | −0.01 / −1.21 | −0.27 / −0.91 |
+
+- **Correctness:**
+  - K3 eqcheck OK for all 7 configs at all levels.
+  - Spike KAT 100/100 for T2HW / T2LRs_ni / T2LRv_ni / T2LRa_ni at all levels.
+  - T2HW Spike instret is 148,437 vs 148,479 shipped: the same algorithm, but
+    the recombine is written as a function instead of generated loops.
+
+## 2x2 ablation: leaf x combine (session abl22, 2026-12-09)
+
+**Why.** The leaf-only (T1Lni) vs leaf + refined (T1LRni) comparison above was
+confounded: T1Lni was a single probe round, and T1LRni also turns sched1 off for
+the whole TU (`NOSCHED1=1`), which the tag table used to say was on. This session
+measures the clean 2x2 {row-wise, Comba} x {shipped, refined}, all with sched1 on
+and the leaves out of line, plus T1LRni to isolate sched1.
+
+**Protocol.** Same as above (5 interleaved shuffled rounds, core 7, N_ITER=1000,
+mul only), load 2.3-3.9. Built with `hw_build_fast.sh`; eqcheck 1000/1000 for every
+tag and level. SHIPPED / T1R / T1LRni reproduce the first session within 0.5%, and
+T1Lni matches its earlier single probe (50,963 vs 50,966). Data:
+`data/k3/summary-abl22.md`.
+
+| vect_mul cycles | HQC-128 | HQC-192 | HQC-256 |
+|---|---|---|---|
+| SHIPPED (row-wise, shipped combine) | 66,768 | 220,650 | 539,487 |
+| T1R (row-wise, refined) | 63,770 | 201,809 | 514,675 |
+| T1Lni (Comba, shipped combine) | 50,963 | 157,186 | 322,514 |
+| T1LRsni (Comba, refined), sched1 on | 47,486 | 146,295 | 298,629 |
+| T1LRni (Comba, refined), sched1 off TU-wide | 45,367 | 139,374 | 297,037 |
+
+Incremental speedups, leaf first (the paper's order):
+
+| Step | HQC-128 | HQC-192 | HQC-256 |
+|---|---|---|---|
+| + Comba leaf (SHIPPED -> T1Lni) | 1.310x | 1.404x | 1.673x |
+| + refined combine (T1Lni -> T1LRsni) | 1.073x | 1.074x | 1.080x |
+| + sched1 off TU-wide (T1LRsni -> T1LRni) | 1.047x | 1.050x | 1.005x |
+| total (SHIPPED -> T1LRni) | 1.472x | 1.583x | 1.816x |
+
+Other order: refined combine first is 1.047x / 1.093x / 1.048x, and then the Comba leaf is
+1.343x / 1.380x / 1.723x.
+
+**Findings:**
+- **The two changes are close to independent.** Refined combine saves 2,998 /
+  18,841 / 24,812 cycles on the row-wise leaf and 3,477 / 10,891 / 23,885 on
+  the Comba leaf. At L128/L256 that is additive within 1% of shipped. At L192
+  it is sub-additive: the combine saves 8k fewer cycles on top of the Comba leaf.
+- **The earlier "super-additive" reading at L128 was the sched1 confound.** The
+  refined combine on the Comba leaf adds 1.07-1.08x at every level, not ~1.11x.
+- **Turning sched1 off TU-wide is a third, separate effect.** It gives 1.05x at L128/192 and
+  nothing at L256. Instret drops too (146.0k vs 156.2k at L128, about 42 instructions per
+  leaf call), which is consistent with the spills that sched1 creates in the Comba leaf.
+  T1LRx (sched1 off only in the leaves) is 46,673 at L128, so only part of the effect is
+  in the leaf. The pragma also covers the nodes and the combine.
+- **Paper implication:** the 1.47x / 1.59x / 1.81x quoted for "the two changes"
+  includes the sched1 setting. Either report T1LRsni (1.41x / 1.51x / 1.81x) for
+  the two algorithmic changes, or name the compiler setting as a third step.
+
+## Correctness and constant time
+
+- **Bit-exact on K3 (GCC 15.2):** `eqcheck.c` (1000 inputs incl. all-ones and
+  sparse) passes for every config at all 3 levels.
+- **Spike KAT 100/100 (clang):** passes for every config at all 3 levels (39 of
+  39 runs, `data/spike_kat_instret.txt`).
+- **dudect polymul, K3, dev mode (N=100k), `data/k3/dudect/`:** no leakage.
+
+  | Config | L128 t1 / t2 | L256 t1 / t2 |
+  |---|---|---|
+  | T1LRni | 1.63 / 1.00 | 0.55 / 1.44 |
+  | TC3LR16x | 0.68 / 1.70 | −0.54 / −0.47 |
+
+  The leaf has no data-dependent branches or addresses. All control flow
+  depends on public sizes only.
+
+## Caveats / not done
+
+- **Spike instret here is clang.** clang ignores the GCC `optimize` attribute and
+  spills the Comba leaf heavily (250 ld/sd for n=9 without the barrier), so
+  Spike shows only −19% instret for T1LRni at L128. The K3 GCC instret is −29%.
+  A thesis claim about instret should name the compiler.
+- **The column barrier relies on compiler behaviour.** It is an empty asm on
+  register operands, not an ISA feature. A hand-written asm leaf would remove
+  the remaining ~30 spills per n=9 leaf and make the result
+  compiler-independent. Expected gain is small, a few %.
+- **Not yet measured:** dudect publish mode (10M) and the X60 (BPI-F3, in-order).
+  The X60 favoured compact loops for I-cache reasons, and the Comba leaves are
+  fully unrolled: n=9 is ~1.7 KB of code.
+- **Tier 2:** Comba leaf and refined combine done (see the Tier 2 sections).
+- **Promotion to `src/` would require:**
+  - porting the generator hooks into `scripts/gen/gen_karatsuba_specialized.py`;
+  - a CMake/Makefile.hw variant;
+  - X60 numbers;
+  - deciding between T1LRni (simpler) and TC3LR16x (+3–9%, adds the Toom layer).
+
+## Data
+
+Tracked: `data/k3/summary.md`, `summary-t2.md`, `summary-t2r.md` (tables from
+`summarize.py`), `data/k3/dudect/*.txt`, `data/spike_kat_instret.txt`, `data/k3/summary-abl22.md` (2x2 ablation).
+
+Not tracked: the raw per-round timing CSVs of the three sessions (`data/k3/raw/`,
+`raw-t2/`, `raw-t2r/`, 960 files). They are archived outside the repo, with the full
+`data/` tree as of 2026-12-09 (976 files), in
+`~/Thesis/archive/zbc-regleaf-raw-2026-12-09.tar.gz`. To regenerate a summary, extract
+it (`tar xzf <archive> -C experiments`) and run
+`python3 experiments/EXP-zbc-regleaf/summarize.py experiments/EXP-zbc-regleaf/data/k3/raw-<session>`.
+
+
+The 75 raw CSVs of the 2x2 ablation session (`raw-abl22/`) are archived with the
+`data/` tree as of that session in
+`~/Thesis/archive/zbc-regleaf-raw-abl22-2026-12-09.tar.gz`. Regenerate with
+`tar xzf <archive> -C experiments` and
+`python3 experiments/EXP-zbc-regleaf/summarize.py experiments/EXP-zbc-regleaf/data/k3/raw-abl22`.
+
+## Reproduce
+
+```bash
+python3 experiments/EXP-zbc-regleaf/gen_regleaf.py all                 # headers
+WORK=/tmp/x ./experiments/EXP-zbc-regleaf/run_sim.sh T1LRni            # Spike KAT + instret
+# cloudv (repo copy at ~/hqc-tier1-opt):
+./experiments/EXP-zbc-regleaf/k3_build.sh "SHIPPED T1LRni TC3LR16x T2"
+./experiments/EXP-zbc-regleaf/k3_run.sh 5 "SHIPPED T1LRni TC3LR16x T2" "mul kem" data-opt
+python3 experiments/EXP-zbc-regleaf/summarize.py data-opt
+```
