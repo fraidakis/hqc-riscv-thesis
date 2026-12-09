@@ -1,227 +1,71 @@
-# Dudect Constant-Time Verification Harnesses
+# dudect timing test (K3 X100)
 
-Hardware-based constant-time verification of HQC RISC-V implementations
-using the dudect methodology (Reparaz et al., 2016). Runs natively on the
-Banana Pi BPI-F3 (SpacemiT K1, rv64gcv) using `perf_event_open` for
-cycle-accurate timing.
+Statistical timing-leakage test after Reparaz et al. (2016), run natively on
+the SpacemiT K3 (X100 cores, cloudv).
 
-## Prerequisites
+**Why it is kept next to the trace check.** The Spike trace check
+(`tests/ct/trace/`) proves that control flow, loop bounds, `vl` and memory
+addresses do not depend on secrets. It cannot see whether an instruction's
+latency depends on its operand values (e.g. `clmul`, `vclmul`, `vcpop.m`) on a
+real core. dudect measures exactly that, so it is the hardware-latency half of
+the constant-time evidence.
 
-- GCC 14.2+ (native on the board)
-- Linux kernel with `perf_event_open` support
-- CPU frequency governor set to `performance`
-- Root access for process isolation (`nice -n -20`, `taskset`)
+## Method
 
-## Variant Matrix
+- Two input classes, interleaved at random: fixed (class A) and fresh random
+  (class B) secret inputs. All inputs of a batch are generated before the timed
+  loop (prepare-then-measure), so both classes see the same cache state.
+- One warm-up batch is discarded.
+- Timing: `perf_event_open` cycle counter around each call.
+- Two Welch t-tests: on all samples, and on samples below the batch's 95th
+  percentile (removes interrupt/OS outliers).
+- Verdict: LEAKAGE as soon as |t| > 4.5, PASS once `N_MAX` samples are in.
+  A PASS means no leak was detected at that sample count, not a proof.
 
-| Variable   | Values                                          |
-|------------|-------------------------------------------------|
-| `TARGET`   | `polymul` (vect_mul) · `kem` (crypto_kem_dec)   |
-| `LEVEL`    | `128` · `192` · `256`                           |
-| `POLYMUL`  | `scalar_ref` · `scalar_zb` · `vector_rvv` · `vector_zvk` |
+| Harness | Target | Classes |
+|---|---|---|
+| `dudect_polymul.c` | `vect_mul` | fixed vs random operands |
+| `dudect_kem.c` | `crypto_kem_dec` | fixed vs fresh (sk, ct) pairs |
 
-ISA flags are set automatically per variant (see `Makefile.hw` for the
-ablation variants):
-
-| Variant       | `-march`                                 | Extra flags              |
-|---------------|------------------------------------------|--------------------------|
-| `scalar_ref`  | `rv64gc_zbc_zbb_zbs`                     | `-fno-tree-vectorize`    |
-| `scalar_zb`   | `rv64gc_zbc_zbb_zbs`                     | `-fno-tree-vectorize`    |
-| `vector_rvv`  | `rv64gcv_zbc_zbb_zba_zbs`                | `-fno-tree-vectorize`    |
-| `vector_zvk`  | `rv64gcv_zbc_zbb_zba_zbs_zvbc_zvbb`      | `-DHQC_POLYMUL_ZVBC=1`   |
-
-## MODE Flag
-
-The `MODE` variable controls run duration:
-
-| Mode      | `N_MAX`     | `BATCH_SIZE` | Use case                          |
-|-----------|-------------|--------------|-----------------------------------|
-| `dev`     | 100,000     | 5,000        | Fast iteration during development |
-| `publish` | 10,000,000  | 10,000       | Thesis-quality evidence           |
-
-Default: `MODE=dev`.
-
-## Build Commands
-
-All commands are run from the repository root using the top-level
-`Makefile.hw` with `SUITE=dudect`. Binaries are written to `build-hw/`.
-
-### Single-variant build
+## Build and run (on cloudv)
 
 ```bash
-make -f Makefile.hw SUITE=dudect TARGET=polymul LEVEL=128 POLYMUL=scalar_zb
+make -f Makefile.hw SUITE=dudect TARGET=polymul LEVEL=128 POLYMUL=vector_zvk
+make -f Makefile.hw SUITE=dudect TARGET=polymul LEVEL=128 POLYMUL=vector_zvk run   # taskset -c 7
+
+# KEM: pass the decoder of the variant's track (default DECODE=ref is the scalar track)
+make -f Makefile.hw SUITE=dudect TARGET=kem LEVEL=128 POLYMUL=vector_zvk DECODE=zvbc
+make -f Makefile.hw SUITE=dudect TARGET=kem LEVEL=128 POLYMUL=vector_rvv DECODE=rvv
 ```
 
-Produces: `build-hw/dudect_polymul_hqc128_scalar_zb`
+Binaries go to `build-hw/dudect_<target>_hqc<L>_<variant>`; experiments override
+`POLYMUL_SRC`, `EXTRA_CFLAGS` and `OUTDIR` (see `experiments/EXP-rvv-t2-opt/k3_dudect.sh`).
+Do not build while a timing run is active on the host.
 
-### Build with publish mode
+| Knob | Values | Default |
+|---|---|---|
+| `MODE` | `dev` (N_MAX 100k, batch 5k) · `publish` (N_MAX 10M, batch 10k) | `dev` |
+| `T_THRESH` | t threshold | 4.5 |
+| `SEED` | fixed PRNG seed for a reproducible run | `/dev/urandom` |
 
-```bash
-make -f Makefile.hw SUITE=dudect TARGET=kem LEVEL=128 POLYMUL=scalar_ref MODE=publish
-```
+The seed is always printed to stderr, so any run can be replayed with `SEED=`.
 
-Produces: `build-hw/dudect_kem_hqc128_scalar_ref` compiled with N_MAX=10000000 and
-BATCH_SIZE=10000.
+## Output
 
-### Build all variants for a given target and level
-
-```bash
-make -f Makefile.hw SUITE=dudect all_variants TARGET=polymul LEVEL=128 MODE=dev
-```
-
-Builds `scalar_ref`, `scalar_zb`, and `vector_rvv` for the
-specified target and level.
-
-### Clean
-
-```bash
-make -f Makefile.hw SUITE=dudect clean
-```
-
-Removes all `build-hw/dudect_*` binaries.
-
-### Show configuration
-
-```bash
-make -f Makefile.hw SUITE=dudect info
-```
-
-Prints the resolved values of all configuration variables.
-
-## Running
-
-### Basic run with process isolation
-
-The `run` target executes the binary pinned to core 7 at highest priority:
-
-```bash
-make -f Makefile.hw SUITE=dudect run TARGET=polymul LEVEL=128 POLYMUL=scalar_zb
-```
-
-Equivalent to:
-
-```bash
-sudo nice -n -20 taskset -c 7 ./build-hw/dudect_polymul_hqc128_scalar_zb
-```
-
-### Output directory override (`--outdir`)
-
-By default, CSV results are written to `results/ct_verify/dudect/` (relative
-to the repository root). Override with:
-
-```bash
-./build-hw/dudect_polymul_hqc128_scalar_zb --outdir /tmp/my_results
-```
-
-The directory is created automatically if it does not exist.
-
-### Publish-mode run (thesis-quality)
-
-```bash
-make -f Makefile.hw SUITE=dudect TARGET=polymul LEVEL=128 POLYMUL=scalar_zb MODE=publish
-sudo nice -n -20 taskset -c 7 ./build-hw/dudect_polymul_hqc128_scalar_zb
-```
-
-This collects up to 10,000,000 measurements (≈ 1000 batches of 10,000).
-
-## Reproducibility (`SEED` macro)
-
-For deterministic, reproducible runs, pass a fixed PRNG seed at compile time:
-
-```bash
-make -f Makefile.hw SUITE=dudect TARGET=polymul LEVEL=128 POLYMUL=scalar_zb SEED=0xDEADBEEF
-```
-
-When `SEED` is set, the harness uses the given value instead of reading
-`/dev/urandom`. The seed is always printed to stderr at startup regardless
-of source, so any run can be replayed:
+Progress and the verdict go to stderr:
 
 ```
-[dudect] PRNG seed: fixed = 0x00000000deadbeef
+[dudect] batch 20: n= 100000  t1=  1.627  t2=  0.995
+[dudect] RESULT: no leakage detected (target=vect_mul variant=scalar_zb level=128 n=100000 t1=1.627 t2=0.995)
 ```
 
-Without `SEED`, the harness seeds from `/dev/urandom` and prints the
-resulting 4×64-bit state:
+A per-batch CSV (`batch,n_measurements,t_statistic_first_order,t_statistic_second_order`)
+is written to `results/ct_verify/dudect/` (override with `--outdir DIR`).
+Experiments keep the stderr logs under `experiments/EXP-*/data/k3/dudect/`.
 
-```
-[dudect] PRNG seed: a1b2c3d4e5f60718 091a2b3c4d5e6f70 1122334455667788 99aabbccddeeff00
-```
+## Known limitations
 
-## T-Threshold Override
-
-Override the default t-statistic threshold (4.5) with `T_THRESH`:
-
-```bash
-make -f Makefile.hw SUITE=dudect TARGET=polymul LEVEL=128 POLYMUL=scalar_zb T_THRESH=5.0
-```
-
-## Output Format
-
-### CSV file
-
-Written to `results/ct_verify/dudect/dudect_{target}_hqc{level}_{variant}.csv`:
-
-```csv
-batch,n_measurements,t_statistic_first_order,t_statistic_second_order
-1,5000,0.123456,0.089012
-2,10000,0.234567,0.156789
-...
-20,100000,1.234567,0.987654
-```
-
-Each row is flushed immediately so partial results survive interruption.
-
-### Stderr progress
-
-```
-[dudect] target=vect_mul variant=scalar_zb level=128
-[dudect] PRNG seed: a1b2c3d4...
-[dudect] CPU governor: performance ✓
-[dudect] batch  1: n=  5000  t1= 0.123  t2= 0.089
-[dudect] batch  2: n= 10000  t1= 0.234  t2= 0.156
-...
-```
-
-### Final verdict
-
-```
-[dudect] RESULT: no leakage detected (n=100000, t1=1.23, t2=0.98)
-```
-
-or
-
-```
-[dudect] RESULT: LEAKAGE DETECTED (n=35000, t1=5.12, t2=4.87)
-```
-
-## Interpreting Results
-
-| Verdict                  | Meaning                                                        |
-|--------------------------|----------------------------------------------------------------|
-| **no leakage detected**  | After N_MAX measurements, both t-statistics stayed below 4.5. The implementation shows no detectable timing dependence on secrets. |
-| **LEAKAGE DETECTED**     | At least one t-statistic exceeded 4.5 before reaching N_MAX. The implementation has a statistically significant timing correlation with secret data. |
-
-**Guidelines:**
-
-- A **pass** does not guarantee constant-time behavior — it means no leakage
-  was detected at the given measurement budget and confidence level.
-- A **leakage** verdict is a strong signal. Check `t1` (first-order, raw) vs
-  `t2` (second-order, percentile-cropped) to understand the leakage source:
-  - High `t1` only → leakage visible in raw data (likely branch-level).
-  - High `t2` only → leakage hidden by noise, revealed after cropping outliers.
-  - Both high → strong, consistent leakage.
-- Use `MODE=publish` for definitive conclusions (10M measurements).
-- Use the CSV output to plot convergence curves of t-statistics over time.
-
-## File Layout
-
-```
-tests/ct/dudect/              # built via ../../../Makefile.hw SUITE=dudect
-├── dudect_polymul.c         # Polymul harness (vect_mul)
-├── dudect_kem.c             # KEM harness (crypto_kem_dec)
-├── dudect_ttest.h           # Streaming Welch's t-test (header-only)
-├── dudect_percentile.h      # Percentile cropping (header-only)
-├── dudect_prng.h            # xoshiro256** PRNG (header-only)
-├── run_multi.sh             # Multi-run driver
-└── README.md                # This file
-```
+- The host is shared and runs without root, so there is no `nice -20` and the
+  governor is not `performance`; noise lowers the test's power.
+- There is no positive control yet (a variant with a deliberate k-cycle leak),
+  so a PASS does not state the smallest leak the setup would detect.

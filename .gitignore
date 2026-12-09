@@ -63,7 +63,6 @@ results/simulation/benchmarks/**/*.png
 results/simulation/benchmarks/**/profile/spike_trace.log
 results/simulation/benchmarks/**/run_events.log
 results/simulation/benchmarks/**/*.log
-results/ct_verify/valgrind_ct/*.xml
 results/ct_verify/dudect/*
 !results/ct_verify/**/.gitkeep
 !scripts/verify/run_dudect_all_variants.sh

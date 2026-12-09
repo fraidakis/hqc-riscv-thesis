@@ -617,12 +617,13 @@ $(BIN): $(SOURCES)
 	@echo "  N_MAX=$(N_MAX) BATCH_SIZE=$(BATCH_SIZE) T_THRESHOLD=$(T_THRESH)"
 
 run: $(BIN)
-	sudo nice -n -20 taskset -c 7 ./$(BIN)
+	taskset -c 7 ./$(BIN)
 
 all_variants:
 	$(MAKE) -f Makefile.hw SUITE=dudect TARGET=$(TARGET) LEVEL=$(LEVEL) POLYMUL=scalar_ref MODE=$(MODE)
 	$(MAKE) -f Makefile.hw SUITE=dudect TARGET=$(TARGET) LEVEL=$(LEVEL) POLYMUL=scalar_zb MODE=$(MODE)
 	$(MAKE) -f Makefile.hw SUITE=dudect TARGET=$(TARGET) LEVEL=$(LEVEL) POLYMUL=vector_rvv MODE=$(MODE)
+	$(MAKE) -f Makefile.hw SUITE=dudect TARGET=$(TARGET) LEVEL=$(LEVEL) POLYMUL=vector_zvk MODE=$(MODE)
 
 info:
 	@echo "Suite: dudect"

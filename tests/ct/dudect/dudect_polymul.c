@@ -1,7 +1,7 @@
 /* tests/ct/dudect/dudect_polymul.c
  *
  * Dudect constant-time verification harness for vect_mul (polynomial
- * multiplication) on RISC-V hardware (Banana Pi BPI-F3).
+ * multiplication) on RISC-V hardware (SpacemiT K3 X100).
  *
  * Implements the dudect methodology (Reparaz et al., 2016):
  *   - Two input classes: fixed (class A) vs random (class B) operands
