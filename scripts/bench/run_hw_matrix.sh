@@ -16,7 +16,7 @@
 #   run_hw_matrix.sh --board k3 --local --dry-run
 #
 # Options:
-#   --board bpi-f3|k3     Target board (default: bpi-f3)
+#   --board k3|bpi-f3     Target board (default: k3; bpi-f3 is the historical X60)
 #   --remote HOST         Deploy + run on HOST via ssh
 #   --local               Run on this machine (must be riscv64)
 #   --quality dev|publish Iteration preset (default: dev)
@@ -28,7 +28,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 
-BOARD="bpi-f3"
+BOARD="k3"
 QUALITY="dev"
 TARGET_ARGS=()
 ALLOW_DIRTY=0

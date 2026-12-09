@@ -2,13 +2,14 @@
 # scripts/bench/run_bench.sh
 # Unified benchmark runner for HQC-RISC-V.
 #
-# Supports both simulation (Spike ISS) and hardware (BPI-F3) platforms
-# via the --platform flag.
+# Supports both simulation (Spike ISS) and hardware platforms via the
+# --platform flag. Hardware defaults to the SpacemiT K3 X100 (--board k3);
+# --board bpi-f3 selects the historical X60 board.
 #
 # Examples:
 #   run_bench.sh --platform sim --mode mul --variant scalar_zb --level 128
 #   run_bench.sh --platform hw --mode kem --variant vector_rvv --quality publish
-#   run_bench.sh --platform hw --remote bpi-f3 --mode mul --variant all --level all
+#   run_bench.sh --platform hw --local --mode mul --variant all --level all   # on cloudv
 #   run_bench.sh --platform sim --mode keccak --keccak opt
 
 set -euo pipefail
@@ -32,13 +33,13 @@ Options:
   --variant VARIANT       Variant name or "all" (default: scalar_zb)
   --level LEVEL           Security level: 128, 192, 256, or all (default: all)
   --quality QUALITY       Iteration quality: dev or publish (hw only, default: dev)
-  --remote HOST           Deploy and run on remote HOST via SSH (hw only, default: root@192.168.1.50)
+  --remote HOST           Deploy and run on remote HOST via SSH (hw only; bpi-f3 default: root@192.168.1.50)
   --local                 Run directly on this machine (hw only)
-  --board bpi-f3|k3       Hardware board (hw only, default: bpi-f3). Selects the
+  --board k3|bpi-f3       Hardware board (hw only, default: k3). Selects the
                           supported variants, isolation policy and results dir:
-                            bpi-f3 → results/hardware/x60/benchmarks/   (X60, no Zvbc)
-                            k3     → results/hardware/k3/benchmarks/ (X100, Zvbc,
+                            k3     → results/hardware/k3/benchmarks/  (X100, Zvbc,
                                      no sudo: taskset only, no isolation)
+                            bpi-f3 → results/hardware/x60/benchmarks/ (historical X60, no Zvbc)
   --keccak IMPL           Keccak implementation override (e.g., ref, opt)
   --decode IMPL           Decode implementation override (e.g., ref, scalar_zb, rvv, zvbc, rm_rvv_EHP)
   --pgo                   Enable PGO (profile-guided optimization) for hw builds (kem/mul only)
@@ -52,13 +53,13 @@ Platform-specific notes:
        --quality publish uses N=10000 iterations with nice -n -20.
        --quality dev uses N=100 iterations (default).
        Either --remote HOST or --local must be specified (auto-detected on riscv64).
-       Default remote: root@192.168.1.50 (from credentials file).
+       bpi-f3 default remote: root@192.168.1.50 (from credentials file).
 
 Examples:
   run_bench.sh --platform sim --mode mul --variant scalar_zb
   run_bench.sh --platform hw --mode kem --variant vector_rvv --quality publish
   run_bench.sh --platform sim --mode keccak --keccak opt
-  run_bench.sh --platform hw --remote bpi-f3 --mode mul --variant all --level all
+  run_bench.sh --platform hw --local --mode mul --variant all --level all   # on cloudv
 EOF
 }
 
@@ -71,7 +72,7 @@ QUALITY="dev"
 REMOTE=""
 REMOTE_EXPLICIT=0
 LOCAL_MODE=0
-BOARD="bpi-f3"
+BOARD="k3"
 KECCAK_IMPL=""
 DECODE_IMPL=""
 PGO=0
