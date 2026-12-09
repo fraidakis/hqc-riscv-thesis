@@ -676,6 +676,51 @@ foreach(LEVEL ${SECURITY_LEVELS})
             COMMENT "Running ${POLYMUL_BENCH_TARGET} with HQC_SIM=${HQC_SIM}"
         )
 
+        # CT TRACE target  (ct_trace_hqc${LEVEL}_${POLYMUL}) ─────────────────
+        # Spike trace-equivalence constant-time check: same sources as the KEM
+        # bench, harness in tests/ct/trace/. Driven by scripts/test/run_ct_trace.sh.
+        set(CT_TRACE_TARGET "ct_trace_hqc${LEVEL}_${POLYMUL}")
+        add_executable(${CT_TRACE_TARGET} EXCLUDE_FROM_ALL
+            ${STARTUP_S}
+            ${CMAKE_SOURCE_DIR}/tests/ct/trace/ct_trace.c
+            ${POLYMUL_SOURCES}
+            ${VARIANT_KECCAK_SOURCES}
+            ${VARIANT_DECODE_SOURCES}
+            ${VARIANT_FFT_SOURCES}
+            ${VENDOR_INVARIANT_SOURCES}
+            ${VECTOR_SOURCES}
+            ${LOCAL_BENCH_SOURCES}
+        )
+        target_link_libraries(${CT_TRACE_TARGET} PRIVATE
+            $<TARGET_OBJECTS:hqc_core_${LEVEL}>)
+        target_include_directories(${CT_TRACE_TARGET} BEFORE PRIVATE
+            ${HQC_REF}/src/common/${VARIANT}
+            ${HQC_REF}/src/common
+            ${HQC_REF}/src/ref/${VARIANT}
+            ${HQC_REF}/src/ref
+            ${HQC_REF}/lib/fips202
+            ${CMAKE_SOURCE_DIR}/src/common
+            ${KECCAK_INCLUDE_DIRS}
+        )
+        target_compile_definitions(${CT_TRACE_TARGET} PRIVATE
+            HQC_BENCH_MODE=1
+            SECURITY_LEVEL=${LEVEL}
+            HQC_${LEVEL}
+            ${KECCAK_COMPILE_DEFINES}
+            ${SIM_DEFINES}
+        )
+        if(VARIANT_COMPILE_OPTIONS)
+            target_compile_options(${CT_TRACE_TARGET} PRIVATE ${VARIANT_COMPILE_OPTIONS})
+        endif()
+        if(POLYMUL STREQUAL "vector_zvk")
+            target_compile_definitions(${CT_TRACE_TARGET} PRIVATE HQC_POLYMUL_ZVBC=1)
+        endif()
+        set_target_properties(${CT_TRACE_TARGET} PROPERTIES
+            SUFFIX ".elf"
+            LINK_DEPENDS "${LINKER_SCRIPT}"
+        )
+        target_link_options(${CT_TRACE_TARGET} PRIVATE "-T${LINKER_SCRIPT}")
+
         # ── Per-VLEN vector-variant targets (P-02 multi-VLEN matrix) ─────────
         # For each variant that contains RVV code, generate a distinct
         # bench_polymul ELF per entry in VLEN_LIST.  The ELFs are compiled with
