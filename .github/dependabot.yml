@@ -1,0 +1,13 @@
+# Keeps the GitHub Actions used by the workflows and by
+# .github/actions/setup-riscv-env up to date (one grouped PR per month).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directories: ['/', '/.github/actions/*']
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']
+    commit-message:
+      prefix: ci

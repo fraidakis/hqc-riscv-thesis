@@ -1,0 +1,68 @@
+name: Constant-time trace
+
+# Spike trace-equivalence check (tests/ct/trace/, scripts/test/run_ct_trace.sh):
+# polymul, keypair, encaps and decaps are each run on several different secret
+# inputs, and every trial must execute the same PCs and touch the same memory
+# addresses (vector accesses per element). This catches secret-dependent
+# branches, loop bounds, vl and addresses, including ones GCC introduces when
+# it turns masked selects back into branches.
+#
+# Operand-dependent instruction latency is out of scope here (it needs dudect
+# on the K3). scalar_ref is the unmodified vendor baseline and is not
+# constant-time under GCC, so it is not checked.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: &code_paths_ignore
+      - '**.md'
+      - 'docs/**'
+      - 'results/**'
+      - 'experiments/dropped/**'
+      - 'scripts/report/**'
+      - '.gitignore'
+      - '.github/workflows/kat*.yml'
+      - '.github/workflows/thesis.yml'
+      - '.github/dependabot.yml'
+  pull_request:
+    branches: [main]
+    paths-ignore: *code_paths_ignore
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash   # explicit shell => -eo pipefail, so `| tee` keeps the exit status
+
+jobs:
+  ct-trace:
+    name: ${{ matrix.variant }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [scalar_zb, vector_rvv, vector_zvk]
+    steps:
+      - name: Check out repository (with vendor/hqc-ref)
+        uses: actions/checkout@v5
+        with:
+          submodules: recursive
+
+      - name: Set up RISC-V toolchain and Spike
+        uses: ./.github/actions/setup-riscv-env
+        with:
+          additional-packages: python3-numpy   # ct_trace_check.py
+
+      - name: Compare execution traces (HQC-128/192/256, Spike)
+        run: ./scripts/test/run_ct_trace.sh --variant ${{ matrix.variant }} --level all 2>&1 | tee ct.log
+
+      - name: Write job summary
+        if: always()
+        run: python3 scripts/ci/step_summary.py ct ${{ matrix.variant }} ct.log >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,76 @@
+name: KAT
+
+# Known-answer tests for the optimized polymul variants: build and run the 100
+# NIST KAT vectors at HQC-128/192/256 under Spike (the same simulator and HTIF
+# build path that produce the thesis numbers), one job per variant. vector_zvk
+# also checks that vclmul really ends up in the ELF.
+#
+# Related workflows: kat-baseline.yml (vendor scalar_ref, path-filtered),
+# ct-trace.yml (constant-time trace check), thesis.yml (LaTeX builds).
+# Performance numbers come from local Spike/gem5/K3 runs, not from CI.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: &code_paths_ignore
+      - '**.md'
+      - 'docs/**'
+      - 'results/**'
+      - 'experiments/dropped/**'
+      - 'scripts/report/**'
+      - '.gitignore'
+      - '.github/workflows/ct-trace.yml'
+      - '.github/workflows/thesis.yml'
+      - '.github/dependabot.yml'
+  pull_request:
+    branches: [main]
+    paths-ignore: *code_paths_ignore
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash   # explicit shell => -eo pipefail, so `| tee` keeps the exit status
+
+jobs:
+  kat:
+    name: ${{ matrix.variant }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # Optimized variants only; ablations (_A, _AC, _D, _V, ...) are
+        # checked by hand with run_kat.sh when they are touched. scalar_ref
+        # lives in kat-baseline.yml (it only runs when its inputs change).
+        variant: [scalar_zb, vector_rvv, vector_zvk]
+    steps:
+      - name: Check out repository (with vendor/hqc-ref)
+        uses: actions/checkout@v5
+        with:
+          submodules: recursive
+
+      - name: Set up RISC-V toolchain and Spike
+        uses: ./.github/actions/setup-riscv-env
+
+      # run_kat.sh configures and builds its own build/spike/kat_* dir, choosing
+      # the decoder track from the variant suffix (lib_bench.sh).
+      - name: Run KATs (HQC-128/192/256, Spike)
+        run: ./scripts/test/run_kat.sh --variant ${{ matrix.variant }} --level all 2>&1 | tee kat.log
+
+      - name: Check vclmul opcodes and ISA attributes in ELF
+        if: matrix.variant == 'vector_zvk'
+        run: |
+          elf=$(ls build/spike/kat_*/hqc128_vector_zvk.elf | head -1)
+          bash scripts/ci/check_opcodes.sh riscv64-unknown-elf-objdump "$elf"
+          bash scripts/ci/check_isa_string.sh "$elf"
+
+      - name: Write job summary
+        if: always()
+        run: python3 scripts/ci/step_summary.py kat ${{ matrix.variant }} kat.log >> "$GITHUB_STEP_SUMMARY"
