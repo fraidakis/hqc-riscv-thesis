@@ -1,34 +1,35 @@
-/* tests/ct_dudect/dudect_kem.c
+/* tests/ct/dudect/dudect_polymul.c
  *
- * Dudect constant-time verification harness for HQC KEM decapsulation.
+ * Dudect constant-time verification harness for vect_mul (polynomial
+ * multiplication) on RISC-V hardware (Banana Pi BPI-F3).
  *
  * Implements the dudect methodology (Reparaz et al., 2016):
- *   - Two input classes: fixed (class A) vs random (class B) (sk, ct) pairs
+ *   - Two input classes: fixed (class A) vs random (class B) operands
  *   - Timing via perf_event_open (hardware cycle counters)
  *   - Streaming Welch's t-test (first-order + second-order percentile-cropped)
  *   - Auto-termination: LEAKAGE if |t| > T_THRESHOLD; PASS if n >= N_MAX
  *   - CSV output for thesis convergence plots
  *
  * Measurement methodology (prepare-then-measure):
- *   Phase 1 — Prepare: Generate ALL (sk, ct) pairs for the batch.
- *             Class A copies the fixed pair; Class B generates fresh keypair+enc.
- *             Both classes write to the same per-measurement buffer slots.
- *   Phase 2 — Measure: Tight loop that times only crypto_kem_dec().
- *             No key generation, no class-dependent branching inside the
- *             timed region.
+ *   Phase 1 — Prepare: Generate ALL inputs for the batch into pre-allocated
+ *             buffers.  Both classes write to the same buffer structure so
+ *             cache state is symmetric.
+ *   Phase 2 — Measure: Tight loop over the batch. Each iteration reads from
+ *             the pre-filled input buffer and times only the target function.
+ *             No PRNG calls, no class-dependent branching inside the timed
+ *             region.
  *
- * This two-phase design eliminates cache-state asymmetry caused by
- * keypair+encaps computation warming caches differently for Class B.
- *
- * Measured function: crypto_kem_dec(ss, ct, sk)
+ * This two-phase design eliminates the cache-state asymmetry that occurs
+ * when Class B inputs are generated immediately before measurement (warming
+ * the operand cache lines) while Class A operands may be cold.
  *
  * Usage:
- *   ./build-hw/dudect_kem_hqc128_scalar_zb [--outdir /path/to/results]
+ *   ./build-hw/dudect_polymul_hqc128_scalar_zb [--outdir /path/to/results]
  *
  * Build with Makefile.hw:
- *   make -f Makefile.hw SUITE=dudect TARGET=kem LEVEL=128 POLYMUL=scalar_zb
+ *   make -f Makefile.hw SUITE=dudect TARGET=polymul LEVEL=128 POLYMUL=scalar_zb
  *
- * Requirements: 2.1, 2.2, 2.3, 2.4, 3.1, 3.2, 3.3, 3.4, 5.1, 5.2,
+ * Requirements: 1.1, 1.2, 1.3, 1.4, 3.1, 3.2, 3.3, 3.4, 5.1, 5.2,
  *               6.1, 6.2, 6.3, 6.4, 7.1, 7.2, 7.3, 8.1, 8.2, 8.3, 8.4,
  *               9.1, 9.2, 9.3, 9.4, 10.1, 10.2, 10.3, 12.2, 12.3,
  *               15.1, 15.2, 15.3
@@ -43,10 +44,9 @@
 #include <sys/types.h>
 #include <errno.h>
 
-/* HQC KEM API and internals */
-#include "api.h"
+/* HQC target function and parameters */
+#include "gf2x.h"
 #include "parameters.h"
-#include "symmetric.h"
 
 /* Dudect infrastructure */
 #include "perf_hw.h"
@@ -143,9 +143,11 @@ typedef struct {
     int      *batch_classes;
 
     /* Pre-allocated input buffers for prepare-then-measure pattern.
-     * Each measurement i reads from input_sk[i] and input_ct[i]. */
-    uint8_t *input_sk;   /* BATCH_SIZE * CRYPTO_SECRETKEYBYTES */
-    uint8_t *input_ct;   /* BATCH_SIZE * CRYPTO_CIPHERTEXTBYTES */
+     * Each measurement i reads from input_a[i] and input_b[i].
+     * Both classes are written to the same buffer structure so
+     * there is no cache asymmetry. */
+    uint64_t *input_a;   /* BATCH_SIZE * VEC_N_SIZE_64 uint64s */
+    uint64_t *input_b;   /* BATCH_SIZE * VEC_N_SIZE_64 uint64s */
 
     /* Cumulative state */
     int64_t total_measurements;
@@ -153,16 +155,11 @@ typedef struct {
 
     /* Output */
     csv_reporter_t csv;
+
+    /* Fixed operands (Class A) */
+    uint64_t fixed_a[VEC_N_SIZE_64];
+    uint64_t fixed_b[VEC_N_SIZE_64];
 } dudect_state_t;
-
-/* ── Class A: fixed (sk, pk, ct) generated once at init (Req 2.2) ────────── */
-static uint8_t fixed_pk[CRYPTO_PUBLICKEYBYTES];
-static uint8_t fixed_sk[CRYPTO_SECRETKEYBYTES];
-static uint8_t fixed_ct[CRYPTO_CIPHERTEXTBYTES];
-static uint8_t fixed_ss_enc[CRYPTO_BYTES];
-
-/* Decapsulation output buffer */
-static uint8_t dec_ss[CRYPTO_BYTES];
 
 /* ── Directory creation (mkdir -p equivalent) ────────────────────────────── */
 
@@ -192,6 +189,10 @@ static int mkdirp(const char *path)
 
 /* ── Startup checks ─────────────────────────────────────────────────────── */
 
+/**
+ * Check CPU frequency governor and warn if not 'performance'.
+ * (Req 12.2)
+ */
 static void check_governor(void)
 {
     FILE *f = fopen("/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor", "r");
@@ -214,6 +215,10 @@ static void check_governor(void)
     }
 }
 
+/**
+ * Validate perf counters return non-zero cycle counts.
+ * (Req 12.3)
+ */
 static int validate_perf_counters(void)
 {
     perf_hw_ctx test_ctx;
@@ -261,7 +266,7 @@ int main(int argc, char **argv)
     }
 
     /* ── Print target info ────────────────────────────────────────────── */
-    fprintf(stderr, "[dudect] target=crypto_kem_dec variant=%s level=%d\n",
+    fprintf(stderr, "[dudect] target=vect_mul variant=%s level=%d\n",
             POLYMUL_NAME, SECURITY_LEVEL);
     fprintf(stderr, "[dudect] N_MAX=%d BATCH_SIZE=%d T_THRESHOLD=%.1f PERCENTILE=%d\n",
             N_MAX, BATCH_SIZE, T_THRESHOLD, PERCENTILE_CROP);
@@ -282,14 +287,11 @@ int main(int argc, char **argv)
     if (dudect_prng_init(&state.prng) != 0)
         return EXIT_ERROR;
 
-    /* ── Seed the HQC internal PRNG (SHAKE-256 based) ─────────────────── */
-    static const uint8_t dummy_seed[48] = { 0 };
-    prng_init((uint8_t *)dummy_seed, NULL, 48, 0);
-
-    /* ── Generate Class A inputs: fixed keypair + encaps (Req 2.2) ────── */
-    crypto_kem_keypair(fixed_pk, fixed_sk);
-    crypto_kem_enc(fixed_ct, fixed_ss_enc, fixed_pk);
-    fprintf(stderr, "[dudect] Class A: fixed (sk, pk, ct) generated\n");
+    /* ── Generate fixed operands — Class A (Req 1.2) ─────────────────── */
+    dudect_prng_fill(&state.prng, (uint8_t *)state.fixed_a,
+                     sizeof(state.fixed_a));
+    dudect_prng_fill(&state.prng, (uint8_t *)state.fixed_b,
+                     sizeof(state.fixed_b));
 
     /* ── Initialize perf counters (Req 3.1, 3.4) ─────────────────────── */
     if (perf_hw_init(&state.perf) != 0) {
@@ -302,18 +304,15 @@ int main(int argc, char **argv)
     state.batch_classes = (int *)malloc((size_t)BATCH_SIZE * sizeof(int));
 
     /* Allocate input buffers for prepare-then-measure pattern */
-    state.input_sk = (uint8_t *)malloc((size_t)BATCH_SIZE * CRYPTO_SECRETKEYBYTES);
-    state.input_ct = (uint8_t *)malloc((size_t)BATCH_SIZE * CRYPTO_CIPHERTEXTBYTES);
+    size_t vec_bytes = (size_t)VEC_N_SIZE_64 * sizeof(uint64_t);
+    state.input_a = (uint64_t *)malloc((size_t)BATCH_SIZE * vec_bytes);
+    state.input_b = (uint64_t *)malloc((size_t)BATCH_SIZE * vec_bytes);
 
     if (!state.batch_times || !state.batch_classes ||
-        !state.input_sk || !state.input_ct) {
+        !state.input_a || !state.input_b) {
         fprintf(stderr, "[dudect] ERROR: failed to allocate batch buffers\n");
         return EXIT_ERROR;
     }
-
-    fprintf(stderr, "[dudect] input buffers: sk=%zu MB, ct=%zu MB\n",
-            ((size_t)BATCH_SIZE * CRYPTO_SECRETKEYBYTES) / (1024*1024),
-            ((size_t)BATCH_SIZE * CRYPTO_CIPHERTEXTBYTES) / (1024*1024));
 
     /* ── Create output directory (Req 15.1) ───────────────────────────── */
     if (mkdirp(outdir) != 0) {
@@ -324,7 +323,7 @@ int main(int argc, char **argv)
 
     /* ── Open CSV reporter (Req 9.1, 9.2) ─────────────────────────────── */
     char csv_path[512];
-    snprintf(csv_path, sizeof(csv_path), "%s/dudect_kem_hqc%d_%s.csv",
+    snprintf(csv_path, sizeof(csv_path), "%s/dudect_polymul_hqc%d_%s.csv",
              outdir, SECURITY_LEVEL, POLYMUL_NAME);
 
     if (csv_reporter_open(&state.csv, csv_path) != 0)
@@ -332,9 +331,8 @@ int main(int argc, char **argv)
 
     fprintf(stderr, "[dudect] CSV output: %s\n", csv_path);
 
-    /* ── Temporary buffers for Class B key generation ─────────────────── */
-    uint8_t tmp_pk[CRYPTO_PUBLICKEYBYTES];
-    uint8_t tmp_ss[CRYPTO_BYTES];
+    /* ── Output buffer (reused across all measurements) ───────────────── */
+    uint64_t poly_out[VEC_N_SIZE_64];
 
     /* ── Warm-up round (Req 8.4) ──────────────────────────────────────── *
      * Run one full batch to warm up caches, TLB, branch predictor, and
@@ -342,27 +340,28 @@ int main(int argc, char **argv)
      * t-test accumulators. This eliminates cold-start transients that
      * would otherwise bias early batches asymmetrically.              */
     {
+        size_t vec_bytes_wu = (size_t)VEC_N_SIZE_64 * sizeof(uint64_t);
         for (int i = 0; i < BATCH_SIZE; i++) {
             int class_id = dudect_prng_bit(&state.prng);
-            uint8_t *dst_sk = state.input_sk + (size_t)i * CRYPTO_SECRETKEYBYTES;
-            uint8_t *dst_ct = state.input_ct + (size_t)i * CRYPTO_CIPHERTEXTBYTES;
+            uint64_t *dst_a = state.input_a + (size_t)i * VEC_N_SIZE_64;
+            uint64_t *dst_b = state.input_b + (size_t)i * VEC_N_SIZE_64;
             if (class_id == 0) {
-                memcpy(dst_sk, fixed_sk, CRYPTO_SECRETKEYBYTES);
-                memcpy(dst_ct, fixed_ct, CRYPTO_CIPHERTEXTBYTES);
+                memcpy(dst_a, state.fixed_a, vec_bytes_wu);
+                memcpy(dst_b, state.fixed_b, vec_bytes_wu);
             } else {
-                crypto_kem_keypair(tmp_pk, dst_sk);
-                crypto_kem_enc(dst_ct, tmp_ss, tmp_pk);
+                dudect_prng_fill(&state.prng, (uint8_t *)dst_a, vec_bytes_wu);
+                dudect_prng_fill(&state.prng, (uint8_t *)dst_b, vec_bytes_wu);
             }
         }
         for (int i = 0; i < BATCH_SIZE; i++) {
-            uint8_t *sk_ptr = state.input_sk + (size_t)i * CRYPTO_SECRETKEYBYTES;
-            uint8_t *ct_ptr = state.input_ct + (size_t)i * CRYPTO_CIPHERTEXTBYTES;
+            uint64_t *op_a = state.input_a + (size_t)i * VEC_N_SIZE_64;
+            uint64_t *op_b = state.input_b + (size_t)i * VEC_N_SIZE_64;
             perf_hw_sample sample;
             perf_hw_start(&state.perf);
-            crypto_kem_dec(dec_ss, ct_ptr, sk_ptr);
+            vect_mul(poly_out, op_a, op_b);
             perf_hw_stop(&state.perf);
             perf_hw_read(&state.perf, &sample);
-            __asm__ volatile("" : : "r"(dec_ss) : "memory");
+            __asm__ volatile("" : : "r"(poly_out) : "memory");
         }
         fprintf(stderr, "[dudect] warm-up batch completed (discarded)\n");
     }
@@ -372,48 +371,49 @@ int main(int argc, char **argv)
 
     while (verdict < 0) {
         /* ══════════════════════════════════════════════════════════════════
-         * PHASE 1: PREPARE — Generate all (sk, ct) pairs for this batch.
+         * PHASE 1: PREPARE — Generate all inputs for this batch.
          *
-         * Both classes write to the same input_sk/input_ct buffer array.
-         * Class A copies fixed_{sk,ct}; Class B generates fresh pairs.
+         * Both classes write to the same input_a/input_b buffer array,
+         * ensuring symmetric cache behavior.  Class A copies the fixed
+         * operands; Class B fills with fresh random data.
          * ══════════════════════════════════════════════════════════════════ */
         for (int i = 0; i < BATCH_SIZE; i++) {
             int class_id = dudect_prng_bit(&state.prng);
             state.batch_classes[i] = class_id;
 
-            uint8_t *dst_sk = state.input_sk + (size_t)i * CRYPTO_SECRETKEYBYTES;
-            uint8_t *dst_ct = state.input_ct + (size_t)i * CRYPTO_CIPHERTEXTBYTES;
+            uint64_t *dst_a = state.input_a + (size_t)i * VEC_N_SIZE_64;
+            uint64_t *dst_b = state.input_b + (size_t)i * VEC_N_SIZE_64;
 
             if (class_id == 0) {
-                /* Class A: copy fixed (sk, ct) into per-measurement slot */
-                memcpy(dst_sk, fixed_sk, CRYPTO_SECRETKEYBYTES);
-                memcpy(dst_ct, fixed_ct, CRYPTO_CIPHERTEXTBYTES);
+                /* Class A: copy fixed operands into the per-measurement slot */
+                memcpy(dst_a, state.fixed_a, vec_bytes);
+                memcpy(dst_b, state.fixed_b, vec_bytes);
             } else {
-                /* Class B: generate fresh keypair + encaps */
-                crypto_kem_keypair(tmp_pk, dst_sk);
-                crypto_kem_enc(dst_ct, tmp_ss, tmp_pk);
+                /* Class B: fill with fresh random data */
+                dudect_prng_fill(&state.prng, (uint8_t *)dst_a, vec_bytes);
+                dudect_prng_fill(&state.prng, (uint8_t *)dst_b, vec_bytes);
             }
         }
 
         /* ══════════════════════════════════════════════════════════════════
          * PHASE 2: MEASURE — Tight timing loop.
          *
-         * No key generation, no class-dependent branching. Each iteration
-         * reads from pre-filled input_sk[i], input_ct[i] and times only
-         * crypto_kem_dec().
+         * No PRNG calls, no class-dependent branching. Each iteration
+         * reads from input_a[i], input_b[i] → vect_mul → poly_out.
+         * The perf counter region covers only the target function.
          * ══════════════════════════════════════════════════════════════════ */
         for (int i = 0; i < BATCH_SIZE; i++) {
-            uint8_t *sk_ptr = state.input_sk + (size_t)i * CRYPTO_SECRETKEYBYTES;
-            uint8_t *ct_ptr = state.input_ct + (size_t)i * CRYPTO_CIPHERTEXTBYTES;
+            uint64_t *op_a = state.input_a + (size_t)i * VEC_N_SIZE_64;
+            uint64_t *op_b = state.input_b + (size_t)i * VEC_N_SIZE_64;
 
             perf_hw_sample sample;
             perf_hw_start(&state.perf);
-            crypto_kem_dec(dec_ss, ct_ptr, sk_ptr);
+            vect_mul(poly_out, op_a, op_b);
             perf_hw_stop(&state.perf);
             perf_hw_read(&state.perf, &sample);
 
             /* Anti-DCE barrier */
-            __asm__ volatile("" : : "r"(dec_ss) : "memory");
+            __asm__ volatile("" : : "r"(poly_out) : "memory");
 
             state.batch_times[i] = sample.cycles;
         }
@@ -471,12 +471,12 @@ int main(int argc, char **argv)
 
     if (verdict == 1) {
         fprintf(stderr, "\n[dudect] RESULT: LEAKAGE DETECTED "
-                "(target=crypto_kem_dec variant=%s level=%d n=%ld t1=%.3f t2=%.3f)\n",
+                "(target=vect_mul variant=%s level=%d n=%ld t1=%.3f t2=%.3f)\n",
                 POLYMUL_NAME, SECURITY_LEVEL,
                 (long)state.total_measurements, t_first_final, t_second_final);
     } else {
         fprintf(stderr, "\n[dudect] RESULT: no leakage detected "
-                "(target=crypto_kem_dec variant=%s level=%d n=%ld t1=%.3f t2=%.3f)\n",
+                "(target=vect_mul variant=%s level=%d n=%ld t1=%.3f t2=%.3f)\n",
                 POLYMUL_NAME, SECURITY_LEVEL,
                 (long)state.total_measurements, t_first_final, t_second_final);
     }
@@ -486,8 +486,8 @@ int main(int argc, char **argv)
     perf_hw_close(&state.perf);
     free(state.batch_times);
     free(state.batch_classes);
-    free(state.input_sk);
-    free(state.input_ct);
+    free(state.input_a);
+    free(state.input_b);
 
     return (verdict == 1) ? EXIT_LEAKAGE : EXIT_PASS;
 }

@@ -73,7 +73,7 @@ DECODE_EXTRA_CFLAGS ?=
 VENDOR   := vendor/hqc-ref
 SRC      := src
 BENCH_DIR := tests/bench
-DUDECT_DIR := tests/ct_dudect
+DUDECT_DIR := tests/ct/dudect
 
 # ── Security-level → variant directory mapping ───────────────────────────────
 ifeq ($(LEVEL),128)

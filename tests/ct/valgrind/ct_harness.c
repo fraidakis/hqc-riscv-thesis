@@ -1,4 +1,4 @@
-/* tests/ct/ct_harness.c
+/* tests/ct/valgrind/ct_harness.c
  *
  * Constant-time verification harness for HQC-RISC-V.
  *
