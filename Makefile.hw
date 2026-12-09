@@ -58,7 +58,7 @@ KECCAK_LABEL ?= ref
 
 # DECODE: decode implementation for the decode micro-benchmark
 #   ref       — vendor scalar reed_muller + reed_solomon WITHOUT Zbc (baseline)
-#   scalar_zb — vendor scalar reed_muller + reed_solomon WITH Zbc clmul gf_mul
+#   scalar_zb — vendor scalar RM/RS with CT value barriers (src/decode/*_scalar.c), WITH Zbc clmul gf_mul
 #   rvv       — RVV vectorized reed_muller + reed_solomon
 #   zvbc      — Zvbc vectorized RS + iterative FFT
 #   rm_rvv_E  — ablation: RVV expand_and_sum only (hadamard+peaks scalar) + Zbc RS
@@ -195,14 +195,18 @@ CORE_SOURCES := $(VENDOR)/src/common/kem.c \
 KEM_KECCAK_SOURCES := $(VENDOR)/lib/fips202/fips202.c
 
 # ── KEM decode source selection (controlled by DECODE variable) ───────────────
-ifeq ($(DECODE),ref)
-  KEM_DECODE_SOURCES := $(VENDOR)/src/ref/reed_muller.c \
-                        $(VENDOR)/src/ref/reed_solomon.c \
-                        $(VENDOR)/src/common/fft.c
-else ifeq ($(DECODE),scalar_zb)
-  KEM_DECODE_SOURCES := $(VENDOR)/src/ref/reed_muller.c \
-                        $(VENDOR)/src/ref/reed_solomon.c \
-                        $(VENDOR)/src/common/fft.c
+# ref/scalar_zb: scalar_ref keeps the unmodified vendor RM/RS (baseline); the
+# other variants get the copies with value barriers (src/decode/*_scalar.c).
+ifneq ($(filter ref scalar_zb,$(DECODE)),)
+  ifeq ($(POLYMUL),scalar_ref)
+    KEM_DECODE_SOURCES := $(VENDOR)/src/ref/reed_muller.c \
+                          $(VENDOR)/src/ref/reed_solomon.c \
+                          $(VENDOR)/src/common/fft.c
+  else
+    KEM_DECODE_SOURCES := $(SRC)/decode/reed_muller_scalar.c \
+                          $(SRC)/decode/reed_solomon_scalar.c \
+                          $(VENDOR)/src/common/fft.c
+  endif
 else ifeq ($(DECODE),rvv)
   KEM_DECODE_SOURCES := $(SRC)/decode/reed_muller_rvv.c \
                         $(SRC)/decode/reed_solomon_rvv.c \
@@ -302,9 +306,10 @@ else ifeq ($(DECODE),zvbc)
   DECODE_MARCH := rv64gcv_zbc_zbb_zbs_zvbc
 else ifeq ($(DECODE),scalar_zb)
   # Scalar decode with Zbc injection: gf_mul uses clmul intrinsic.
-  # Same vendor scalar sources as ref, but compiled with Zbc in -march.
-  DECODE_SOURCES += $(VENDOR)/src/ref/reed_muller.c \
-                    $(VENDOR)/src/ref/reed_solomon.c \
+  # Vendor scalar sources with value barriers (src/decode/*_scalar.c), the
+  # decoder scalar_zb ships; compiled with Zbc in -march.
+  DECODE_SOURCES += $(SRC)/decode/reed_muller_scalar.c \
+                    $(SRC)/decode/reed_solomon_scalar.c \
                     $(VENDOR)/src/common/fft.c
   DECODE_MARCH := rv64gc_zbc_zbb_zbs
 # ── RM RVV ablation variants ────────────────────────────────────────────────

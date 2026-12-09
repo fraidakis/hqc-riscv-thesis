@@ -32,6 +32,7 @@
 #include "fft.h"            /* fft, fft_retrieve_error_poly */
 #include "parameters.h"     /* PARAM_DELTA, PARAM_N1, PARAM_M, PARAM_FFT, PARAM_K, PARAM_G */
 #include "crypto_memset.h"  /* memset_zero */
+#include "ct_barrier.h"     /* ct_mask_nonzero_u32 */
 
 /* ── Axis A: Vectorised syndrome computation (constant-time, base RVV) ──────
  *
@@ -201,7 +202,7 @@ static void compute_error_values(uint16_t *error_values,
     delta_counter = 0;
     for (size_t i = 0; i < PARAM_N1; i++) {
         found = 0;
-        mask1 = (uint16_t)(-((int32_t)error[i]) >> 31);
+        mask1 = (uint16_t)ct_mask_nonzero_u32(error[i]);
         for (size_t j = 0; j < PARAM_DELTA; j++) {
             mask2 = ~((uint16_t)(-((int32_t)j ^ delta_counter) >> 31));
             beta_j[j] += mask1 & mask2 & gf_exp[i];
@@ -228,7 +229,7 @@ static void compute_error_values(uint16_t *error_values,
     delta_counter = 0;
     for (size_t i = 0; i < PARAM_N1; ++i) {
         found = 0;
-        mask1 = (uint16_t)(-((int32_t)error[i]) >> 31);
+        mask1 = (uint16_t)ct_mask_nonzero_u32(error[i]);
         for (size_t j = 0; j < PARAM_DELTA; j++) {
             mask2 = ~((uint16_t)(-((int32_t)j ^ delta_counter) >> 31));
             error_values[i] += mask1 & mask2 & e_j[j];

@@ -131,6 +131,14 @@ set(KECCAK_INCLUDE_DIRS "")
 set(KECCAK_COMPILE_DEFINES "")
 set(KECCAK_SOURCES ${HQC_REF}/lib/fips202/fips202.c)
 
+# Scalar track (scalar_zb*): vendor RM/RS copies whose secret masks pass
+# through a value barrier, so GCC cannot turn them into branches (see the
+# file headers and tests/ct/trace/). scalar_ref keeps the vendor files.
+set(SCALAR_CT_DECODE_SOURCES
+    ${CMAKE_SOURCE_DIR}/src/decode/reed_muller_scalar.c
+    ${CMAKE_SOURCE_DIR}/src/decode/reed_solomon_scalar.c
+)
+
 # ── RM/RS Decoder sources — selected by HQC_DECODE_IMPL ──────────────────────
 # Phase 3 replaces these.  The code.c / fft.c wrappers remain vendor-sourced
 # regardless; only the leaf decode functions change.
@@ -227,11 +235,9 @@ elseif(HQC_DECODE_IMPL STREQUAL "rm_rvv_EHP")
         PROPERTIES COMPILE_OPTIONS "-march=rv64gcv_zvl${HQC_VECTOR_BITS}b;-DABLATION_RM_EXPAND_RVV=1;-DABLATION_RM_HADAMARD_RVV=1;-DABLATION_RM_PEAKS_RVV=1;$<$<C_COMPILER_ID:Clang>:-mrvv-vector-bits=${HQC_VECTOR_BITS}>;$<$<C_COMPILER_ID:GNU>:-mrvv-vector-bits=zvl>"
     )
 else()
-    # Default (ref): vendor scalar reed_muller + reed_solomon
-    set(DECODE_SOURCES
-        ${HQC_REF}/src/ref/reed_muller.c
-        ${HQC_REF}/src/ref/reed_solomon.c
-    )
+    # Default (ref): vendor scalar reed_muller + reed_solomon with value
+    # barriers (src/decode/*_scalar.c); scalar_ref overrides with the vendor files.
+    set(DECODE_SOURCES ${SCALAR_CT_DECODE_SOURCES})
 endif()
 
 # ── FFT source selection — selected by HQC_DECODE_IMPL ───────────────────────
@@ -355,9 +361,7 @@ foreach(LEVEL ${SECURITY_LEVELS})
             set(POLYMUL_SOURCES
                 ${CMAKE_SOURCE_DIR}/src/mult/karatsuba_zbc/gf2x_clmul.c)
             set(VARIANT_KECCAK_SOURCES ${HQC_REF}/lib/fips202/fips202.c)
-            set(VARIANT_DECODE_SOURCES
-                ${HQC_REF}/src/ref/reed_muller.c
-                ${HQC_REF}/src/ref/reed_solomon.c)
+            set(VARIANT_DECODE_SOURCES ${SCALAR_CT_DECODE_SOURCES})
             set(VARIANT_FFT_SOURCES ${HQC_REF}/src/common/fft.c)
             list(APPEND VARIANT_COMPILE_OPTIONS
                 -march=${HQC_SCALAR_MARCH}
@@ -371,9 +375,7 @@ foreach(LEVEL ${SECURITY_LEVELS})
             set(POLYMUL_SOURCES
                 ${CMAKE_SOURCE_DIR}/src/mult/karatsuba_zbc/ablation/gf2x_clmul_ablation.c)
             set(VARIANT_KECCAK_SOURCES ${HQC_REF}/lib/fips202/fips202.c)
-            set(VARIANT_DECODE_SOURCES
-                ${HQC_REF}/src/ref/reed_muller.c
-                ${HQC_REF}/src/ref/reed_solomon.c)
+            set(VARIANT_DECODE_SOURCES ${SCALAR_CT_DECODE_SOURCES})
             set(VARIANT_FFT_SOURCES ${HQC_REF}/src/common/fft.c)
             list(APPEND VARIANT_COMPILE_OPTIONS
                 -march=${HQC_SCALAR_MARCH}
@@ -390,9 +392,7 @@ foreach(LEVEL ${SECURITY_LEVELS})
             set(POLYMUL_SOURCES
                 ${CMAKE_SOURCE_DIR}/src/mult/karatsuba_zbc/ablation/gf2x_clmul_ablation.c)
             set(VARIANT_KECCAK_SOURCES ${HQC_REF}/lib/fips202/fips202.c)
-            set(VARIANT_DECODE_SOURCES
-                ${HQC_REF}/src/ref/reed_muller.c
-                ${HQC_REF}/src/ref/reed_solomon.c)
+            set(VARIANT_DECODE_SOURCES ${SCALAR_CT_DECODE_SOURCES})
             set(VARIANT_FFT_SOURCES ${HQC_REF}/src/common/fft.c)
             list(APPEND VARIANT_COMPILE_OPTIONS
                 -march=${HQC_SCALAR_MARCH}
@@ -409,9 +409,7 @@ foreach(LEVEL ${SECURITY_LEVELS})
             set(POLYMUL_SOURCES
                 ${CMAKE_SOURCE_DIR}/src/mult/karatsuba_zbc/ablation/gf2x_clmul_ablation.c)
             set(VARIANT_KECCAK_SOURCES ${HQC_REF}/lib/fips202/fips202.c)
-            set(VARIANT_DECODE_SOURCES
-                ${HQC_REF}/src/ref/reed_muller.c
-                ${HQC_REF}/src/ref/reed_solomon.c)
+            set(VARIANT_DECODE_SOURCES ${SCALAR_CT_DECODE_SOURCES})
             set(VARIANT_FFT_SOURCES ${HQC_REF}/src/common/fft.c)
             list(APPEND VARIANT_COMPILE_OPTIONS
                 -march=${HQC_SCALAR_MARCH}
@@ -428,9 +426,7 @@ foreach(LEVEL ${SECURITY_LEVELS})
             set(POLYMUL_SOURCES
                 ${CMAKE_SOURCE_DIR}/src/mult/karatsuba_zbc/ablation/gf2x_clmul_ablation.c)
             set(VARIANT_KECCAK_SOURCES ${HQC_REF}/lib/fips202/fips202.c)
-            set(VARIANT_DECODE_SOURCES
-                ${HQC_REF}/src/ref/reed_muller.c
-                ${HQC_REF}/src/ref/reed_solomon.c)
+            set(VARIANT_DECODE_SOURCES ${SCALAR_CT_DECODE_SOURCES})
             set(VARIANT_FFT_SOURCES ${HQC_REF}/src/common/fft.c)
             list(APPEND VARIANT_COMPILE_OPTIONS
                 -march=${HQC_SCALAR_MARCH}
