@@ -194,7 +194,7 @@ experiments:
     date: 2026-05-05
     hypothesis: "Promote scalar hybrid v3 thresholded recursion as stable hybrid backend."
     status: promoted_to_stable
-    path: experiments/dropped/archive_hybrid_zbc/hybrid_v3.c
+    path: experiments/dropped/EXP-hybrid-zbc/hybrid_v3.c
 
   - id: EXP-fafft-rvv-blueprint
     date: 2026-05-13
@@ -258,7 +258,7 @@ experiments:
     hypothesis: "Preserve the final pre-AP2 dynamic-recursion karatsuba_zvbc implementation before the fixed-tree generator replaced it."
     status: archived
     verdict: "Archived historical source from commit bd040b9a6bd8bd5c0e7d64bfd0a9867f8fa4cea9 for thesis provenance and regression comparisons."
-    path: experiments/dropped/archive_karatsuba_zvbc_pre_ap2
+    path: experiments/dropped/snapshots/karatsuba_zvbc_pre_ap2
     hardware_class: crypto_vector_zvbc
 
   # ── Target 2 \u2014 vect_write_support_to_vector (Track A) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
@@ -268,7 +268,7 @@ experiments:
     hypothesis: "Rewrite vect_write_support_to_vector from O(VEC_N_SIZE_64 \u00d7 weight) to O(weight) using direct-scatter bitset loop (Track A, Zbb/Zbs bitmanip). Baseline share: 20.99% of total KEM-128 instret."
     status: deprecated
     promoted_date: 2026-05-14
-    verdict: "WINNER — function dropped from 20.99% to not in top 20 hotspots. KEM-128 encaps: 1,165,906 → 988,672 (−15.2%). Promoted to src/vector.c and src/vector.c wired into all variants via VECTOR_SOURCES. Pre-target2 archive at experiments/archive_karatsuba_zbc_pre_target2/. REVERTED 2026-12-06: the scatter writes v[support[i] >> 6], a secret-dependent address at every call site (x, y in KeyGen; r1, r2, e in Encaps and in the Decaps re-encryption), so it is not constant-time. src/vector.c now uses a constant-time masked scan over all words: RVV vmseq + masked vor (Zvkt DIEL) on vector tracks, branchless xor/sltiu/sll/or with 8 words per support load on scalar tracks. Spike HQC-128 vs scatter: scalar_zb keypair 428923 -> 597079, encaps 834245 -> 1120229, decaps 1972348 -> 2342410; vector_zvk keypair 216092 -> 223426, encaps 432303 -> 444762, decaps 848229 -> 864355 (vector tracks compile the RVV path)."
+    verdict: "WINNER — function dropped from 20.99% to not in top 20 hotspots. KEM-128 encaps: 1,165,906 → 988,672 (−15.2%). Promoted to src/vector.c and src/vector.c wired into all variants via VECTOR_SOURCES. Pre-target2 archive at experiments/dropped/snapshots/karatsuba_zbc_pre_target2/. REVERTED 2026-12-06: the scatter writes v[support[i] >> 6], a secret-dependent address at every call site (x, y in KeyGen; r1, r2, e in Encaps and in the Decaps re-encryption), so it is not constant-time. src/vector.c now uses a constant-time masked scan over all words: RVV vmseq + masked vor (Zvkt DIEL) on vector tracks, branchless xor/sltiu/sll/or with 8 words per support load on scalar tracks. Spike HQC-128 vs scatter: scalar_zb keypair 428923 -> 597079, encaps 834245 -> 1120229, decaps 1972348 -> 2342410; vector_zvk keypair 216092 -> 223426, encaps 432303 -> 444762, decaps 848229 -> 864355 (vector tracks compile the RVV path)."
     path: experiments/promoted/EXP-target2-bitmanip-scatter
     promoted_to: src/vector.c
     hardware_class: scalar_zbc
@@ -312,7 +312,7 @@ experiments:
       overhead dominates). T=4: 409,104 (worse). Fixed-size n=8 leaf at the
       natural T=16 base case captures all the branch-elimination gain without
       adding recursion depth. Promoted to src/mult/karatsuba_zbc/.
-      Pre-promotion archive at experiments/archive_karatsuba_zbc_pre_leaffixed/.
+      Pre-promotion archive at experiments/dropped/snapshots/karatsuba_zbc_pre_leaffixed/.
       Later: hybrid loop form (row-0 unrolled + compact loops for rows 1..n-1)
       measured −3.5% HW cycles at L128, −6.6% at L192 vs full unroll despite
       +8% instret — I-cache benefit dominates on the in-order X60.

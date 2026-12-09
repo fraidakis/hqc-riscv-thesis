@@ -1,0 +1,19 @@
+# Pre-change snapshots
+
+Each folder here is a copy of a shipped source file taken just before a
+change replaced it. They are not experiments. They exist so the speedup of
+each promoted step can be traced back to the code it replaced.
+
+| Folder | Snapshot of | Taken before |
+|---|---|---|
+| `karatsuba_zbc_pre_nomemset` | `src/mult/karatsuba_zbc/gf2x_clmul.c` | memset-free output assembly (Target 1) |
+| `karatsuba_zbc_pre_target2` | `gf2x_clmul.c`, `src/vector.c` | Target 2 bit-manip scatter |
+| `karatsuba_zbc_pre_target4` | `gf2x_clmul.c` | Target 4 Track A |
+| `karatsuba_zbc_pre_scalarsweep` | `gf2x_clmul.c` | Target 3 scalar sweep |
+| `karatsuba_zbc_pre_leaffixed` | `gf2x_clmul.c` | EXP-karatsuba-zbc-leaf-fixed |
+| `karatsuba_zbc_pre_ap2` | `gf2x_clmul.c` | AP-2 fixed-tree specialization |
+| `karatsuba_zvbc_pre_ap2` | `src/mult/karatsuba_zvbc/gf2x_vclmul.c` | AP-2 fixed-tree specialization (see `notes.md`) |
+| `karatsuba_zvbc_prototypes` | `gf2x_vclmul.c` v0–v2 | blocked leaf, memset fix, C-3 leaf assign |
+
+Paths inside the files' header comments use the old `src/poly_mul/...` layout.
+Real abandoned experiments live next to this folder as `../EXP-*`.
