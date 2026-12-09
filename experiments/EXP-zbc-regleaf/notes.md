@@ -38,7 +38,8 @@ copy and 1/3 of the combine's loads.
   - `NOSCHED1` (sched1 off for the whole TU).
 - `cfg.sh` (TAG → flags), `k3_build.sh` (Makefile.hw command-line overrides +
   `eqcheck.c` vs shipped), `k3_run.sh` (interleaved, shuffled, core 7),
-  `summarize.py`, `run_sim.sh` (Spike KAT + instret on a scratch tree copy).
+  `run_sim.sh` (Spike KAT + instret on a scratch tree copy). The timing loop, tree
+  overlay and summary (`summarize_k3.py`) are shared, in `scripts/experiments/`.
 - No tracked `src/`, generated header, thesis or `*_latest.csv` file was changed.
 
 | Tag | Leaf | Combine | Tree | Notes |
@@ -353,21 +354,21 @@ Other order: refined combine first is 1.047x / 1.093x / 1.048x, and then the Com
 ## Data
 
 Tracked: `data/k3/summary.md`, `summary-t2.md`, `summary-t2r.md` (tables from
-`summarize.py`), `data/k3/dudect/*.txt`, `data/spike_kat_instret.txt`, `data/k3/summary-abl22.md` (2x2 ablation).
+`scripts/experiments/summarize_k3.py`), `data/k3/dudect/*.txt`, `data/spike_kat_instret.txt`, `data/k3/summary-abl22.md` (2x2 ablation).
 
 Not tracked: the raw per-round timing CSVs of the three sessions (`data/k3/raw/`,
 `raw-t2/`, `raw-t2r/`, 960 files). They are archived outside the repo, with the full
 `data/` tree as of 2026-12-09 (976 files), in
 `~/Thesis/archive/zbc-regleaf-raw-2026-12-09.tar.gz`. To regenerate a summary, extract
 it (`tar xzf <archive> -C experiments`) and run
-`python3 experiments/EXP-zbc-regleaf/summarize.py experiments/EXP-zbc-regleaf/data/k3/raw-<session>`.
+`python3 scripts/experiments/summarize_k3.py experiments/EXP-zbc-regleaf/data/k3/raw-<session>`.
 
 
 The 75 raw CSVs of the 2x2 ablation session (`raw-abl22/`) are archived with the
 `data/` tree as of that session in
 `~/Thesis/archive/zbc-regleaf-raw-abl22-2026-12-09.tar.gz`. Regenerate with
 `tar xzf <archive> -C experiments` and
-`python3 experiments/EXP-zbc-regleaf/summarize.py experiments/EXP-zbc-regleaf/data/k3/raw-abl22`.
+`python3 scripts/experiments/summarize_k3.py experiments/EXP-zbc-regleaf/data/k3/raw-abl22`.
 
 ## Reproduce
 
@@ -377,5 +378,5 @@ WORK=/tmp/x ./experiments/EXP-zbc-regleaf/run_sim.sh T1LRni            # Spike K
 # cloudv (repo copy at ~/hqc-tier1-opt):
 ./experiments/EXP-zbc-regleaf/k3_build.sh "SHIPPED T1LRni TC3LR16x T2"
 ./experiments/EXP-zbc-regleaf/k3_run.sh 5 "SHIPPED T1LRni TC3LR16x T2" "mul kem" data-opt
-python3 experiments/EXP-zbc-regleaf/summarize.py data-opt
+python3 scripts/experiments/summarize_k3.py data-opt
 ```

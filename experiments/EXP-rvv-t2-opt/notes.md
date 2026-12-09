@@ -264,7 +264,7 @@ unchanged. K3 `rdinstret` for vect_mul: 112,230 / 340,858 / 773,735, vs
 ## Data
 
 Tracked in `data/k3/`: `summary-{s1,s2,s3,final}.md` (tables from
-`EXP-zbc-regleaf/summarize.py`), `probe_summary.txt`, `ovl_probe.txt`,
+`scripts/experiments/summarize_k3.py`), `probe_summary.txt`, `ovl_probe.txt`,
 `perf_stat_final.txt` and the dudect logs (`dudect/`).
 
 Not tracked: the raw per-round timing CSVs of sessions `s1`, `s2`, `s3` and `final`
@@ -274,7 +274,7 @@ archived outside the repo, with the full `data/` tree as of 2026-12-09 (1,150 fi
 `dudect/` was then called `raw-dudect/`), in
 `~/Thesis/archive/rvv-t2-opt-raw-2026-12-09.tar.gz`. To regenerate a summary, extract
 it (`tar xzf <archive> -C experiments`) and run
-`python3 experiments/EXP-zbc-regleaf/summarize.py experiments/EXP-rvv-t2-opt/data/k3/raw-<session>`.
+`python3 scripts/experiments/summarize_k3.py experiments/EXP-rvv-t2-opt/data/k3/raw-<session>`.
 
 ## Files
 
@@ -299,7 +299,7 @@ WORK=/tmp/x ./experiments/EXP-rvv-t2-opt/run_sim.sh FIN               # Spike KA
 # cloudv (repo copy at ~/hqc-tier1-opt; reference tags T2, T2LRv_*, TC3LR16x from EXP-zbc-regleaf/k3_build.sh):
 ./experiments/EXP-rvv-t2-opt/k3_build.sh "FIN"
 ./experiments/EXP-rvv-t2-opt/k3_run.sh 5 "T2 T2LRv_x T2LRv_ni TC3LR16x FIN" "mul kem" data-t2opt-final
-python3 experiments/EXP-zbc-regleaf/summarize.py data-t2opt-final
+python3 scripts/experiments/summarize_k3.py data-t2opt-final
 ./experiments/EXP-rvv-t2-opt/k3_probe.sh "FIN"                        # per-node split
 ./experiments/EXP-rvv-t2-opt/k3_dudect.sh FIN "128 192 256"
 ```
