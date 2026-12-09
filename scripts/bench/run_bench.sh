@@ -549,7 +549,7 @@ case "$PLATFORM" in
         source "${SCRIPT_DIR}/lib_hw_isolation.sh"
 
         # ── Load credentials ─────────────────────────────────────────────
-        CREDS_FILE="${REPO_ROOT}/docs/hardware/BPI-F3/bpi-f3-credentials.env"
+        CREDS_FILE="${REPO_ROOT}/docs/archive/BPI-F3/bpi-f3-credentials.env"
         BPI_PASS=""
         if [[ "$BOARD" == "bpi-f3" && -f "$CREDS_FILE" ]]; then
             # shellcheck source=/dev/null

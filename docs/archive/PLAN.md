@@ -1,3 +1,5 @@
+> **Historical (archived 2026-12-09).** Kept for provenance; it is out of date. Variant names, paths, flags and platforms may no longer exist, and relative links may be broken. For the current layout and commands see the top-level `README.md`.
+
 # HQC-RISC-V: Implementation Plan
 
 Feature-based roadmap and execution plan for the HQC optimization thesis.

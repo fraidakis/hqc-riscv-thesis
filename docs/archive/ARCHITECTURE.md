@@ -1,3 +1,5 @@
+> **Historical (archived 2026-12-09).** Kept for provenance; it is out of date. Variant names, paths, flags and platforms may no longer exist, and relative links may be broken. For the current layout and commands see the top-level `README.md`.
+
 # HQC-RISCV Directory Architecture
 
 ## Overview
@@ -424,7 +426,7 @@ hqc-riscv/
 - **Why:** `vect_mul()` accounts for >90% of KEM runtime. Isolating it accelerates the algorithmic tuning cycle while preserving the key hotspot signal.
 - **Where:** Compiled into all 18 POLYMUL_BENCH targets. Executed by [scripts/bench/run_benchmarks.sh](../scripts/bench/run_benchmarks.sh) in `--isolated` mode.
 
-#### [tests/ct/ct_harness.c](../tests/ct/ct_harness.c)
+#### [tests/ct/valgrind/ct_harness.c](../tests/ct/valgrind/ct_harness.c)
 - **Usage:** Constant-time verification harness entrypoint for side-channel analyses. Sets up test scenarios and invokes side-channel tools (ctgrind, dudect).
 - **Why:** Constant-time behavior is a security-critical property. Automated CT regression checks prevent silent CT leakage during SIMD optimization.
 - **Where:** Used by [scripts/ci/check_ct.sh](../scripts/ci/check_ct.sh) (manual; host-only, so only `scalar_ref` actually runs).
@@ -500,7 +502,7 @@ hqc-riscv/
 - **Why:** Keeps profiling workflows under a single CLI while delegating simulator details to the appropriate backend.
 - **Where:** Used for Spike tracing, histogram generation, and hardware performance counter collection.
 
-#### [scripts/experiments/run_hybrid_depth_sweep.sh](../scripts/experiments/run_hybrid_depth_sweep.sh)
+#### [experiments/dropped/EXP-hybrid-zbc/run_hybrid_depth_sweep.sh](../experiments/dropped/EXP-hybrid-zbc/run_hybrid_depth_sweep.sh)
 - **Usage:** Parameter sweep driver running benchmarks for hybrid recursion depth values d ∈ {0,1,2,3,4}. Collects cycle counts for each depth across all security levels, identifying the empirical crossover point.
 - **Why:** Hybrid optimization requires finding the optimal Karatsuba depth d* where switching to FAFFT balances overhead vs. algorithmic advantage. Empirical sweep answers this question.
 - **Where:** Generates depth-sweep benchmark artifacts used in hybrid optimization and reporting.
@@ -676,7 +678,7 @@ hqc-riscv/
 #### [.github/workflows/ci.yml](../.github/workflows/ci.yml)
 - **Usage:** The only CI workflow (push/PR to `main`, manual dispatch). `kat` job: one job per mainstream variant (`scalar_ref`, `scalar_zb`, `vector_rvv`, `vector_zvk`), running `scripts/test/run_kat.sh --level all --qemu`. For `vector_zvk` it also runs `check_opcodes.sh` and `check_isa_string.sh` on the ELF. `lint` job: `validate_manifest.py` plus `lint.sh` over the ref/rvv/zvbc decoder configs.
 - **Toolchain:** [.github/actions/setup-riscv-env](../.github/actions/setup-riscv-env/action.yml) installs the cached riscv-collab prebuilt `riscv64-elf-ubuntu-24.04-gcc` release, plus `qemu-system-misc` from apt.
-- **Not in CI:** constant-time checks (dudect runs on the BPI-F3, see `tests/ct_dudect/`) and cycle/instruction counts (Spike and hardware, see `scripts/bench/`).
+- **Not in CI:** constant-time checks (dudect runs on the BPI-F3, see `tests/ct/dudect/`) and cycle/instruction counts (Spike and hardware, see `scripts/bench/`).
 
 ### Results and Vendor Notes
 - [results/](../results/): Generated benchmark corpus, profiling data, CT verification outputs, and report artifacts. Organized by platform (simulation/hardware), category (benchmarks/profiling), and variant. Key subdirectories: `simulation/benchmarks/components/` (polymul/keccak/decode CSVs), `simulation/profiling/` (traces/cpi/cache/mem_access/histograms), `hardware/benchmarks/` (kem/components), `ct_verify/` (valgrind_ct/dudect), `reports/` (figures/tables/scoreboards/variants/summaries).

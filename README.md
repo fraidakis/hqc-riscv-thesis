@@ -1,90 +1,103 @@
 # HQC-RISCV: Hardware-Accelerated HQC on RISC-V
 
-This repository is the implementation and evaluation framework for the thesis
-**"Hardware-Accelerated HQC on RISC-V Vector Extension"**.
+Implementation and evaluation framework for the thesis **"Hardware-Accelerated
+HQC on RISC-V Vector Extension"**. It speeds up the HQC post-quantum KEM
+(NIST reference v5.0, vendored as the `vendor/hqc-ref` submodule) on rv64 by
+replacing its polynomial multiplication and decoder with kernels that use the
+RISC-V bit-manipulation, vector and vector carry-less-multiply extensions.
 
-It benchmarks the Hamming Quasi-Cyclic (HQC) post-quantum KEM against
-three implementation strategies on a RISC-V rv64gcv target:
+## Variants
 
-| Implementation     | ISA extensions used            | Description                          |
-|--------------------|-------------------------------|--------------------------------------|
-| `baseline`         | rv64gc                        | Portable C reference                 |
-| `scalar_zbc`       | rv64gc + Zbc/Zbb              | Carry-less multiply (CLMUL)          |
-| `vector_zvbc`      | rv64gcv + Zvbc                | Vectorised CLMUL (vclmul/vclmulh)   |
+The tiers are defined in `CMakeLists.txt` (`POLYMUL_VARIANTS`). The runnable set
+is in `scripts/implemented_variants.txt`.
 
----
+| Variant | Polymul | Decoder | Default `-march` |
+|---|---|---|---|
+| `scalar_ref` | vendor `gf2x.c` (auto-vectorization off) | vendor | `rv64gc_zbc_zbb_zbs` |
+| `scalar_zb` | Karatsuba + Zbc `clmul` (`src/mult/karatsuba_zbc/`) | vendor | `rv64gc_zbc_zbb_zbs` |
+| `vector_rvv` | Karatsuba, RVV hybrid (`src/mult/karatsuba_rvv/`) | RVV (`src/decode/*_rvv.c`) | `rv64gcv_zbc_zbb_zba` |
+| `vector_zvk` | Karatsuba + Zvbc `vclmul` (`src/mult/karatsuba_zvbc/`) | Zvbc (`src/decode/*_zvbc.c`) | `rv64gcv_zbc_zbb_zba_zvbc_zvbb` |
 
-## Source Layout
+Ablation variants (`scalar_zb_A`, `_AC`, `_ACB`, `_ABC_nosplit`; `vector_rvv_D`,
+`_V`, `_VD`) build the intermediate optimization steps. Keccak is always the
+vendor scalar `fips202.c`.
 
-- Polynomial multiplication: `src/mult/`
-	- `karatsuba_zbc/`
-	- `karatsuba_rvv/`
-	- `karatsuba_zvbc/`
-- Decoder: `src/decode/`
-	- `reed_muller_rvv.c`
-	- `reed_solomon_rvv.c`
-	- `reed_solomon_zvbc.c`
-- Keccak: uses vendor scalar `fips202.c` (vectorized backends archived to `experiments/dropped/`)
-- Archived experiments: `experiments/` (catalogued in `experiments/manifest.yaml`)
+## Layout
 
-Repository layout and file-by-file documentation are maintained in:
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-
-Command workflows, rationale, and roadmap are maintained in:
-- [docs/RUNBOOK.md](docs/RUNBOOK.md)
-- [docs/METHODOLOGY.md](docs/METHODOLOGY.md)
-- [docs/PLAN.md](docs/PLAN.md)
-
-## Quick Start
-
-```bash
-# 1. Set up environment
-source toolchain/toolchain.env
-
-# 2. Configure the Spike build tree (Spike is the default and golden reference)
-cmake -S . -B build/spike -DCMAKE_TOOLCHAIN_FILE=toolchain/riscv-gcc.cmake -DHQC_SIM=spike -DBENCH_N_ITER=1
-
-# 3. Build all targets
-cmake --build build/spike -j$(nproc)
-
-# 4. Run KAT under Spike
-./scripts/test/run_kat.sh --variant scalar_ref --level 128
+```
+src/            optimized kernels: mult/<impl>/, decode/, common/ (RNG), vector.c
+vendor/hqc-ref  NIST reference (submodule)
+cmake/          per-level invariant core, build options and ISA strings
+sim/            bare-metal runtime (startup, linker script) and Spike/QEMU runners
+tests/          kat/ (known-answer tests), bench/ (benchmark harnesses), ct/ (constant-time)
+scripts/        bench/, test/, report/, gen/ (Karatsuba tree generator), ci/, experiments/
+results/        simulation/ (Spike) and hardware/{k3,x60}/ CSVs; only *_latest.csv is tracked
+experiments/    one folder per optimization experiment, logged in manifest.yaml
+docs/thesis/    thesis (Greek, LuaLaTeX) and presentation/ (beamer deck)
+Makefile.hw     native GCC build for the hardware board (no CMake)
 ```
 
-## Simulation Targets
+## Build and test
 
-- **Spike** — golden-reference ISA simulation with `sim/spike/run.sh` (`--clean` for timing, `--profile` for traces). Used for KATs and all simulated benchmarks.
-- **QEMU** — optional fast functional path (`run_kat.sh --qemu`, `HQC_SIM=qemu`); not used in CI and never for timing.
+```bash
+git submodule update --init
+source toolchain/toolchain.env          # sets RISCV, CC (clang), SPIKE
+
+cmake -S . -B build/spike -DCMAKE_TOOLCHAIN_FILE=toolchain/riscv-gcc.cmake -DBENCH_N_ITER=1
+cmake --build build/spike -j"$(nproc)"  # KAT ELFs for every implemented variant
+
+./scripts/test/run_kat.sh --variant vector_zvk --level all   # KAT under Spike
+ctest --test-dir build/spike --output-on-failure             # all KATs
+```
+
+Benchmark targets are excluded from `all`; build them by name, for example
+`bench_hqc128_scalar_zb` or `bench_polymul_hqc256_vector_zvk`.
+
+## Measurement platforms
+
+| Platform | What it gives | Entry point |
+|---|---|---|
+| Spike | deterministic instruction counts, KAT reference | `scripts/bench/run_bench.sh --platform sim` |
+| gem5 O3 4-wide (SE, 1.5 GHz, VLEN 256) | cycle estimates | `experiments/EXP-t3t2-attrib/gem5_*.sh` |
+| SpacemiT K3 (X100 cores) | real cycles, dudect | `make -f Makefile.hw SUITE=bench LEVEL=128 POLYMUL=scalar_zb run_kem` |
+
+`results/hardware/x60/` holds earlier BPI-F3 (SpacemiT X60) data. That board is
+no longer available, so the data is historical.
+
+Profiling: `scripts/bench/run_profile.sh`. Whole matrix:
+`scripts/bench/run_full_analysis.sh`.
+
+## Experiments
+
+New optimizations start in `experiments/EXP-<name>/` and are logged in
+`experiments/manifest.yaml`. They are not linked into the default build until
+promoted. Promotion requires KATs at all three levels, benchmarks at
+HQC-128/192/256 and a constant-time check (`tests/ct/dudect/`). Shared
+experiment helpers (timing loop, Spike overlay runner, K3 summary) are in
+`scripts/experiments/`. Abandoned work is in `experiments/dropped/`.
+
+## Thesis
+
+```bash
+cd docs/thesis && make                 # build/main.pdf
+cd docs/thesis/presentation && make    # defense deck
+```
+
+Read `docs/thesis/WRITING_GUIDE.md` before editing the prose.
+
+## Further documentation
+
+- `docs/hardware/`: benchmark and profiling methodology.
+- `docs/archive/`: superseded architecture, runbook, plan and BPI-F3 notes,
+  kept for provenance.
 
 ## Toolchain
 
-| Tool        | Version   | Path                                      |
-|-------------|-----------|-------------------------------------------|
-| GCC         | 15.2.0    | `~/Thesis/installed-tools/bin/riscv64-unknown-elf-gcc` |
-| Clang/LLVM  | 21.1.1    | `~/Thesis/installed-tools/bin/clang`      |
-| Spike       | latest    | `~/Thesis/installed-tools/bin/spike`      |
-
-## Variant Index
-
-The table below mirrors `scripts/implemented_variants.txt`.
-
-| Variant | Required ISA Extensions | Status |
-|---------|-------------------------|--------|
-| `karatsuba_ref` | `rv64gc` | implemented |
-| `karatsuba_zbc` | `rv64gc + zbc + zbb` | implemented |
-| `fafft_zbc` | `rv64gcv + zbc + zbb` | implemented |
-| `hybrid` | `rv64gcv + zbc + zbb` | implemented |
-| `fafft_zvbc` | `rv64gcv + zbc + zbb + zvbc` | implemented |
-| `karatsuba_zvbc` | `rv64gcv + zbc + zbb + zvbc` | implemented |
-
-## Requirements
-
-- CMake ≥ 3.21
-- Python ≥ 3.10 (for analysis scripts)
-- `device-tree-compiler` (dtc)
-- Boost (for Spike)
+Clang 21.1.1 (simulation builds), riscv64-unknown-elf-gcc 15.2.0, Spike, and
+CMake ≥ 3.21. The hardware board builds natively with its own GCC. Python 3.10+
+is needed for the analysis scripts.
 
 ## License
 
-Academic thesis project. See individual source files for upstream licenses
-(HQC reference: CC0 / public domain).
+Academic thesis project. Upstream licenses are in the individual source files
+(HQC reference: public domain).
