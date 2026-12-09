@@ -1,0 +1,9 @@
+# TAG|polymul .c|extra cflags|node_probe leaf macros|decoder
+# (Tier 3 parity flags are always added: -march ..._zvbc, -DHQC_POLYMUL_ZVBC=1 -fno-tree-vectorize)
+P1|experiments/EXP-zvbc-dual-unit/gf2x_dual.c|-DDUAL_VARIANT=1|-DHAS_VCLMUL_LEAF=1 -DHAS_SCALAR_LEAF=1|zvbc
+P1z2|experiments/EXP-zvbc-dual-unit/gf2x_dual.c|-DDUAL_VARIANT=2|-DHAS_VCLMUL_LEAF=1 -DHAS_SCALAR_LEAF=1|zvbc
+P1zm|experiments/EXP-zvbc-dual-unit/gf2x_dual.c|-DDUAL_VARIANT=3|-DHAS_VCLMUL_LEAF=1 -DHAS_SCALAR_LEAF=1|zvbc
+P1m4|experiments/EXP-zvbc-dual-unit/gf2x_dual.c|-DDUAL_VARIANT=1 -DDUAL_FORCE_M4=1|-DHAS_VCLMUL_LEAF=1 -DHAS_SCALAR_LEAF=1|zvbc
+P2|experiments/EXP-zvbc-fused-node/gf2x_fused.c|||zvbc
+P2ns1|experiments/EXP-zvbc-fused-node/gf2x_fused.c|-DFUSED_NOSCHED=1||zvbc
+P2ns2|experiments/EXP-zvbc-fused-node/gf2x_fused.c|-DFUSED_NOSCHED=2||zvbc

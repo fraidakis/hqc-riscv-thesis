@@ -1,0 +1,15 @@
+# leaf_probe fast_ctr=1,1 R=2000 reps=15
+# check OK (vR8, vR9, vC9, node_fused, node_vss, node_sss_rows vs clmul_leaf_n8/n9, 2000 inputs)
+kind,func,n,min_cyc,median_cyc,instret
+leaf,s8,8,140.5,140.5,440
+leaf,s9,9,165.1,170.0,545
+leaf,vC8_m2,8,188.0,188.0,79
+leaf,vC9_m4,9,252.4,252.4,87
+leaf,vR8_m2,8,169.0,169.0,82
+leaf,vR9_m2,9,206.0,206.0,104
+node,sss,9,482.0,482.0,1538
+node,sss_rows,9,526.0,526.1,1778
+node,vss,9,527.0,527.0,1133
+node,svs,9,524.0,524.0,1133
+node,ssv,9,523.0,523.1,1133
+node,fused,9,422.6,422.6,1279
