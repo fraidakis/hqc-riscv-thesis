@@ -107,7 +107,11 @@ experiments:
       Replace Karatsuba 3-sub-problem recursion with Toom-Cook 3-way over GF(2)[x]
       using GF(4) evaluation points {0, 1, omega, omega^2, infinity}. Projects
       O(n^1.465) vs O(n^1.585) with fewer leaf calls at HQC-128.
-    status: active
+    status: deprecated
+    verdict: >
+      Slower: +200,195 polymul instret (+73.0%) at HQC-128 vs the champion
+      (notes.md). Superseded by EXP-toom3-bodrato (one Bodrato Toom-3 level,
+      5 products) and, for Tier 1, by EXP-zbc-regleaf (TC3LR16x).
     path: experiments/EXP-toomcook3-gf2x-zbc
     hardware_class: scalar_zbc
     baseline_polymul_instructions_l128: 274131
@@ -470,16 +474,18 @@ experiments:
       prefix-XOR divisions by (x+1); 5 products of n/3 vs 3 of n/2 is ~0.875x
       the leaf work. Not covered by EXP-toomcook3-gf2x-zbc, which benchmarked
       a recursive 6-product 3-way Karatsuba.
-    status: active
+    status: deprecated
     verdict: >
       KAT 100/100 at all levels for every config. Spike polymul instret vs
       champion: scalar_zb Toom+T8 -7.2% / -9.9% / -21.1%; but a control with
       the champion trees at T=8 (same generic leaf, no Toom) gives -9.3% /
       -10.0% / -5.5%, so Toom-3 only helps at HQC-256 (-16.5% vs control,
       KEM total -8.3% vs champion). At HQC-128/192 the gain is leaf size, not
-      Toom; T=8 contradicts the hardware T=16 sweep and needs X60 cycles.
-      vector_zvk loses (+1.2% / -5.6% / +36.2% at T=16). Not yet done: X60
-      cycles, dudect.
+      Toom. vector_zvk loses (+1.2% / -5.6% / +36.2% at T=16).
+      K3 X100 cycles (EXP-zbc-regleaf, row-wise leaf, T=8): -15% / -22% / +7%
+      vs shipped scalar_zb. Superseded by EXP-zbc-regleaf: Toom-3 on top of the
+      Comba leaf (TC3LR16x) gives -35.5 / -42.4 / -45.5%. Keep the directory:
+      tc3_bodrato.h is included by EXP-zbc-regleaf and EXP-rvv-t2-opt.
     path: experiments/EXP-toom3-bodrato
     hardware_class: scalar_zbc
     target_levels: [HQC-128, HQC-192, HQC-256]
@@ -493,3 +499,225 @@ experiments:
           hqc256: {scalar_zb: 1262888, control_t8: 1193646, tc3_t16: 1128990, tc3_t8: 996555, vector_zvk: 318972, tc3_zvbc_t16: 434452, tc3_zvbc_t8: 717196}
         kem_total_instret:
           hqc256: {scalar_zb: 19266855, control_t8: 18851402, tc3_t8: 17668856}
+  - id: EXP-t3t2-attrib
+    date: 2026-12-07
+    hypothesis: >
+      Tier 3 (vector_zvk) retires 0.47x the polymul instructions of Tier 2
+      (vector_rvv) on Spike but needs 2.3x the polymul cycles on the SpacemiT
+      X100 (K3). Attribute the KEM gap per component on the K3 and gem5 O3-4w,
+      find the microarchitectural cause with probes, and decide how gem5's
+      Tier 3 numbers can be cited.
+    status: active
+    verdict: >
+      Polymul is 102-105% of the KEM gap at every level (the Zvbc decoder wins
+      back 11-37k cycles). On the X100 a vclmul costs 2 cycles per vector
+      register at any vl (8 at m4, vl=9: 2 clmul/cycle vs ~2.8 for scalar
+      clmul), and each vector load/xor/store RMW link of the leaf costs ~14
+      cycles; leaf cycles = 8*(2n) + 14*(#RMW) fits all measured T3/T3C leaves
+      within 1-7%. The RMW chain also blocks scalar work behind it, so the
+      bottom combine no longer overlaps. gem5 pipelines vclmul (4 SIMD units,
+      1-cycle µops) and shows T3 ~ T2: cite it only as an idealized Zvbc unit.
+      Tooling and data for results/reports/ablation/tier3_vs_tier2_cycles.md.
+    path: experiments/EXP-t3t2-attrib
+    hardware_class: crypto_vector_zvbc
+    target_levels: [HQC-128, HQC-192, HQC-256]
+    target_variant: vector_zvk
+    metrics:
+      k3:
+        measured: 2026-12-07
+        tool: SpacemiT X100 (K3), GCC 15.2, Makefile.hw overrides, core 7, 3 rounds x N_ITER=100
+        kem_cycles:
+          hqc128: {T2: 916808, T3: 1327305, T3par: 1257186, T3C: 1080141, Hdec: 905179}
+          hqc192: {T2: 2160542, T3: 3462658, T3par: 3261365, T3C: 2712416, Hdec: 2138977}
+          hqc256: {T2: 4183549, T3: 5586710, T3par: 5356967, T3C: 4438650, Hdec: 4145560}
+        polymul_gap_share_of_kem_gap_T3: {hqc128: 1.03, hqc192: 1.025, hqc256: 1.05}
+      gem5:
+        measured: 2026-12-07
+        tool: gem5 O3-4w SE (hqc_se.py --core o3_4w --vlen 256), riscv64-linux-gnu-gcc 16.1
+        kem_cycles:
+          hqc128: {T2: 676510, T3par: 687669, T3C: 611856, Hdec: 663678}
+          hqc192: {T2: 1691423, T3par: 1666529, T3C: 1426416, Hdec: 1643862}
+          hqc256: {T2: 3278625, T3par: 2829048, T3C: 2460401, Hdec: 3252983}
+  - id: EXP-zvbc-dual-unit
+    date: 2026-12-07
+    hypothesis: >
+      Scalar clmul and vector vclmul run concurrently on the X100. Per bottom
+      Karatsuba node, issue one sub-product on the Zvbc leaf (mode C) and the
+      other two on the scalar Zbc leaves, leaf after leaf, so both units work.
+    status: deprecated
+    verdict: >
+      Correct (diff test and KAT 100/100 at all levels), but slower than T2 on
+      the K3: KEM 1.042 / 1.063 / 1.044 x T2 (gem5: 0.941 / 0.907 / 0.828).
+      The mode C leaf's vector store->load chain blocks the scalar leaves
+      issued after it (vector leaf + 2 scalar leaves 632 vs 669 cycles
+      sequential). Superseded by EXP-zvbc-fused-node. dudect not run.
+    path: experiments/EXP-zvbc-dual-unit
+    hardware_class: crypto_vector_zvbc
+    target_levels: [HQC-128, HQC-192, HQC-256]
+    target_variant: vector_zvk
+    metrics:
+      spike:
+        polymul_instret: {hqc128: 116921, hqc192: 351414, hqc256: 507313}
+        kem_total_instret: {hqc128: 1813650, hqc192: 4179584, hqc256: 6530683}
+        kat: {hqc128: 100/100, hqc192: 100/100, hqc256: 100/100}
+      k3:
+        kem_cycles: {hqc128: 955080, hqc192: 2297107, hqc256: 4365587}
+        vect_mul_cycles: {hqc128: 63737, hqc192: 194125, hqc256: 385932}
+      gem5:
+        kem_cycles: {hqc128: 636444, hqc192: 1533821, hqc256: 2715680}
+  - id: EXP-zvbc-fused-node
+    date: 2026-12-07
+    hypothesis: >
+      Make the dual-unit idea work on the X100: the vector sub-product (z2)
+      accumulates in registers (vslideup/vslidedown, no memory RMW chain) and
+      its rows are interleaved with the scalar rows of z0 and zmid inside each
+      bottom node, so both multipliers stay busy within one OoO window.
+    status: active
+    verdict: >
+      With GCC sched1 off for the polymul TU (FUSED_NOSCHED=1; otherwise GCC
+      clusters the vector rows), plus the Zvbc decoder (config P2ns1): K3 KEM
+      0.914 / 0.909 / 0.907 x T2 (0.928 / 0.941 / 0.938 x the same-flags
+      control Hdecns); vect_mul 0.80 / 0.83 / 0.81 x T2. gem5: 0.898 / 0.846 /
+      0.870 x T2. Diff test (exact build) and Spike KAT 100/100 at all levels;
+      dudect quick mode (100k) shows no leakage at HQC-128/256. Not yet done:
+      a compiler-independent way to keep the interleaving, dudect publish mode.
+    path: experiments/EXP-zvbc-fused-node
+    hardware_class: crypto_vector_zvbc
+    target_levels: [HQC-128, HQC-192, HQC-256]
+    target_variant: vector_zvk
+    metrics:
+      spike:
+        tool: clang (pragma ignored), spike_exp.sh
+        polymul_instret: {hqc128: 121003, hqc192: 367161, hqc256: 884368}
+        kem_total_instret: {hqc128: 1838142, hqc192: 4274066, hqc256: 8793013}
+        kat: {hqc128: 100/100, hqc192: 100/100, hqc256: 100/100}
+      k3:
+        measured: 2026-12-07
+        tool: SpacemiT X100 (K3), GCC 15.2, core 7, 3 rounds x N_ITER=100, same session as baselines
+        kem_cycles:
+          hqc128: {P2ns1: 837545, P2: 916634, T2: 916808, T2ns: 914458, Hdecns: 902636}
+          hqc192: {P2ns1: 1964969, P2: 2215886, T2: 2160542, T2ns: 2108186, Hdecns: 2087833}
+          hqc256: {P2ns1: 3795469, P2: 5421001, T2: 4183549, T2ns: 4075959, Hdecns: 4045071}
+        vect_mul_cycles:
+          hqc128: {P2ns1: 45538, T2: 56744, T2ns: 52608}
+          hqc192: {P2ns1: 138381, T2: 167076, T2ns: 157971}
+          hqc256: {P2ns1: 286104, T2: 351893, T2ns: 336938}
+        dudect_polymul: {hqc128: "no leakage, n=100000, t1=0.755 t2=1.068", hqc256: "no leakage, n=100000, t1=-0.888 t2=-0.999"}
+      gem5:
+        kem_cycles: {hqc128: 607627, hqc192: 1430998, hqc256: 2852605}
+  - id: EXP-zbc-regleaf
+    date: 2026-12-08
+    hypothesis: >
+      The Tier 1 (scalar_zb) row-wise leaf is bound by memory read-modify-write
+      (n=9 leaf: 607 instr / 201 cycles on the X100, clmul at 0.8 of a 2.8/cycle
+      peak). A product-scanning (Comba) leaf that keeps each output word in
+      registers and stores it once, plus a one-pass refined Karatsuba combine
+      (no overlap save), should cut Tier 1 polymul cycles substantially.
+      Also measures EXP-toom3-bodrato and the T=8 control on K3 cycles.
+    status: active
+    verdict: >
+      K3 X100 vect_mul vs shipped scalar_zb: Comba + refined (T1LRni) -32.0 /
+      -36.9 / -44.8%; plus one Toom-3 level (TC3LR16x) -35.5 / -42.4 / -45.5%,
+      i.e. 0.77 / 0.76 / 0.84 x Tier 2 (vector_rvv), on par with the best Tier 3
+      prototype (P2ns1). KEM (ref decoder) -9.7 / -18.1 / -21.9%. perf stat:
+      L1D stores -57% (L128) / -64% (L256), IPC 3.0 -> 3.1-3.4. Needs an empty
+      asm column barrier (else GCC/clang interleave columns and spill) and
+      out-of-line leaves (inlined n=14/15 leaves lose 37% at L256). Spike
+      instret misleads for the tree shape: T=8 control is -9% instret (clang)
+      but +32% cycles at L128 on K3; T=16 stays right for row-wise leaves.
+      Bit-exact vs shipped (GCC 15.2, 1000 inputs, all configs/levels), Spike
+      KAT 100/100 (39 runs), dudect polymul dev mode (100k) no leakage at
+      HQC-128/256. Tier 2 (vector_rvv) with the same Comba leaf (wrapper,
+      RVV combine unchanged): vect_mul -14.6 / -12.4 / -19.0% (best of
+      T2Lx/T2Lni per level), KEM -5.2 / -5.5 / -9.8%; after the change Tier 1
+      is faster than Tier 2 at HQC-128/192 (refined combine vs RVV combine).
+      Tier 2 + Comba leaf + refined combine (one-pass RVV at n > 29, scalar
+      below; T2LRv): vect_mul -21.6 / -20.2 / -23.7%, KEM -6.9 / -9.6 /
+      -11.9% vs shipped Tier 2; refining only the scalar n <= 29 nodes gives
+      ~-2%, scalar refined at all levels is 1-4% behind RVV refined. Without
+      Toom-3, Tier 2 leads Tier 1 again at every level; Tier 1 + Toom-3 is
+      still fastest at HQC-128/192. dudect dev (100k) no leakage.
+      Not yet done: X60 cycles, dudect publish mode, asm leaf, Toom-3 for
+      Tier 2.
+    path: experiments/EXP-zbc-regleaf
+    hardware_class: scalar_zbc
+    target_levels: [HQC-128, HQC-192, HQC-256]
+    target_variant: scalar_zb
+    metrics:
+      k3:
+        measured: 2026-12-08
+        tool: SpacemiT X100 (K3), GCC 15.2, Makefile.hw -O3 LTO, core 7, 5 interleaved rounds x N_ITER=1000, median of per-run medians
+        vect_mul_cycles:
+          hqc128: {SHIPPED: 66722, T1R: 63647, T1Ls: 50139, T1LRni: 45352, CTL8: 87807, TC3_8: 56637, TC3LR16x: 43036, T2: 56051}
+          hqc192: {SHIPPED: 220055, T1R: 202373, T1Ls: 162103, T1LRni: 138783, CTL8: 279051, TC3_8: 170907, TC3LR16x: 126667, T2: 166289}
+          hqc256: {SHIPPED: 538143, T1R: 514147, T1Ls: 441502, T1LRni: 296860, CTL8: 385044, TC3_8: 576631, TC3LR16x: 293548, T2: 349946}
+        kem_cycles:
+          hqc128: {SHIPPED: 1280571, T1LRni: 1187289, TC3LR16x: 1156677, T2: 919265}
+          hqc192: {SHIPPED: 3265806, T1LRni: 2785809, TC3LR16x: 2673928, T2: 2162279}
+          hqc256: {SHIPPED: 6884955, T1LRni: 5418301, TC3LR16x: 5379244, T2: 4160632}
+        vect_mul_cycles_tier2_session:
+          hqc128: {T2: 56578, T2Lx: 48298, T2Lni: 49802, T2L: 49479, T1LRni: 45270, TC3LR16x: 42776}
+          hqc192: {T2: 166536, T2Lx: 145819, T2Lni: 150619, T2L: 150816, T1LRni: 139510, TC3LR16x: 126644}
+          hqc256: {T2: 349311, T2Lx: 293089, T2Lni: 282865, T2L: 287211, T1LRni: 297749, TC3LR16x: 293832}
+        kem_cycles_tier2_session:
+          hqc128: {T2: 918481, T2Lx: 870711, T2Lni: 882153}
+          hqc192: {T2: 2165226, T2Lx: 2045449, T2Lni: 2059245}
+          hqc256: {T2: 4157356, T2Lx: 3809783, T2Lni: 3748489}
+        vect_mul_cycles_tier2_refined_session:
+          hqc128: {T2: 56552, T2HW: 57127, T2Lx: 48294, T2LRs_x: 47484, T2LRa_x: 44873, T2LRv_x: 44321, T2LRv_ni: 46187, T1LRni: 45278, TC3LR16x: 43039}
+          hqc192: {T2: 167236, T2HW: 165698, T2Lx: 145656, T2LRs_x: 143342, T2LRa_x: 135890, T2LRv_x: 133487, T2LRv_ni: 137897, T1LRni: 138901, TC3LR16x: 126516}
+          hqc256: {T2: 349815, T2HW: 349744, T2Lni: 283049, T2LRs_ni: 277828, T2LRa_ni: 269739, T2LRv_x: 277833, T2LRv_ni: 266815, T1LRni: 297126, TC3LR16x: 293626}
+        kem_cycles_tier2_refined_session:
+          hqc128: {T2: 918437, T2LRv_x: 854968, T2LRv_ni: 857585}
+          hqc192: {T2: 2164929, T2LRv_x: 1956207, T2LRv_ni: 2023053}
+          hqc256: {T2: 4156347, T2LRv_x: 3719899, T2LRv_ni: 3659751}
+        dudect_polymul: {T2LRv_x_hqc128: "no leakage, n=100000, t1=0.495 t2=0.657", T2LRv_ni_hqc256: "no leakage, n=100000, t1=-0.269 t2=-0.907", T2Lni_hqc128: "no leakage, n=100000, t1=1.625 t2=1.836", T2Lni_hqc256: "no leakage, n=100000, t1=0.115 t2=0.998", T1LRni_hqc128: "no leakage, n=100000, t1=1.627 t2=0.995", T1LRni_hqc256: "no leakage, n=100000, t1=0.545 t2=1.437", TC3LR16x_hqc128: "no leakage, n=100000, t1=0.681 t2=1.696", TC3LR16x_hqc256: "no leakage, n=100000, t1=-0.535 t2=-0.469"}
+  - id: EXP-rvv-t2-opt
+    date: 2026-12-09
+    hypothesis: >
+      Tier 2 (vector_rvv) is Tier 1 plus RVV, so its best polymul should be at
+      least as fast as the best Tier 1 (TC3LR16x, Comba leaf + refined combine +
+      Toom-3), which was 3-5% faster than T2LRv at HQC-128/192. Toom-3 on Tier 2
+      (with RVV evaluation/interpolation), plus moving the remaining streaming
+      XOR passes to well-behaved RVV loops, should close and reverse the gap.
+    status: active
+    verdict: >
+      K3 X100 vect_mul, FIN (T2BEST=1: Toom-3 TC3=4 at 128/192, plain
+      Karatsuba with all-RVV combine at 256; software-pipelined RVV loops, RVV
+      reduce, per-size sched1 for the Comba leaves): 38,780 / 116,215 /
+      256,303 = -31.0 / -30.2 / -26.7% vs shipped Tier 2, -12.1 / -12.8 / -4.0%
+      vs T2LRv, 0.906 / 0.917 / 0.872 x TC3LR16x (Tier 2 now ahead of every
+      Tier 1 build). KEM -11.3 / -14.3 / -13.1% vs shipped Tier 2. Toom-3 loses
+      at HQC-256 (9/10-word leaves at 1.55 cycles/pair vs 14/15 at 1.3; layer
+      cost grows with the working set). Software pipelining (next chunk's loads
+      before this chunk's stores) is -2..-3% at every level; X100 vector loads
+      4K-aliased with recent vector stores run 3-5x slower (micro-benchmark),
+      the tree itself is insensitive to buffer placement (<0.3%). RVV XOR work
+      hides at most ~50-100 cycles under a following scalar leaf, so deferring
+      combines under leaves (planned Phase 3b) was not built. LMUL, fused prep,
+      hybrid threshold and accumulating-zmid-leaf sweeps are within +-1-2%.
+      eqcheck OK (45 configs x 3 levels), Spike KAT 100/100 (FIN and 8 other
+      configs, all levels), dudect polymul dev (100k) no leakage at 128/192/256.
+      Not yet done: X60 cycles, dudect publish mode, promotion.
+    path: experiments/EXP-rvv-t2-opt
+    hardware_class: standard_vector_rvv_only
+    target_levels: [HQC-128, HQC-192, HQC-256]
+    target_variant: vector_rvv
+    metrics:
+      spike:
+        tool: clang (per-function optimize attribute ignored), run_sim.sh
+        polymul_instret: {hqc128: 147201, hqc192: 452560, hqc256: 1066858}
+        kat: {hqc128: 100/100, hqc192: 100/100, hqc256: 100/100}
+      k3:
+        measured: 2026-12-09
+        tool: SpacemiT X100 (K3), GCC 15.2, Makefile.hw -O3, core 7, 5 interleaved rounds x N_ITER=1000, median of per-run medians
+        vect_mul_cycles:
+          hqc128: {FIN: 38780, T2: 56226, T2LRv_x: 44115, T2LRv_ni: 46012, TC3LR16x: 42802}
+          hqc192: {FIN: 116215, T2: 166584, T2LRv_x: 133311, T2LRv_ni: 137806, TC3LR16x: 126683}
+          hqc256: {FIN: 256303, T2: 349575, T2LRv_x: 277667, T2LRv_ni: 267059, TC3LR16x: 293796}
+        kem_cycles:
+          hqc128: {FIN: 814635, T2: 918166, T2LRv_x: 855897, T2LRv_ni: 859737, TC3LR16x: 1159758}
+          hqc192: {FIN: 1856072, T2: 2165629, T2LRv_x: 1955027, T2LRv_ni: 2025679, TC3LR16x: 2675907}
+          hqc256: {FIN: 3615037, T2: 4159446, T2LRv_x: 3723332, T2LRv_ni: 3659601, TC3LR16x: 5375635}
+        vect_mul_instret: {hqc128: 112230, hqc192: 340858, hqc256: 773735}
+        dudect_polymul: {FIN_hqc128: "no leakage, n=100000, t1=0.295 t2=-0.101", FIN_hqc192: "no leakage, n=100000, t1=-1.291 t2=-0.598", FIN_hqc256: "no leakage, n=100000, t1=-1.082 t2=-0.689"}
