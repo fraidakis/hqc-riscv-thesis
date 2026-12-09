@@ -89,6 +89,12 @@ results/**/archive/tmp.*
 !results/**/*_latest.txt
 !results/**/latest.csv
 
+# Experiment raw outputs: per-round timing CSVs and campaign logs stay out of git.
+# Keep only summaries/probes/dudect logs (in folders NOT named raw*), archive the rest to
+# ~/Thesis/archive/<exp>-raw-<date>.tar.gz and say so in the experiment's notes.md.
+experiments/*/data/**/raw*/
+experiments/*/data/**/campaign.log
+
 # Generated markdown conversions of reference PDFs (re-run convert_pdf.py to regenerate)
 docs/references/markdown/
 
