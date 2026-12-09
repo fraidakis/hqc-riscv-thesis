@@ -2,19 +2,10 @@
 # k3_run.sh ROUNDS "TAGS" "KINDS" [OUT] — on cloudv, from the repo-copy root.
 # Interleaved rounds, TAG order shuffled per round and level, pinned to core 7
 # (same protocol as the Tier 1 ablation, hw_mul_scalar-zb-ablation_latest.csv).
+# T2* tags are vector_rvv builds, the rest scalar_zb; all live in build-opt/.
+# The loop itself is exp_k3_time in scripts/experiments/lib_exp.sh.
 set -uo pipefail
 cd "$(dirname "$0")/../.."
-R=${1:-5}; TAGS=$2; KINDS=${3:-"mul kem"}; O=${4:-data-opt}; mkdir -p $O
-for r in $(seq 1 $R); do
-  for k in $KINDS; do
-    for L in 128 192 256; do
-      for T in $(echo $TAGS | tr ' ' '\n' | shuf); do
-        V=scalar_zb; [[ $T == T2* ]] && V=vector_rvv
-        f=$O/${T}_L${L}_r${r}_$k.csv
-        { echo "# $(date '+%F %T') core=7 load=$(cut -d' ' -f1 /proc/loadavg)"
-          taskset -c 7 ./build-opt/$T/bench_hw_${k}_hqc${L}_$V; } >"$f" 2>&1
-      done
-    done
-  done
-  echo "round $r done $(date '+%T')"
-done
+source scripts/experiments/lib_exp.sh
+exp_bin() { local v=scalar_zb; [[ $1 == T2* ]] && v=vector_rvv; echo "build-opt/$1/bench_hw_${2}_hqc${3}_$v"; }
+exp_k3_time "${1:-5}" "$2" "${3:-mul kem}" "${4:-data-opt}"
