@@ -52,7 +52,7 @@ jobs:
         variant: [scalar_zb, vector_rvv, vector_zvk]
     steps:
       - name: Check out repository (with vendor/hqc-ref)
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           submodules: recursive
 
