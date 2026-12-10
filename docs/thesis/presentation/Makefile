@@ -5,7 +5,7 @@
 MAIN := main
 LATEXMK := latexmk
 
-.PHONY: all handout watch view clean veryclean help
+.PHONY: all handout watch view present clean veryclean help
 .DEFAULT_GOAL := all
 
 # Engine, --shell-escape and $out_dir=build are configured in .latexmkrc, so the
@@ -27,6 +27,10 @@ view:
 	@xdg-open build/$(MAIN).pdf 2>/dev/null || open build/$(MAIN).pdf 2>/dev/null \
 	  || echo "Open build/$(MAIN).pdf manually."
 
+# Present with pdfpc: presenter console on one screen, slides on the other.
+present:
+	pdfpc build/$(MAIN).pdf -w both
+
 # Remove intermediates (keeps build/$(MAIN).pdf); also drop externalized figures
 # and any stray auxlock the TikZ externalizer leaves in the source dir.
 clean:
@@ -42,4 +46,4 @@ veryclean:
 
 # List available targets.
 help:
-	@echo "Targets: all (default), handout, watch, view, clean, veryclean"
+	@echo "Targets: all (default), handout, watch, view, present, clean, veryclean"
