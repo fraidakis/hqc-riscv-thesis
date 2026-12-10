@@ -781,3 +781,47 @@ experiments:
           hqc256: {SHIPPED: 5399531, RMS: 5192482, RMSP: 5149837}
         dudect_rm: {RMSP_hqc128: "no leakage, n=100000, t1=2.802 t2=1.639 (repeat 0.293 / -0.476)", RMSP_hqc192: "no leakage, n=100000, t1=-0.353 t2=0.485", RMSP_hqc256: "no leakage, n=100000, t1=-0.239 t2=-0.265"}
         dudect_kem_fixed_sk: {RMSP_hqc128: "no leakage, n=100000, t1=-0.237 t2=-0.508", RMSP_hqc192: "no leakage, n=100000, t1=0.876 t2=0.642", RMSP_hqc256: "no leakage, n=100000, t1=1.061 t2=1.270", SHIPPED_hqc256: "no leakage, n=100000, t1=-1.694 t2=-2.181"}
+
+  - id: EXP-zkt-march
+    date: 2026-12-10
+    hypothesis: >
+      The optimized variants had _zbb_zbs in -march, and GCC put non-Zkt
+      instructions on secrets (sext.h, max, bext/bexti, binvi, bset in decaps,
+      RS/RM and sampling); vector_zvk had no -fno-tree-vectorize on the K3, and
+      GCC turned vect_compare into vredor.vs + vmv.x.s (not Zvkt). Dropping
+      Zbb/Zbs (Zbb kept for Keccak only, per function) and auto-vectorization
+      makes every instruction on secrets Zkt/Zvkt at a small decoder cost,
+      since the polymul code does not change.
+    status: promoted_to_stable
+    verdict: >
+      Promoted. KAT 100/100 and CT trace PASS at all levels; check_zvkt.py
+      --scalar clean on the Spike ELFs and on all 36 K3 GCC binaries (project
+      functions). K3 KEM cycles NEW vs BASE: Tier 1 -2.9 / -0.4 / +2.6%, Tier 2
+      +2.8 / +0.7 / +0.8%, Tier 3 -3.8 / -5.6 / -2.6% (Tier 3 polymul -6 to
+      -11% from -fno-tree-vectorize). Spike decaps instret +1.0-1.4% (Tier 1),
+      +0.15-0.34% (Tiers 2/3); polymul and keypair unchanged. Keccak wrapper
+      then narrowed to Zbb on the permutation only (at -O2 the all-function
+      version gave minu in keccak_inc_squeeze): Tiers 2/3 byte-identical,
+      Tier 1 (LTO inlines more) KEM +1.2 / +1.5 / -0.9% (session z2).
+    path: experiments/EXP-zkt-march
+    target_levels: [HQC-128, HQC-192, HQC-256]
+    target_variant: scalar_zb, vector_rvv, vector_zvk
+    metrics:
+      spike:
+        measured: 2026-12-10
+        tool: spike (riscv64-unknown-elf GCC, N_ITER=1)
+        decaps_instret:
+          scalar_zb: {hqc128: {BASE: 2306933, NEW: 2338393}, hqc192: {BASE: 5048760, NEW: 5102027}, hqc256: {BASE: 9731652, NEW: 9828893}}
+          vector_rvv: {hqc128: {BASE: 1179402, NEW: 1183370}, hqc192: {BASE: 2662907, NEW: 2668205}, hqc256: {BASE: 5415048, NEW: 5426537}}
+          vector_zvk: {hqc128: {BASE: 879488, NEW: 881571}, hqc192: {BASE: 1850434, NEW: 1853152}, hqc256: {BASE: 3052725, NEW: 3058698}}
+      k3:
+        measured: 2026-12-10
+        tool: SpacemiT X100 (K3), GCC 15.2, Makefile.hw, core 7, 5 interleaved rounds x N_ITER=1000 (session z1), median of per-run medians
+        kem_cycles:
+          hqc128: {T1B: 1219217, T1N: 1183997, T2B: 1060425, T2N: 1089612, T3B: 1458487, T3N: 1402727}
+          hqc192: {T1B: 2808839, T1N: 2797487, T2B: 2379940, T2N: 2396888, T3B: 3670915, T3N: 3465058}
+          hqc256: {T1B: 5417166, T1N: 5556241, T2B: 4429567, T2N: 4467033, T3B: 5787945, T3N: 5636249}
+        vect_mul_cycles:
+          hqc128: {T1B: 45397, T1N: 45665, T2B: 58123, T2N: 57956, T3B: 128407, T3N: 114946}
+          hqc192: {T1B: 138843, T1N: 140011, T2B: 169928, T2N: 169422, T3B: 391895, T3N: 349593}
+          hqc256: {T1B: 297804, T1N: 294289, T2B: 348708, T2N: 354272, T3B: 593586, T3N: 557591}
