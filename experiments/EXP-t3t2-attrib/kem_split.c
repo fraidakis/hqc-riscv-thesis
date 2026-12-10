@@ -16,6 +16,7 @@
  *   encode   code_encode (RM + RS encode)
  *   keccak   xof_init, xof_get_bytes, hash_g/h/i/j
  *   sample   vect_sample_fixed_weight1/2, vect_set_random (minus keccak)
+ *   support  -DSPLIT_SUPPORT only: vect_write_support_to_vector (out of sample)
  *   other    everything not wrapped (vect_add, parsing, compare, ...)
  *
  * Backends (compile-time):
@@ -56,9 +57,16 @@
 #define SPLIT_TAG "unknown"
 #endif
 
+#ifdef SPLIT_SUPPORT
+/* EXP-t1t2-support: vect_write_support_to_vector gets its own component */
+enum { C_OTHER, C_POLY, C_RM, C_RS, C_FFT, C_ENC, C_KECCAK, C_SAMPLE, C_SUPPORT, NC };
+static const char *cname[NC] = {"other", "polymul", "rm", "rs", "fft",
+                                "encode", "keccak", "sample", "support"};
+#else
 enum { C_OTHER, C_POLY, C_RM, C_RS, C_FFT, C_ENC, C_KECCAK, C_SAMPLE, NC };
 static const char *cname[NC] = {"other", "polymul", "rm", "rs", "fft",
                                 "encode", "keccak", "sample"};
+#endif
 enum { OP_KEYPAIR, OP_ENCAPS, OP_DECAPS, NOP };
 static const char *opname[NOP] = {"keypair", "encaps", "decaps"};
 
@@ -157,8 +165,28 @@ WRAP_VOID(C_KECCAK, hash_j,
           (uint8_t *o, const uint8_t h[SEED_BYTES], const uint8_t s[VEC_K_SIZE_BYTES],
            const ciphertext_kem_t *c),
           (o, h, s, c))
+#ifdef SPLIT_SUPPORT
+/* Same body as vect_sample_fixed_weight1/2 in src/vector.c, with the two calls
+ * made from here (cross-TU) so the support write is charged on its own. The
+ * write itself is the out-of-line copy in vector.c. */
+#define WRAP_SAMPLE(n)                                                     \
+    void __real_vect_sample_fixed_weight##n(shake256_xof_ctx *, uint64_t *, uint16_t); \
+    void __wrap_vect_sample_fixed_weight##n(shake256_xof_ctx *x, uint64_t *v, uint16_t w) \
+    {                                                                      \
+        uint32_t support[PARAM_OMEGA_R] = {0};                             \
+        enter(C_SAMPLE);                                                   \
+        vect_generate_random_support##n(x, support, w);                    \
+        enter(C_SUPPORT);                                                  \
+        vect_write_support_to_vector(v, support, w);                       \
+        leave();                                                           \
+        leave();                                                           \
+    }
+WRAP_SAMPLE(1)
+WRAP_SAMPLE(2)
+#else
 WRAP_VOID(C_SAMPLE, vect_sample_fixed_weight1, (shake256_xof_ctx *x, uint64_t *v, uint16_t w), (x, v, w))
 WRAP_VOID(C_SAMPLE, vect_sample_fixed_weight2, (shake256_xof_ctx *x, uint64_t *v, uint16_t w), (x, v, w))
+#endif
 WRAP_VOID(C_SAMPLE, vect_set_random, (shake256_xof_ctx *x, uint64_t *v), (x, v))
 
 /* ══════════════════════════════════════════════════════════════════════════
