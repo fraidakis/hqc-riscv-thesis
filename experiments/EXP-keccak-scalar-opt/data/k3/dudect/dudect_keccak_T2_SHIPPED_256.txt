@@ -1,0 +1,30 @@
+[dudect] target=vect_mul variant=vector_rvv level=256
+[dudect] N_MAX=100000 BATCH_SIZE=5000 T_THRESHOLD=4.5 PERCENTILE=95
+[dudect] WARNING: CPU governor is 'userspace', not 'performance'.
+  Run: echo performance | sudo tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor
+[dudect] perf counters validated (test: 7880 cycles)
+[dudect] PRNG seed: f7bc85545e868379 95d85c9245bf31bf 85a5caa6d9b3b078 af7f15dabdcee1f2
+[dudect] CSV output: data-keccak-dudect/T2_SHIPPED/dudect_polymul_hqc256_vector_rvv.csv
+[dudect] warm-up batch completed (discarded)
+[dudect] batch   1: n=   5000  t1=  0.986  t2=  0.872
+[dudect] batch   2: n=  10000  t1=  0.122  t2=  0.729
+[dudect] batch   3: n=  15000  t1=  0.645  t2=  1.376
+[dudect] batch   4: n=  20000  t1=  0.745  t2=  1.121
+[dudect] batch   5: n=  25000  t1=  0.542  t2=  0.741
+[dudect] batch   6: n=  30000  t1=  0.806  t2=  0.764
+[dudect] batch   7: n=  35000  t1=  0.580  t2=  0.700
+[dudect] batch   8: n=  40000  t1=  0.343  t2=  0.598
+[dudect] batch   9: n=  45000  t1=  0.323  t2=  0.432
+[dudect] batch  10: n=  50000  t1= -0.042  t2=  0.057
+[dudect] batch  11: n=  55000  t1= -0.209  t2= -0.167
+[dudect] batch  12: n=  60000  t1= -0.156  t2= -0.105
+[dudect] batch  13: n=  65000  t1=  0.218  t2=  0.252
+[dudect] batch  14: n=  70000  t1=  0.051  t2= -0.152
+[dudect] batch  15: n=  75000  t1= -0.002  t2= -0.237
+[dudect] batch  16: n=  80000  t1= -0.155  t2= -0.323
+[dudect] batch  17: n=  85000  t1= -0.522  t2= -0.609
+[dudect] batch  18: n=  90000  t1= -0.363  t2= -0.458
+[dudect] batch  19: n=  95000  t1= -0.468  t2= -0.430
+[dudect] batch  20: n= 100000  t1= -0.106  t2= -0.056
+
+[dudect] RESULT: no leakage detected (target=vect_mul variant=vector_rvv level=256 n=100000 t1=-0.106 t2=-0.056)
