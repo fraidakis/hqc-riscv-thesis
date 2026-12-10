@@ -83,20 +83,8 @@ def validate_threshold(t: int) -> None:
         sys.exit(f"Error: --threshold must be a power of 2 in [8, 128], got {t}")
 
 
-_SPLIT_MODE = "ap2"  # "ap2" = ceil/floor, "symmetric" = floor/ceil (both produce identical trees)
-
-
 def split_sizes(n: int) -> tuple[int, int]:
-    """Split: n0 = ceil(n/2), n1 = floor(n/2).
-
-    The --split=symmetric mode was added for ablation testing and produces
-    identical results because both ceil/floor and floor/ceil decompose into
-    the same set of sub-problem sizes.
-    """
-    if _SPLIT_MODE == "symmetric":
-        n0 = n // 2
-        n1 = n - n0
-        return max(n0, n1), min(n0, n1)
+    """Split: n0 = ceil(n/2), n1 = floor(n/2)."""
     return (n + 1) // 2, n // 2
 
 
@@ -185,8 +173,8 @@ def emit_comba_leaf(n: int) -> str:
 
 
 def _comba_enabled(mode: str, leaf_style: str) -> bool:
-    """The shipped zbc tree (noinit, ap2 split) can dispatch to the Comba leaves."""
-    return mode == "zbc" and leaf_style == "noinit" and _SPLIT_MODE == "ap2"
+    """The shipped zbc tree (noinit) can dispatch to the Comba leaves."""
+    return mode == "zbc" and leaf_style == "noinit"
 
 
 def generate_comba_leaves(sizes: list[int], threshold: int) -> str:
@@ -999,12 +987,6 @@ def main() -> None:
         help="RVV hybrid threshold: functions with n <= this use scalar loops (default: 29)",
     )
     parser.add_argument(
-        "--split",
-        choices=["ap2", "symmetric"],
-        default="ap2",
-        help="Split rule: ap2 (n0=ceil(n/2), n1=floor(n/2)) or symmetric (n0=floor(n/2), n1=n-n0). Both produce identical recursion trees.",
-    )
-    parser.add_argument(
         "--roots",
         type=str,
         default=None,
@@ -1018,10 +1000,6 @@ def main() -> None:
     if args.roots is not None:
         global ROOT_NS
         ROOT_NS = [int(x) for x in args.roots.split(",") if x.strip()]
-
-    # Allow overriding split mode from CLI
-    global _SPLIT_MODE
-    _SPLIT_MODE = args.split
 
     # Allow overriding RVV_HYBRID_THRESHOLD from CLI
     if args.rvv_hybrid_threshold is not None:
