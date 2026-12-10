@@ -1,0 +1,30 @@
+[dudect] target=vect_mul variant=scalar_zb level=128
+[dudect] N_MAX=100000 BATCH_SIZE=5000 T_THRESHOLD=4.5 PERCENTILE=95
+[dudect] WARNING: CPU governor is 'userspace', not 'performance'.
+  Run: echo performance | sudo tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor
+[dudect] perf counters validated (test: 8057 cycles)
+[dudect] PRNG seed: 255b8fcfe422f7bd 9022606e0ab30fbc 1c39f3515eb9086c d883ee3fa590f256
+[dudect] CSV output: data-rm-dudect-rep/RMSP/dudect_polymul_hqc128_scalar_zb.csv
+[dudect] warm-up batch completed (discarded)
+[dudect] batch   1: n=   5000  t1= -0.496  t2= -0.382
+[dudect] batch   2: n=  10000  t1= -0.205  t2=  0.310
+[dudect] batch   3: n=  15000  t1= -1.387  t2= -0.744
+[dudect] batch   4: n=  20000  t1= -1.436  t2= -0.808
+[dudect] batch   5: n=  25000  t1= -0.730  t2= -1.130
+[dudect] batch   6: n=  30000  t1=  2.058  t2=  0.905
+[dudect] batch   7: n=  35000  t1=  0.918  t2=  0.323
+[dudect] batch   8: n=  40000  t1= -0.110  t2= -0.738
+[dudect] batch   9: n=  45000  t1=  0.103  t2= -0.540
+[dudect] batch  10: n=  50000  t1=  0.249  t2= -0.395
+[dudect] batch  11: n=  55000  t1=  0.411  t2= -0.302
+[dudect] batch  12: n=  60000  t1=  0.914  t2= -0.145
+[dudect] batch  13: n=  65000  t1=  0.780  t2= -0.269
+[dudect] batch  14: n=  70000  t1=  0.721  t2= -0.272
+[dudect] batch  15: n=  75000  t1=  0.724  t2= -0.199
+[dudect] batch  16: n=  80000  t1=  0.057  t2= -0.738
+[dudect] batch  17: n=  85000  t1=  0.071  t2= -0.324
+[dudect] batch  18: n=  90000  t1=  0.091  t2= -0.252
+[dudect] batch  19: n=  95000  t1=  0.094  t2= -0.272
+[dudect] batch  20: n= 100000  t1=  0.293  t2= -0.476
+
+[dudect] RESULT: no leakage detected (target=vect_mul variant=scalar_zb level=128 n=100000 t1=0.293 t2=-0.476)
