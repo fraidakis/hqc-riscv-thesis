@@ -728,3 +728,49 @@ experiments:
           hqc256: {FIN: 3615037, T2: 4159446, T2LRv_x: 3723332, T2LRv_ni: 3659601, TC3LR16x: 5375635}
         vect_mul_instret: {hqc128: 112230, hqc192: 340858, hqc256: 773735}
         dudect_polymul: {FIN_hqc128: "no leakage, n=100000, t1=0.295 t2=-0.101", FIN_hqc192: "no leakage, n=100000, t1=-1.291 t2=-0.598", FIN_hqc256: "no leakage, n=100000, t1=-1.082 t2=-0.689"}
+
+  - id: EXP-rm-swar
+    date: 2026-12-10
+    hypothesis: >
+      The Tier 1 RM(1,7) decoder is the vendor code (int16 loads/stores, 7
+      constant-geometry Hadamard passes): ~83% of scalar decoder instructions,
+      ~12% of Tier 1 KEM instructions on Spike. Packing four 16-bit lanes per
+      64-bit word lets the five word-level Hadamard stages run as plain 64-bit
+      add/sub (linear, so no lane masking; lanes stay exact because
+      |coefficient| < 2^15), and the expansion is one shift + AND per word and
+      copy. With the Tier 2 one-key peak search in scalar form, the RM decoder
+      should drop ~3x in instructions, the decoder ~2x, and decaps ~8-12%.
+    status: active
+    verdict: >
+      K3 X100 decode bench (RM + RS), RMSP (packed transform + key search) vs
+      shipped scalar_zb: 1.60x / 1.84x / 1.60x cycles; KEM -8.5 / -6.6 / -4.6%.
+      Packed transform alone (RMS) 1.34x / 1.60x / 1.42x; the key search adds
+      1.13-1.19x on top. Spike decode instret 1.87x / 2.05x / 1.81x, decaps
+      -12.5 / -8.5 / -7.1%. eqcheck 6002/6002 (native x86 and K3 GCC 15.2, all
+      configs/levels), Spike KAT 100/100 and CT trace PASS at all levels.
+      Wrapper control RM00 = shipped within 4.5% (layout). Not yet done: dudect
+      on the K3, promotion.
+    path: experiments/EXP-rm-swar
+    hardware_class: scalar_zbb
+    target_levels: [HQC-128, HQC-192, HQC-256]
+    target_variant: scalar_zb
+    metrics:
+      spike:
+        measured: 2026-12-10
+        tool: spike (run_sim.sh, GCC toolchain, N_ITER=1)
+        decode_instret:
+          hqc128: {SHIPPED: 674998, RMP: 622934, RMS: 401141, RMSP: 361172}
+          hqc192: {SHIPPED: 945638, RMP: 882254, RMS: 514184, RMSP: 460932}
+          hqc256: {SHIPPED: 1740956, RMP: 1639084, RMS: 1047532, RMSP: 961946}
+        kat: {hqc128: 100/100, hqc192: 100/100, hqc256: 100/100}
+      k3:
+        measured: 2026-12-10
+        tool: SpacemiT X100 (K3), GCC 15.2, Makefile.hw -O3, core 7, 5 interleaved rounds x N_ITER=1000 (session rm1b), median of per-run medians
+        decode_cycles:
+          hqc128: {SHIPPED: 234621, RM00: 245263, RMP: 219167, RMS: 174555, RMSP: 147039}
+          hqc192: {SHIPPED: 359881, RM00: 362180, RMP: 351750, RMS: 225094, RMSP: 195847}
+          hqc256: {SHIPPED: 613392, RM00: 619842, RMP: 559127, RMS: 433078, RMSP: 383626}
+        kem_cycles:
+          hqc128: {SHIPPED: 1206839, RMS: 1137769, RMSP: 1104193}
+          hqc192: {SHIPPED: 2808190, RMS: 2643652, RMSP: 2623082}
+          hqc256: {SHIPPED: 5399531, RMS: 5192482, RMSP: 5149837}
