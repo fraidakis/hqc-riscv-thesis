@@ -12,6 +12,7 @@ each promoted step can be traced back to the code it replaced.
 | `karatsuba_zbc_pre_scalarsweep` | `gf2x_clmul.c` | Target 3 scalar sweep |
 | `karatsuba_zbc_pre_leaffixed` | `gf2x_clmul.c` | EXP-karatsuba-zbc-leaf-fixed |
 | `karatsuba_zbc_pre_ap2` | `gf2x_clmul.c` | AP-2 fixed-tree specialization |
+| `karatsuba_zbc_pre_leafmerge` | `src/mult/karatsuba_zbc/clmul_leaf_specialized.h` (four hand-written row-wise leaves, last row peeled) | one generic row-wise leaf with the last row folded into the loop (changes `vector_rvv` and `scalar_zb_ACB` codegen; Spike instret within +0.9%/−0.4%) |
 | `karatsuba_zvbc_pre_ap2` | `src/mult/karatsuba_zvbc/gf2x_vclmul.c` | AP-2 fixed-tree specialization (see `notes.md`) |
 | `karatsuba_zvbc_prototypes` | `gf2x_vclmul.c` v0–v2 | blocked leaf, memset fix, C-3 leaf assign |
 
