@@ -18,14 +18,19 @@ is in `scripts/implemented_variants.txt`.
 | Variant | Polymul | Decoder | Default `-march` |
 |---|---|---|---|
 | `scalar_ref` | vendor `gf2x.c` (auto-vectorization off) | vendor | `rv64gc_zbc_zbb_zbs` |
-| `scalar_zb` | Karatsuba + Zbc `clmul`, product-scanning (Comba) leaves (`src/mult/karatsuba_zbc/`) | vendor | `rv64gc_zbc_zbb_zbs` |
-| `vector_rvv` | Karatsuba, RVV hybrid (`src/mult/karatsuba_rvv/`) | RVV (`src/decode/*_rvv.c`) | `rv64gcv_zbc_zbb_zba` |
-| `vector_zvk` | Karatsuba + Zvbc `vclmul` (`src/mult/karatsuba_zvbc/`) | Zvbc (`src/decode/*_zvbc.c`) | `rv64gcv_zbc_zbb_zba_zvbc_zvbb` |
+| `scalar_zb` | Karatsuba + Zbc `clmul`, product-scanning (Comba) leaves (`src/mult/karatsuba_zbc/`) | vendor, with constant-time barriers (`src/decode/*_scalar.c`) | `rv64gc_zbc` |
+| `vector_rvv` | Karatsuba, RVV hybrid (`src/mult/karatsuba_rvv/`) | RVV (`src/decode/*_rvv.c`) | `rv64gcv_zbc_zba` |
+| `vector_zvk` | Karatsuba + Zvbc `vclmul` (`src/mult/karatsuba_zvbc/`) | Zvbc (`src/decode/*_zvbc.c`) | `rv64gcv_zbc_zba_zvbc_zvbb` |
 
 Ablation variants (`scalar_zb_A`, `_AC`, `_ACB`, `_ACBL`; `vector_rvv_D`,
 `_V`, `_VD`) build the intermediate optimization steps (`scalar_zb_ACBL` is the same
 code as `scalar_zb`). Keccak is always the
-vendor scalar `fips202.c`.
+vendor scalar `fips202.c`; the optimized variants compile it through
+`src/common/fips202_zbb.c`, which adds Zbb (`rori`, `andn`) to the Keccak
+permutation only. The optimized variants leave Zbb and Zbs out of `-march` so that
+GCC can only emit instructions on the Zkt/Zvkt data-independent-latency lists
+(Zba on the vector tracks is only used for addresses); `scripts/ci/check_zvkt.py
+--scalar` checks this in CI.
 
 ## Layout
 

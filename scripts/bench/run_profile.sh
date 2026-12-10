@@ -128,20 +128,23 @@ profile_trace_mode() {
     fi
 
     # CMake only accepts HQC_KECCAK_IMPL=ref.  The opt/ref distinction is
-    # handled via HQC_SCALAR_MARCH (with/without Zbb for idiom recognition).
-    # --keccak ref  → strip _zbb from march so Keccak gets baseline codegen.
-    # --keccak opt  → keep _zbb so rori/andn idiom recognition fires.
+    # handled via ISA flags (with/without Zbb for idiom recognition): the
+    # march of scalar_ref and the keccak bench, HQC_KECCAK_ZBB for the
+    # optimized tracks (which are built without Zbb/Zbs, see cmake/options.cmake).
+    # --keccak ref  → no Zbb for Keccak, so it gets baseline codegen.
+    # --keccak opt  → Zbb for Keccak, so rori/andn idiom recognition fires.
     # Note: polymul code uses only Zbc intrinsics; stripping Zbb doesn't affect it.
     local _cmake_keccak="ref"
     local _cmake_scalar_march="${HQC_SCALAR_MARCH:-rv64gc_zbc_zbb_zbs}"
-    local _cmake_keccak_bench_march="${_cmake_scalar_march}"
-    local _cmake_vector_march="rv64gcv_zbc_zbb_zba"
-    local _cmake_vector_zvk_march="rv64gcv_zbc_zbb_zba_zvbc_zvbb"
+    local _cmake_keccak_bench_march="rv64gc_zbc_zbb"
+    local _cmake_vector_march="rv64gcv_zbc_zba"
+    local _cmake_vector_zvk_march="rv64gcv_zbc_zba_zvbc_zvbb"
+    # Optimized tracks get Keccak's Zbb from src/common/fips202_zbb.c.
+    local _cmake_keccak_zbb="ON"
     if [[ "${KECCAK_IMPL:-opt}" == "ref" ]]; then
         _cmake_scalar_march="rv64gc_zbc_zbs"
         _cmake_keccak_bench_march="rv64gc_zbc_zbs"
-        _cmake_vector_march="rv64gcv_zbc_zba"
-        _cmake_vector_zvk_march="rv64gcv_zbc_zba_zvbc_zvbb"
+        _cmake_keccak_zbb="OFF"
     fi
 
     cmake -S "$REPO_ROOT" -B "$build_dir" \
@@ -154,7 +157,8 @@ profile_trace_mode() {
         -DHQC_SCALAR_MARCH="${_cmake_scalar_march}" \
         -DHQC_KECCAK_BENCH_MARCH="${_cmake_keccak_bench_march}" \
         -DHQC_VECTOR_MARCH="${_cmake_vector_march}" \
-        -DHQC_VECTOR_ZVK_MARCH="${_cmake_vector_zvk_march}" >/dev/null 2>&1
+        -DHQC_VECTOR_ZVK_MARCH="${_cmake_vector_zvk_march}" \
+        -DHQC_KECCAK_ZBB="${_cmake_keccak_zbb}" >/dev/null 2>&1
 
     echo -e "\n📦 ${variant} (trace - ${profile_kind})"
 

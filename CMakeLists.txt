@@ -126,10 +126,17 @@ set(SECURITY_LEVELS 128 192 256)
 #
 # The --keccak ref|opt distinction now controls whether Zbb (rori, andn) is
 # available to the compiler for idiom-recognition optimization of the scalar
-# Keccak permutation.  This is handled via HQC_SCALAR_MARCH in options.cmake.
+# Keccak permutation. scalar_ref gets Zbb from HQC_SCALAR_MARCH. The optimized
+# tracks are built without Zbb/Zbs (Zkt-safe, see options.cmake) and get it for
+# Keccak alone from src/common/fips202_zbb.c (KECCAK_CT_SOURCES).
 set(KECCAK_INCLUDE_DIRS "")
 set(KECCAK_COMPILE_DEFINES "")
 set(KECCAK_SOURCES ${HQC_REF}/lib/fips202/fips202.c)
+if(HQC_KECCAK_ZBB)
+    set(KECCAK_CT_SOURCES ${CMAKE_SOURCE_DIR}/src/common/fips202_zbb.c)
+else()
+    set(KECCAK_CT_SOURCES ${KECCAK_SOURCES})
+endif()
 
 # Scalar track (scalar_zb*): vendor RM/RS copies whose secret masks pass
 # through a value barrier, so GCC cannot turn them into branches (see the
@@ -334,7 +341,8 @@ foreach(LEVEL ${SECURITY_LEVELS})
         # Validated correct across all 3 security levels via KAT (300/300 pass).
         # Performance: 20.99% → not in top 20 hotspots at HQC-128.
         set(VECTOR_SOURCES ${CMAKE_SOURCE_DIR}/src/vector.c)
-        set(VARIANT_KECCAK_SOURCES ${KECCAK_SOURCES})
+        set(VARIANT_KECCAK_SOURCES ${KECCAK_CT_SOURCES})
+        set(VARIANT_CORE hqc_core_ct_${LEVEL})   # Zkt-safe march (cmake/hqc_core.cmake)
         set(VARIANT_DECODE_SOURCES ${DECODE_SOURCES})
         set(VARIANT_FFT_SOURCES ${FFT_SOURCES})
         set(VARIANT_COMPILE_OPTIONS "")
@@ -349,6 +357,7 @@ foreach(LEVEL ${SECURITY_LEVELS})
                 ${HQC_REF}/src/ref/reed_muller.c
                 ${HQC_REF}/src/ref/reed_solomon.c)
             set(VARIANT_FFT_SOURCES ${HQC_REF}/src/common/fft.c)
+            set(VARIANT_CORE hqc_core_${LEVEL})
             list(APPEND VARIANT_COMPILE_OPTIONS
                 -march=${HQC_SCALAR_MARCH}
                 -mabi=lp64d
@@ -360,11 +369,10 @@ foreach(LEVEL ${SECURITY_LEVELS})
         elseif(POLYMUL STREQUAL "scalar_zb")
             set(POLYMUL_SOURCES
                 ${CMAKE_SOURCE_DIR}/src/mult/karatsuba_zbc/gf2x_clmul.c)
-            set(VARIANT_KECCAK_SOURCES ${HQC_REF}/lib/fips202/fips202.c)
             set(VARIANT_DECODE_SOURCES ${SCALAR_CT_DECODE_SOURCES})
             set(VARIANT_FFT_SOURCES ${HQC_REF}/src/common/fft.c)
             list(APPEND VARIANT_COMPILE_OPTIONS
-                -march=${HQC_SCALAR_MARCH}
+                -march=${HQC_SCALAR_CT_MARCH}
                 -mabi=lp64d
                 $<$<C_COMPILER_ID:Clang>:-mno-zvector>
                 -fno-tree-vectorize
@@ -374,11 +382,10 @@ foreach(LEVEL ${SECURITY_LEVELS})
             # Ablation: word-level only (no noinit, no specialized tree)
             set(POLYMUL_SOURCES
                 ${CMAKE_SOURCE_DIR}/src/mult/karatsuba_zbc/ablation/gf2x_clmul_ablation.c)
-            set(VARIANT_KECCAK_SOURCES ${HQC_REF}/lib/fips202/fips202.c)
             set(VARIANT_DECODE_SOURCES ${SCALAR_CT_DECODE_SOURCES})
             set(VARIANT_FFT_SOURCES ${HQC_REF}/src/common/fft.c)
             list(APPEND VARIANT_COMPILE_OPTIONS
-                -march=${HQC_SCALAR_MARCH}
+                -march=${HQC_SCALAR_CT_MARCH}
                 -mabi=lp64d
                 $<$<C_COMPILER_ID:Clang>:-mno-zvector>
                 -fno-tree-vectorize
@@ -391,11 +398,10 @@ foreach(LEVEL ${SECURITY_LEVELS})
             # Ablation: word-level + specialized tree (no noinit)
             set(POLYMUL_SOURCES
                 ${CMAKE_SOURCE_DIR}/src/mult/karatsuba_zbc/ablation/gf2x_clmul_ablation.c)
-            set(VARIANT_KECCAK_SOURCES ${HQC_REF}/lib/fips202/fips202.c)
             set(VARIANT_DECODE_SOURCES ${SCALAR_CT_DECODE_SOURCES})
             set(VARIANT_FFT_SOURCES ${HQC_REF}/src/common/fft.c)
             list(APPEND VARIANT_COMPILE_OPTIONS
-                -march=${HQC_SCALAR_MARCH}
+                -march=${HQC_SCALAR_CT_MARCH}
                 -mabi=lp64d
                 $<$<C_COMPILER_ID:Clang>:-mno-zvector>
                 -fno-tree-vectorize
@@ -408,11 +414,10 @@ foreach(LEVEL ${SECURITY_LEVELS})
             # Ablation: word-level + specialized tree + assign-on-first-write (row-wise leaf)
             set(POLYMUL_SOURCES
                 ${CMAKE_SOURCE_DIR}/src/mult/karatsuba_zbc/ablation/gf2x_clmul_ablation.c)
-            set(VARIANT_KECCAK_SOURCES ${HQC_REF}/lib/fips202/fips202.c)
             set(VARIANT_DECODE_SOURCES ${SCALAR_CT_DECODE_SOURCES})
             set(VARIANT_FFT_SOURCES ${HQC_REF}/src/common/fft.c)
             list(APPEND VARIANT_COMPILE_OPTIONS
-                -march=${HQC_SCALAR_MARCH}
+                -march=${HQC_SCALAR_CT_MARCH}
                 -mabi=lp64d
                 $<$<C_COMPILER_ID:Clang>:-mno-zvector>
                 -fno-tree-vectorize
@@ -425,11 +430,10 @@ foreach(LEVEL ${SECURITY_LEVELS})
             # Ablation: ACB + register-resident (Comba) leaf (same code as scalar_zb)
             set(POLYMUL_SOURCES
                 ${CMAKE_SOURCE_DIR}/src/mult/karatsuba_zbc/ablation/gf2x_clmul_ablation.c)
-            set(VARIANT_KECCAK_SOURCES ${HQC_REF}/lib/fips202/fips202.c)
             set(VARIANT_DECODE_SOURCES ${SCALAR_CT_DECODE_SOURCES})
             set(VARIANT_FFT_SOURCES ${HQC_REF}/src/common/fft.c)
             list(APPEND VARIANT_COMPILE_OPTIONS
-                -march=${HQC_SCALAR_MARCH}
+                -march=${HQC_SCALAR_CT_MARCH}
                 -mabi=lp64d
                 $<$<C_COMPILER_ID:Clang>:-mno-zvector>
                 -fno-tree-vectorize
@@ -511,7 +515,7 @@ foreach(LEVEL ${SECURITY_LEVELS})
             ${LOCAL_COMMON_SOURCES}
         )
         target_link_libraries(${KAT_TARGET} PRIVATE
-            $<TARGET_OBJECTS:hqc_core_${LEVEL}>)
+            $<TARGET_OBJECTS:${VARIANT_CORE}>)
         target_include_directories(${KAT_TARGET} BEFORE PRIVATE
             ${HQC_REF}/src/common/${VARIANT}
             ${HQC_REF}/src/common
@@ -576,7 +580,7 @@ foreach(LEVEL ${SECURITY_LEVELS})
             ${LOCAL_BENCH_SOURCES}
         )
         target_link_libraries(${BENCH_TARGET} PRIVATE
-            $<TARGET_OBJECTS:hqc_core_${LEVEL}>)
+            $<TARGET_OBJECTS:${VARIANT_CORE}>)
         target_include_directories(${BENCH_TARGET} BEFORE PRIVATE
             ${HQC_REF}/src/common/${VARIANT}
             ${HQC_REF}/src/common
@@ -688,7 +692,7 @@ foreach(LEVEL ${SECURITY_LEVELS})
             ${LOCAL_BENCH_SOURCES}
         )
         target_link_libraries(${CT_TRACE_TARGET} PRIVATE
-            $<TARGET_OBJECTS:hqc_core_${LEVEL}>)
+            $<TARGET_OBJECTS:${VARIANT_CORE}>)
         target_include_directories(${CT_TRACE_TARGET} BEFORE PRIVATE
             ${HQC_REF}/src/common/${VARIANT}
             ${HQC_REF}/src/common

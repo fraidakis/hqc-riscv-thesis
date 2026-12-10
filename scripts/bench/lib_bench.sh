@@ -203,8 +203,10 @@ bench_auto_configure_and_build() {
     local _keccak="${KECCAK_IMPL:-opt}"
     local _decode="${DECODE_IMPL:-ref}"
     local _scalar_march="${BENCH_EXPECT_HQC_SCALAR_MARCH:-rv64gc_zbc_zbb_zbs}"
-    local _keccak_bench_march="${BENCH_EXPECT_HQC_SCALAR_MARCH:-rv64gc_zbc_zbb_zbs}"
-    local _decode_bench_march="rv64gcv_zbc_zbb_zvbc_zvbb"
+    # Keccak with Zbb but no Zbs: the same Keccak code as the KEM's fips202_zbb.c.
+    local _keccak_bench_march="${BENCH_EXPECT_HQC_KECCAK_BENCH_MARCH:-rv64gc_zbc_zbb}"
+    # Optimized decoders at their track's Zkt-safe base march (no Zbb/Zbs), as in the KEM.
+    local _decode_bench_march="rv64gcv_zbc_zba_zvbc_zvbb"
     local _vector_bits="${HQC_VECTOR_BITS:-256}"
     local _toolchain_file="${HQC_TOOLCHAIN_FILE:-toolchain/riscv-gcc.cmake}"
     local _opt_level="${HQC_OPT_LEVEL:-}"
@@ -225,13 +227,14 @@ bench_auto_configure_and_build() {
 
     # --decode ref → strip Zbc from the decode bench march so gf_mul uses the
     # software schoolbook path (gf_carryless_mul).  Baseline for Zbc ablation.
-    # --decode scalar_zb → keep Zbc so gf_mul uses clmul (optimized scalar decode).
+    # --decode scalar_zb → keep Zbc so gf_mul uses clmul (optimized scalar decode),
+    # no Zbb/Zbs (Zkt-safe base march, as in the KEM).
     # Both use HQC_DECODE_IMPL=ref (same vendor source); the difference is ISA flags.
-    # --decode rvv/zvbc → vector paths, decode bench march unchanged.
+    # --decode rvv/zvbc → vector paths at the default decode bench march.
     if [[ "$_decode" == "ref" ]]; then
         _decode_bench_march="rv64gcv_zbb_zvbc_zvbb"
     elif [[ "$_decode" == "scalar_zb" ]]; then
-        _decode_bench_march="rv64gcv_zbc_zbb_zvbc_zvbb"
+        _decode_bench_march="rv64gcv_zbc_zvbc_zvbb"
         _decode="ref"  # CMake still uses ref sources; the difference is march only
     fi
 
