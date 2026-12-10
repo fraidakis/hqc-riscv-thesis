@@ -44,14 +44,14 @@ jobs:
         working-directory: docs/thesis
     steps:
       - name: Check out repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Install make
         run: command -v make >/dev/null || { apt-get update -qq && apt-get install -y -qq --no-install-recommends make; }
 
       - name: Restore TikZ figure cache
         id: figures
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: docs/thesis/build/figures-cache
           key: thesis-figures-${{ hashFiles('docs/thesis/figures/**', 'docs/thesis/preamble/**') }}
@@ -106,7 +106,7 @@ jobs:
         working-directory: docs/thesis/presentation
     steps:
       - name: Check out repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Install make
         run: command -v make >/dev/null || { apt-get update -qq && apt-get install -y -qq --no-install-recommends make; }
