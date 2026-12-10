@@ -11,15 +11,27 @@
 # which combined with an unstripped debug binary (201 MB) can add 20–40%
 # extra overhead on top of any logging-related slowdowns.
 
+#
+# The Spike commit is pinned (same as CI and toolchain/VERSIONS.md).
+# Override with SPIKE_REF=<commit> to build a different one.
+
 set -euo pipefail
 
 PREFIX="${RISCV:-$HOME/Thesis/installed-tools}"
 SRCDIR="$HOME/Thesis/src/riscv-isa-sim"
+SPIKE_REF="${SPIKE_REF:-770ce31f7543f57472b35e66600085ea81184bb2}"
 
 if [[ ! -d "$SRCDIR" ]]; then
     echo "[build-spike] Cloning riscv-isa-sim ..."
     git clone https://github.com/riscv-software-src/riscv-isa-sim.git "$SRCDIR"
 fi
+
+if ! git -C "$SRCDIR" cat-file -e "${SPIKE_REF}^{commit}" 2>/dev/null; then
+    echo "[build-spike] Fetching $SPIKE_REF ..."
+    git -C "$SRCDIR" fetch -q origin
+fi
+echo "[build-spike] Checking out $SPIKE_REF ..."
+git -C "$SRCDIR" checkout -q --detach "$SPIKE_REF"
 
 echo "[build-spike] Configuring with -O3 -march=native ..."
 mkdir -p "$SRCDIR/build"
