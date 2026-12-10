@@ -641,7 +641,11 @@ experiments:
       Tier 2.
       Refined combine (T1R) promoted to src/ scalar_zb 2026-12-09 (GCC binary
       identical to T1R; "shipped" above = pre-promotion code, now tag T1);
-      Comba leaf (T1LRni) pending.
+      Comba leaf (T1LRni: Comba leaves out of line + refined combine + TU-wide
+      GCC sched1 off) promoted to src/ scalar_zb 2026-12-09, with ablation
+      variant scalar_zb_ACBL (paper Tier 1 step 4 = ACB -> ACBL). GCC binary
+      identical to T1LRni at all levels; eqcheck T1/T1R vs new shipped 1000/1000.
+      Tier 2 (T2LRv) not promoted (vector_rvv keeps the row-wise leaf).
     path: experiments/EXP-zbc-regleaf
     hardware_class: scalar_zbc
     target_levels: [HQC-128, HQC-192, HQC-256]

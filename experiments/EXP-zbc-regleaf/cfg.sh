@@ -1,10 +1,14 @@
 # cfg.sh — configuration table for EXP-zbc-regleaf (sourced by k3_build.sh / k3_run.sh).
 # TAG -> extra -D flags for gf2x_clmul_regleaf.c. "SHIPPED" = src/ as-is, "T2" = vector_rvv,
 # "AC" = src/ ablation scalar_zb_AC (word-level leaf + specialized tree, memset recomposition).
+# "ACB" / "ACBL" = src/ ablation scalar_zb_ACB (row-wise leaf, = T1R) / scalar_zb_ACBL (Comba leaf,
+# = SHIPPED = T1LRni since the 2026-12-09 Comba promotion).
 # T2* tags (except T2) build Tier 2 through gf2x_rvv_regleaf.c.
 declare -A CFG=(
   [SHIPPED]=""
   [AC]=""
+  [ACB]=""
+  [ACBL]=""
   [T1]="-DREGLEAF=0 -DREFINED=0"
   [T1R]="-DREFINED=1"
   [T1L]="-DREGLEAF=1 -DNOSCHED1=1"

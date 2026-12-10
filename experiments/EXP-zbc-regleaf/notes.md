@@ -386,6 +386,64 @@ ablation file uses the same helper, so `scalar_zb_ACB` is T1R as well. The Comba
   The gem5 O3 4-wide AC → ACB re-run for the paper (TODO in
   `docs/paper/sections/4-implementation.tex`) is also still open.
 
+## Promotion of T1LRni to `src/` (2026-12-09)
+
+`scalar_zb` is now T1LRni: Comba leaves out of line, refined combine, and GCC's pre-RA
+scheduler off for the whole TU (GCC-guarded pragma at the top of `gf2x_clmul.c`). Tier 2
+(`vector_rvv`) is not part of this promotion. It keeps the row-wise leaves of
+`clmul_leaf_specialized.h`, which also stay for `scalar_zb_ACB`. T2LRv is a separate later step.
+
+- **Code:**
+  - `scripts/gen/gen_karatsuba_specialized.py --mode zbc` now also writes
+    `src/mult/karatsuba_zbc/clmul_leaf_comba_gen.h`. `emit_comba_leaf` is ported unchanged
+    from `gen_regleaf.py`; the n=8/9/14/15 leaves are token-identical to `regleaf_leaves_gen.h`
+    apart from macro names and the fixed `noinline`.
+  - The tree header's `LEAF_CALL_N*` dispatch has a new `HQC_COMBA_LEAF` branch. The tree code
+    itself is unchanged.
+  - The rvv, zvbc and memset headers regenerate byte-identically.
+  - The pre-change source is in `experiments/dropped/snapshots/karatsuba_zbc_pre_comba/`.
+- **Ablation:**
+  - New variant `scalar_zb_ACBL` (`-DABLATION_REGLEAF=1`, pragma only under that flag). Paper
+    Tier 1 step 4 = ACB → ACBL. ACB is unchanged (row-wise leaf, no pragma).
+  - `run_ablation.sh` now runs ref → A → AC → ACB → scalar_zb.
+- **Tag meaning from this date:**
+  - `SHIPPED` is T1LRni. The eqcheck "vs shipped" in `build_spec.sh`/`k3_build.sh` therefore
+    compares against T1LRni, and `summarize_k3.py`'s "/ SHIPPED" column is relative to it.
+  - `T1R` reproduces the previous shipped code.
+  - New tags `ACB` / `ACBL` build the `src/` ablation (reference, no eqcheck).
+- **Bit-exact (GCC 15.2, K3):** eqcheck 1000/1000 for T1, T1R and T1LRni against the new
+  `src/` at every level. `hw_build_fast.sh` lists SHIPPED and T1LRni as the *same binary* at all
+  levels (mul and kem). So the dudect results of T1LRni (Correctness section) cover the shipped
+  code, and no new dudect run was needed.
+- **Spike** (CMake `build/spike`, GCC toolchain):
+  - KAT pass for all 36 targets, including `scalar_zb` and `scalar_zb_ACBL` at all levels.
+  - vect_mul instret: scalar_zb 147,540 / 455,710 / 1,014,312 (identical to T1LRni in
+    `data/spike_kat_instret.txt`); ACBL 147,537 / 455,704 / 1,014,319; ACB unchanged at
+    169,461 / 524,081 / 1,179,893.
+- **K3 session promo-comba** (`data/k3/summary-promo-comba.md`, 5 rounds, load 2.2-2.5).
+  SHIPPED 45,334 / 139,614 / 296,856 cycles, within 0.2% of abl22's T1LRni.
+
+  | Paper Tier 1 step (cycles; instret) | HQC-128 | HQC-192 | HQC-256 |
+  |---|---|---|---|
+  | 3: AC → ACB | 1.366x; 1.296x | 1.354x; 1.290x | 1.268x; 1.193x |
+  | 4: ACB → ACBL | 1.407x; 1.328x | 1.445x; 1.343x | 1.731x; 1.527x |
+  | 4 on the champion binaries: T1R → SHIPPED | 1.408x | 1.440x | 1.733x |
+  | KEM, T1R → SHIPPED | 1.056x | 1.133x | 1.243x |
+
+- **perf stat** (`data/k3/perf_stat_promo_comba.md`; core 3, 3 runs, median, multiplexed;
+  direction only). From T1R to SHIPPED:
+  - L1D loads fall 1.82x / 1.82x / 2.74x, and stores 2.40x / 2.37x / 2.71x.
+  - Instructions fall 1.28x / 1.31x / 1.52x.
+  - IPC rises from 2.9-3.0 to 3.10 / 3.08 / 3.35.
+  - This replaces the old row-wise/saved-copy → T1LRni ratios that the paper quotes
+    ("1.9-3.0x").
+- **Still stale, refreshed in a follow-up commit:**
+  - the `scalar_zb`/ACB/ACBL `*_latest.csv` files (sim, k3, ablation);
+  - the Spike 182,726 instret in thesis ch08 (4×) and the figures and deck listed in the T1R
+    section;
+  - the ch06 leaf prose;
+  - the paper TODOs in §4 (cite these numbers, gem5 O3 4-wide steps 3/4).
+
 ## Why the Comba leaf is fully unrolled (2026-12-10)
 
 `clmul_leaf_comba_gen.h` is 2,036 lines because every leaf is fully unrolled. That is needed:
@@ -431,7 +489,8 @@ products. It leaves out the per-column loop overhead.
 
 Tracked: `data/k3/summary.md`, `summary-t2.md`, `summary-t2r.md` (tables from
 `scripts/experiments/summarize_k3.py`), `data/k3/dudect/*.txt`, `data/spike_kat_instret.txt`, `data/k3/summary-abl22.md` (2x2 ablation),
-`data/k3/summary-promo.md` (T1R promotion check).
+`data/k3/summary-promo.md` (T1R promotion check), `data/k3/summary-promo-comba.md` and
+`data/k3/perf_stat_promo_comba.md` (T1LRni promotion check).
 
 Not tracked: the raw per-round timing CSVs of the three sessions (`data/k3/raw/`,
 `raw-t2/`, `raw-t2r/`, 960 files). They are archived outside the repo, with the full
@@ -453,6 +512,13 @@ with the `data/` tree as of that session (66 files) in
 `~/Thesis/archive/zbc-regleaf-raw-promo-2026-12-09.tar.gz`. Regenerate with
 `tar xzf <archive> -C experiments` and
 `python3 scripts/experiments/summarize_k3.py experiments/EXP-zbc-regleaf/data/k3/raw-promo`.
+
+The 150 raw CSVs of the Comba promotion session (`raw-promo-comba/`, tracked summary
+`data/k3/summary-promo-comba.md`) and its 18 perf-stat outputs (`raw-promo-comba-perf/`, tracked
+table `data/k3/perf_stat_promo_comba.md`) are archived with the `data/` tree as of that session
+(191 files) in `~/Thesis/archive/zbc-regleaf-raw-promo-comba-2026-12-09.tar.gz`. Regenerate with
+`tar xzf <archive> -C experiments` and
+`python3 scripts/experiments/summarize_k3.py experiments/EXP-zbc-regleaf/data/k3/raw-promo-comba --base T1R`.
 
 ## Reproduce
 

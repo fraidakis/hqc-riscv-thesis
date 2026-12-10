@@ -100,6 +100,7 @@ set(POLYMUL_VARIANTS
     scalar_zb_A
     scalar_zb_AC
     scalar_zb_ACB
+    scalar_zb_ACBL
     scalar_zb_ABC_nosplit
     vector_rvv_D
     vector_rvv_V
@@ -405,7 +406,7 @@ foreach(LEVEL ${SECURITY_LEVELS})
                 -DABLATION_NOINIT=0
                 -DABLATION_AP2=1)
         elseif(POLYMUL STREQUAL "scalar_zb_ACB")
-            # Ablation: word-level + specialized tree + assign-on-first-write (champion)
+            # Ablation: word-level + specialized tree + assign-on-first-write (row-wise leaf)
             set(POLYMUL_SOURCES
                 ${CMAKE_SOURCE_DIR}/src/mult/karatsuba_zbc/ablation/gf2x_clmul_ablation.c)
             set(VARIANT_KECCAK_SOURCES ${HQC_REF}/lib/fips202/fips202.c)
@@ -421,6 +422,24 @@ foreach(LEVEL ${SECURITY_LEVELS})
                 -DABLATION_WORDLEVEL=1
                 -DABLATION_NOINIT=1
                 -DABLATION_AP2=1)
+        elseif(POLYMUL STREQUAL "scalar_zb_ACBL")
+            # Ablation: ACB + register-resident (Comba) leaf (same code as scalar_zb)
+            set(POLYMUL_SOURCES
+                ${CMAKE_SOURCE_DIR}/src/mult/karatsuba_zbc/ablation/gf2x_clmul_ablation.c)
+            set(VARIANT_KECCAK_SOURCES ${HQC_REF}/lib/fips202/fips202.c)
+            set(VARIANT_DECODE_SOURCES ${SCALAR_CT_DECODE_SOURCES})
+            set(VARIANT_FFT_SOURCES ${HQC_REF}/src/common/fft.c)
+            list(APPEND VARIANT_COMPILE_OPTIONS
+                -march=${HQC_SCALAR_MARCH}
+                -mabi=lp64d
+                $<$<C_COMPILER_ID:Clang>:-mno-zvector>
+                -fno-tree-vectorize
+                $<$<C_COMPILER_ID:Clang>:-fno-vectorize>
+                $<$<C_COMPILER_ID:Clang>:-fno-slp-vectorize>
+                -DABLATION_WORDLEVEL=1
+                -DABLATION_NOINIT=1
+                -DABLATION_AP2=1
+                -DABLATION_REGLEAF=1)
         elseif(POLYMUL STREQUAL "scalar_zb_ABC_nosplit")
             # Ablation: word-level + noinit + symmetric-split specialized tree
             set(POLYMUL_SOURCES

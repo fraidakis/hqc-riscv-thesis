@@ -22,10 +22,19 @@
  *                                 I-cache efficiency.
  *                             0 = memset(r, 0, ...) + XOR-accumulate everywhere
  *
+ *   ABLATION_REGLEAF    (L) : 1 = register-resident (product-scanning, "Comba")
+ *                                 leaves clmul_leaf_comba_n8/n9/n14/n15 from
+ *                                 ../clmul_leaf_comba_gen.h instead of the
+ *                                 row-wise ones, out of line, with GCC's
+ *                                 pre-RA scheduler off for this TU (as in
+ *                                 ../gf2x_clmul.c). Requires A=C=B=1.
+ *                             0 = row-wise leaves, default scheduling
+ *
  * Intended variant matrix (orthogonal axes A, C, B):
  *   scalar_zb_A   : A=1, C=0, B=0  (word-level only)
  *   scalar_zb_AC  : A=1, C=1, B=0  (word-level + specialized tree, generic leaves)
- *   scalar_zb_ACB : A=1, C=1, B=1  (word-level + specialized tree + noinit — champion)
+ *   scalar_zb_ACB : A=1, C=1, B=1  (word-level + specialized tree + noinit)
+ *   scalar_zb_ACBL: A=1, C=1, B=1, L=1  (+ Comba leaf — same code as scalar_zb)
  *
  * Orthogonality guarantee:
  *   - A controls the leaf multiply primitive (clmul vs bit-serial)
@@ -40,6 +49,12 @@
  *
  * KAT validated by running all ablation variants against known-answer vectors.
  */
+
+/* L step only: see the pragma comment in ../gf2x_clmul.c. Earlier steps are
+ * built with default scheduling. Must precede all code. */
+#if defined(ABLATION_REGLEAF) && ABLATION_REGLEAF && defined(__GNUC__) && !defined(__clang__)
+#pragma GCC optimize("no-schedule-insns")
+#endif
 
 #include <stdint.h>
 #include <string.h>
@@ -59,6 +74,13 @@
 #endif
 #ifndef ABLATION_SYMMETRIC_TREE
 #define ABLATION_SYMMETRIC_TREE 0
+#endif
+#ifndef ABLATION_REGLEAF
+#define ABLATION_REGLEAF 0
+#endif
+
+#if ABLATION_REGLEAF && !(ABLATION_WORDLEVEL && ABLATION_AP2 && ABLATION_NOINIT)
+#error "ABLATION_REGLEAF=1 requires ABLATION_WORDLEVEL=1, ABLATION_AP2=1 and ABLATION_NOINIT=1"
 #endif
 
 /* ── Threshold and buffer sizing ─────────────────────────────────────────*/
@@ -91,7 +113,13 @@ void clmul64(uint64_t a, uint64_t b, uint64_t *lo, uint64_t *hi)
  * Requires A=1 (word-level clmul) and C=1 (specialized tree for fixed sizes).
  * Activated as part of the B (assign-on-first-write) policy.
  */
+#if ABLATION_REGLEAF
+/* L: product-scanning leaves, selected in the tree's LEAF_CALL_N* dispatch. */
+#define HQC_COMBA_LEAF 1
+#include "../clmul_leaf_comba_gen.h"
+#else
 #include "../clmul_leaf_specialized.h"
+#endif
 #endif /* ABLATION_NOINIT */
 
 /* ── Generic leaf multiply ───────────────────────────────────────────────

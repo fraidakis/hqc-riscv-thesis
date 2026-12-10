@@ -2,41 +2,41 @@
  *
  * Official karatsuba_zbc implementation — the "scalar_zb" champion.
  *
- * Optimisations (applied in order A → C → B):
+ * Optimisations (applied in order A → C → B → L):
  *   - A: Word-level carry-less multiply (Zbc clmul/clmulh)
  *   - C: Compile-time specialized recursion tree (gen_karatsuba_specialized.py)
- *   - B: Assign-on-first-write policy — both tree recomposition (direct-write
- *        discipline: z0/z2 written directly to output r[], then a one-pass
- *        refined in-place combine with no overlap save, eliminating the copy
- *        loops per recursion node) and fixed-size hybrid
- *        leaf specializations (clmul_leaf_n8, clmul_leaf_n9, clmul_leaf_n14,
- *        clmul_leaf_n15) eliminating memset via assign-on-first-write; compact
- *        inner loops for I-cache efficiency on in-order cores
+ *   - B: Assign-on-first-write recomposition: z0/z2 are written directly to
+ *        the output r[], then a one-pass refined in-place combine with no
+ *        overlap save (scalar_combine_refined).
+ *   - L: Register-resident (product-scanning, "Comba") leaves
+ *        clmul_leaf_comba_n8/n9/n14/n15 (clmul_leaf_comba_gen.h): every output
+ *        word is accumulated in registers and stored once, so a leaf does
+ *        O(n) loads/stores instead of O(n^2). Kept out of line (inlining the
+ *        unrolled n=14/15 leaves into every caller is slower at HQC-256).
+ *        EXP-zbc-regleaf T1LRni.
  *
- * The recursion tree for HQC-128 (n=277, T=16) produces only n=9 and n=8
- * leaves; HQC-192 also produces n=8/n=9; HQC-256 (n=901, T=16) produces
- * n=14 and n=15 leaves.  All sizes have dedicated specializations.
+ * The recursion tree for HQC-128/192 (T=16) produces only n=8 and n=9
+ * leaves; HQC-256 produces n=14 and n=15 leaves.
  *
- * KAT validated: 300/300 vectors across HQC-{128,192,256}.
+ * Ablation chain (src/mult/karatsuba_zbc/ablation/): scalar_zb_A, _AC, _ACB
+ * (row-wise leaf, = this file before L), _ACBL (= this file).
  */
+
+/* GCC's pre-RA scheduler (sched1) reorders the Comba columns for ILP and
+ * pushes register pressure past the GPR file: the n=9 leaf has 129 ld/sd with
+ * it vs 84 without. Turning it off for this TU removes ~40 instructions per
+ * leaf call and is ~5% faster at HQC-128/192 on the K3 X100 (EXP-zbc-regleaf
+ * data/k3/summary-sched.md). Must precede all code; clang does not have the
+ * pragma, so it is guarded. */
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC optimize("no-schedule-insns")
+#endif
 
 #include <stdint.h>
 #include <stddef.h>
 #include <riscv_bitmanip.h>
 #include "parameters.h"
 #include "hqc_parameters.h"
-
-/* ── RISC-V Zbc carry-less multiply base case ─────────────────────────────
- * Computes the full 128-bit carry-less product of two 64-bit words.
- * Uses compiler intrinsics instead of inline asm — allows the compiler to
- * freely schedule, allocate registers, and optimise across call sites.
- */
-static __attribute__((always_inline)) inline
-void clmul64(uint64_t a, uint64_t b, uint64_t *lo, uint64_t *hi)
-{
-    *lo = __riscv_clmul_64(a, b);
-    *hi = __riscv_clmulh_64(a, b);
-}
 
 /* ── Karatsuba threshold ──────────────────────────────────────────────────
  * Default: HQC_KARATSUBA_THRESHOLD_DEFAULT (=16), which is the V2-A1 sweep
@@ -55,13 +55,11 @@ void clmul64(uint64_t a, uint64_t b, uint64_t *lo, uint64_t *hi)
  */
 #define TMP_BUFFER_WORDS (4u * VEC_N_SIZE_64)
 
-/* ── Fixed-size leaf specializations (B optimization — leaf level) ────────
- * Hybrid n=8, n=9, n=14, n=15 leaves: row-0 unrolled (assign-on-first-write)
- * + compact inner loops for remaining rows (I-cache friendly).
- * Covers ALL leaf sizes produced by the T=16 recursion tree for HQC-{128,192,256}.
- * Part of the assign-on-first-write (B) policy applied at the leaf level.
+/* ── Product-scanning (Comba) leaves (L) ──────────────────────────────────
+ * HQC_COMBA_LEAF selects them in the generated tree's LEAF_CALL_N* dispatch.
  */
-#include "clmul_leaf_specialized.h"
+#define HQC_COMBA_LEAF 1
+#include "clmul_leaf_comba_gen.h"
 
 /* ── Scalar helpers: direct-write Karatsuba combine ──────────────────────
  *
