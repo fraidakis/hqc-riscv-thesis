@@ -17,7 +17,9 @@ This is a necessary, not sufficient, check: it cannot tell secret from public
 operands (so FAIL on public data is a false positive to justify), and it does
 not look at scalar code. Exit status 1 if any FAIL or REVIEW is found.
 
-Usage: check_zvkt.py [--objdump PATH] [--quiet] FILE.o [FILE.o ...]
+Usage: check_zvkt.py [--objdump PATH] [--quiet] FILE.o|FILE.elf [...]
+
+Uses llvm-objdump if found, else riscv64-unknown-elf-objdump (GNU, as in CI).
 """
 import argparse
 import os
@@ -80,11 +82,24 @@ def classify(m):
 
 
 def find_objdump(arg):
+    riscv_bin = os.path.join(os.environ.get("RISCV", ""), "bin")
     for cand in [arg, "llvm-objdump",
-                 os.path.join(os.environ.get("RISCV", ""), "bin", "llvm-objdump")]:
+                 os.path.join(riscv_bin, "llvm-objdump"),
+                 "riscv64-unknown-elf-objdump",
+                 os.path.join(riscv_bin, "riscv64-unknown-elf-objdump")]:
         if cand and shutil.which(cand):
             return cand
-    sys.exit("check_zvkt: llvm-objdump not found (source toolchain/toolchain.env)")
+    sys.exit("check_zvkt: no llvm-objdump or riscv64-unknown-elf-objdump found "
+             "(source toolchain/toolchain.env)")
+
+
+def objdump_cmd(od, f):
+    cmd = [od, "-d", "--no-show-raw-insn"]
+    # llvm-objdump needs the extensions spelled out; GNU objdump takes them
+    # from the ELF's .riscv.attributes and rejects --mattr.
+    if "llvm" in os.path.basename(od):
+        cmd.append("--mattr=+v,+zvbc,+zvbb,+zbc,+zbb,+zba,+zbs")
+    return cmd + [f]
 
 
 def main():
@@ -96,9 +111,8 @@ def main():
     od = find_objdump(a.objdump)
     bad = 0
     for f in a.files:
-        out = subprocess.run(
-            [od, "-d", "--no-show-raw-insn", "--mattr=+v,+zvbc,+zvbb,+zbc,+zbb,+zba,+zbs", f],
-            capture_output=True, text=True, check=True).stdout
+        out = subprocess.run(objdump_cmd(od, f),
+                             capture_output=True, text=True, check=True).stdout
         per_cls = Counter()
         issues = defaultdict(Counter)
         func = "?"
