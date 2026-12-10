@@ -312,7 +312,11 @@ static void compute_error_values(uint16_t *error_values, const uint16_t *z, cons
             tmp1 ^= gf_mul(inverse_power_j, z[j]);
         }
         for (size_t k = 1; k < PARAM_DELTA; ++k) {
-            tmp2 = gf_mul(tmp2, (1 ^ gf_mul(inverse, beta_j[(i + k) % PARAM_DELTA])));
+            // (i + k) % PARAM_DELTA without a division (div/rem is not on the
+            // Zkt list): i, k < PARAM_DELTA, so one subtraction suffices.
+            size_t ik = i + k;
+            ik -= (ik >= PARAM_DELTA) ? PARAM_DELTA : 0;
+            tmp2 = gf_mul(tmp2, (1 ^ gf_mul(inverse, beta_j[ik])));
         }
         mask1 = (uint16_t)(((int16_t)i - delta_real_value) >> 15);  // i < delta_real_value
         e_j[i] = mask1 & gf_mul(tmp1, gf_inverse(tmp2));
