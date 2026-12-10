@@ -653,15 +653,34 @@ $x, y$ ίσου εύρους, υπό σταθερό μικροαρχιτεκτο
 δεν αποκαλύπτει πληροφορία για τα δεδομένα που επεξεργάζεται.
 
 \paragraph{Ανάλυση κατά συνιστώσα.}
-Δεν απαιτούν όλες οι συνιστώσες του \gls{hqc} decapsulation constant-time
-υλοποίηση. Η Fujisaki-Okamoto (FO) transform σχεδιάστηκε ώστε μόνο η
-σύγκριση ciphertext και η επιλογή εξόδου να πρέπει να είναι constant-time
-για τη διασφάλιση IND-CCA2 ασφάλειας. Ο πολυωνυμικός πολλαπλασιασμός
-(\code{vect\_mul}) επεξεργάζεται απευθείας το μυστικό κλειδί $\mathbf{y}$
-και απαιτεί constant-time εκτέλεση. Αντίθετα, η αποκωδικοποίηση
-\gls{rm}/\gls{rs} δύναται να είναι variable-time χωρίς να
-παραβιάζεται η ασφάλεια, καθώς η FO transform μασκάρει τη χρονική πληροφορία
-μέσω του re-encryption ελέγχου. Ο Keccak/SHAKE είναι εγγενώς
+Στη \Decaps κάθε συνιστώσα που επεξεργάζεται μυστικά δεδομένα πρέπει να
+εκτελείται σε σταθερό χρόνο. Η Fujisaki-Okamoto (FO) transform δεν
+προστατεύει τη χρονική συμπεριφορά των ενδιάμεσων βημάτων: ο επιτιθέμενος
+μετρά τον χρόνο ολόκληρης της \Decaps, οπότε κάθε μεταβλητότητα στο
+εσωτερικό της είναι παρατηρήσιμη, ακόμη και όταν η re-encryption
+απορρίπτει το ciphertext. Οι επιθέσεις χρονισμού στον \gls{hqc} το
+επιβεβαιώνουν. Οι Paiva και Terada~\cite{Paiva2019-hqc-timing} και οι
+Wafo-Tapa et al.~\cite{WafoTapa2022-hqc-timing} ανακτούν το ιδιωτικό κλειδί
+με επιλεγμένα ciphertexts, από τη συσχέτιση του χρόνου αποκωδικοποίησης
+BCH με το βάρος του σφάλματος. Οι Guo et al.~\cite{Guo2022-dont-reject}
+ανακτούν το κλειδί από τον χρόνο του rejection sampling στη
+re-encryption, του οποίου το seed προκύπτει από το αποκωδικοποιημένο
+μήνυμα. Κατά συνέπεια, σταθερό χρόνο απαιτούν:
+\begin{itemize}
+  \item ο πολυωνυμικός πολλαπλασιασμός (\code{vect\_mul}), που
+    επεξεργάζεται απευθείας το μυστικό κλειδί $\mathbf{y}$·
+  \item η αποκωδικοποίηση \gls{rm}/\gls{rs}, της οποίας η είσοδος
+    εξαρτάται από το $\mathbf{y}$ και η έξοδος είναι το μήνυμα $m'$·
+  \item η δειγματοληψία των $r_1, r_2, e$ στη re-encryption, που
+    εξαρτάται από το $m'$· στην έκδοση 5.0 εκτελεί σταθερό αριθμό
+    επαναλήψεων, χωρίς rejection·
+  \item η σύγκριση των ciphertexts και η επιλογή του κοινού μυστικού.
+\end{itemize}
+Η αναπαραγωγή του ιδιωτικού κλειδιού από το seed του χρησιμοποιεί
+rejection sampling, αλλά ο αριθμός επαναλήψεων εξαρτάται μόνο από το
+κλειδί και όχι από το ciphertext. Επομένως, ο επιτιθέμενος δεν λαμβάνει
+σήμα που μεταβάλλεται με τα ciphertexts που επιλέγει
+(\cref{ssec:ct-results}). Ο Keccak/SHAKE είναι εγγενώς
 constant-time λόγω αλγοριθμικής δομής: η μετάθεση Keccak-f[1600]
 αποτελείται αποκλειστικά από bitwise πράξεις (XOR, AND, NOT, ROT) χωρίς
 data-dependent branches ή table lookups.
@@ -691,19 +710,44 @@ bounds, εκτελώντας \num{64} κλήσεις \clmul/\clmulh ανά leaf 
 ανεξαρτήτως τιμών εισόδου, χωρίς data-dependent branches εντός του loop
 body.
 
-\paragraph{Vector carry-less πολλαπλασιασμός (\RVV + \Zvbc).}
-Η υλοποίηση \code{vector\_rvv} χρησιμοποιεί \vclmul/\vclmulh vector
-εντολές. Υπό Zvkt, vector εντολές με ταυτόσημα \VLEN και \SEW
-configurations έχουν σταθερή latency~\cite{RISCV-crypto-vol2}. Η \RVV υλοποίηση χρησιμοποιεί
-σταθερά \LMUL και element width για όλες τις πράξεις, επεξεργάζεται
-polynomial limbs μέσω strided vector loads (address-independent), και
-αποφεύγει \insn{vcompress} ή predicated operations σε μυστικά δεδομένα.
+\paragraph{Διανυσματικός πολλαπλασιασμός (\RVV, \RVV + \Zvbc).}
+Η υλοποίηση \code{vector\_rvv} διατηρεί τα scalar leaves \clmul/\clmulh
+της \Zbc και διανυσματοποιεί μόνο την ανασύνθεση Karatsuba με
+\insn{vle64}, \insn{vxor} και \insn{vse64}. Η υλοποίηση
+\code{vector\_zvk} αντικαθιστά επιπλέον τα leaves με τις vector εντολές
+\vclmul/\vclmulh της \Zvbc. Υπό Zvkt, οι εντολές της λίστας
+data-independent execution latency, μεταξύ των οποίων οι \insn{vxor} και
+\vclmul/\vclmulh, έχουν για δεδομένα \VLEN και \SEW latency ανεξάρτητη
+από τις τιμές των τελεστέων~\cite{RISCV-crypto-vol2}. Και οι δύο
+υλοποιήσεις χρησιμοποιούν σταθερό \LMUL{} (\num{4}) και \SEW{}
+(\num{64}~bit) για όλες τις vector πράξεις, φορτώνουν τα polynomial limbs
+μέσω unit-stride vector loads σε διευθύνσεις που εξαρτώνται μόνο από το
+μέγεθος του πολυωνύμου, και δεν χρησιμοποιούν \insn{vcompress} ούτε
+masked πράξεις στον πολλαπλασιασμό.
 Η VLA δομή εγγυάται ότι η ροή ελέγχου εξαρτάται αποκλειστικά από δημόσιες
 παραμέτρους (μέγεθος πολυωνύμου) ανεξαρτήτως του \VLEN που παρέχει το
 hardware.
 
+\paragraph{Εντολές εκτός λίστας Zvkt.}
+Η λίστα Zvkt ορίζει ποιες εντολές έχουν εγγυημένη σταθερή latency και δεν
+χαρακτηρίζει τις υπόλοιπες ως variable-time. Για μια εντολή εκτός λίστας
+η αρχιτεκτονική απλώς δεν παρέχει καμία εγγύηση: η latency της μπορεί να
+είναι σταθερή σε έναν πυρήνα και να εξαρτάται από τα δεδομένα σε άλλον. Στην
+κατηγορία αυτή ανήκουν οι reductions (π.χ.\ \insn{vredor.vs}), οι
+\insn{vcpop.m} και \insn{vfirst.m} και η μεταφορά στοιχείου σε scalar
+register μέσω \insn{vmv.x.s}. Οι εντολές αυτές δεν χρησιμοποιούνται
+επομένως σε μυστικά δεδομένα. Όπου απαιτείται συνάθροιση των lanes σε μία
+τιμή, αυτή υλοποιείται με διαδοχικά βήματα \insn{vslidedown}/\insn{vor},
+που ανήκουν στη λίστα, και η τιμή αποθηκεύεται με unit-stride
+\insn{vse32} σε δημόσια διεύθυνση. Ο GCC μετέτρεπε την constant-time
+σύγκριση \code{vect\_compare} σε \insn{vredor.vs} και \insn{vmv.x.s} όταν
+ήταν ενεργή η αυτόματη διανυσματοποίηση, γι' αυτό το \code{vector\_zvk}
+μεταγλωττίζεται με \code{-fno-tree-vectorize}. Ο στατικός έλεγχος
+\code{check\_zvkt.py} απορρίπτει κάθε vector εντολή εκτός λίστας στον
+παραγόμενο κώδικα.
+
 %% --------------------------------------------------------------------------
-\subsection{Εμπειρική Επαλήθευση σε Hardware: Dudect (BPI-F3)}
+\subsection{Εμπειρική Επαλήθευση σε Hardware: Dudect (SpacemiT K3)}
 \label{ssec:ct-dudect}
 
 Η dudect μεθοδολογία \cite{Reparaz2017-dudect} αποτελεί εργαλείο
@@ -719,12 +763,14 @@ hardware.
 που αντιστοιχεί σε $p < 6.8 \times 10^{-6}$, two-tailed).
 
 \paragraph{Hardware target.}
-Οι dudect harnesses εκτελούνται natively στο Banana Pi BPI-F3 (SpacemiT K1,
-rv64gcv). Ο χρονισμός μετράται μέσω \code{perf\_event\_open} hardware
-counters (userspace-only cycles). Η process isolation εξασφαλίζεται μέσω
-\code{taskset -c 7} (CPU pinning σε isolated core), \code{nice -n -20}
-(μέγιστη προτεραιότητα), και CPU governor κλειδωμένο σε \code{performance}
-mode. Όλα τα tests μεταγλωττίζονται με \code{-O3 -static}, ταυτόσημα
+Οι dudect harnesses εκτελούνται natively στο SpacemiT K3, σε πυρήνα X100
+(rv64gcv). Ο χρονισμός μετράται μέσω \code{perf\_event\_open} hardware
+counters (userspace-only cycles). Κάθε εκτέλεση δεσμεύεται στον πυρήνα 7
+μέσω \code{taskset -c 7}. Το σύστημα είναι κοινόχρηστο και η πρόσβαση
+γίνεται χωρίς δικαιώματα root, οπότε δεν εφαρμόζεται \code{nice -n -20} και
+ο CPU governor δεν κλειδώνεται σε \code{performance} mode. Ο θόρυβος που
+προκύπτει μειώνει την ισχύ του t-test: μια μικρή διαρροή απαιτεί
+περισσότερες μετρήσεις για να ανιχνευθεί. Όλα τα tests μεταγλωττίζονται με \code{-O3 -static}, ταυτόσημα
 με το production optimization level.
 
 \paragraph{Σχεδιαστική απόφαση: prepare-then-measure.}
@@ -760,7 +806,8 @@ context switches, και DVFS transients που θα μασκάριζαν λεπ
 \subsection{Στόχοι Δοκιμών και Πίνακας Variants}
 \label{ssec:ct-test-targets}
 
-Δύο harnesses (\cref{tab:dudect-harnesses}) καλύπτουν διαφορετικά επίπεδα αφαίρεσης:
+Δύο harnesses, σε τέσσερις διαμορφώσεις (\cref{tab:dudect-harnesses}),
+καλύπτουν διαφορετικά επίπεδα αφαίρεσης:
 
 \begin{table}[htbp]
   \centering
@@ -771,8 +818,10 @@ context switches, και DVFS transients που θα μασκάριζαν λεπ
     colspec = {l l l},
   }
     Harness & Target & Σκοπός \\
-    \code{dudect\_polymul} & \code{vect\_mul()} & Απομονωμένος polymul, ενισχυμένη ευαισθησία \\
-    \code{dudect\_kem} & \code{crypto\_kem\_dec()} & Πλήρες \gls{kem}, ασφάλεια άκρο-σε-άκρο \\
+    \code{dudect\_polymul} & \code{vect\_mul()} & Απομονωμένος polymul: σταθεροί έναντι τυχαίων τελεστέων \\
+    \code{dudect\_kem} & \code{crypto\_kem\_dec()} & Πλήρης \Decaps: σταθερό έναντι νέου ζεύγους (sk, ct) \\
+    \code{dudect\_kem} (fixed sk) & \code{crypto\_kem\_dec()} & Πλήρης \Decaps: σταθερό sk, σταθερό έναντι νέου ct \\
+    \code{dudect\_polymul} (RM) & \code{reed\_muller\_decode()} & Αποκωδικοποιητής \gls{rm} του \code{scalar\_zb} \\
   \end{thesistblr}
 \end{table}
 
@@ -783,15 +832,15 @@ context switches, και DVFS transients που θα μασκάριζαν λεπ
 κύκλων στο polymul θα παρήγαγε $|t| \approx 2.0$ στο \gls{kem} test αλλά
 $|t| \approx 5.0$ στο απομονωμένο polymul test.
 
-\paragraph{Γιατί δεν υπάρχει \code{dudect\_decode}.}
-Η αποκωδικοποίηση \gls{rm}/\gls{rs} είναι πιθανώς variable-time
-(data-dependent iteration counts στον Berlekamp-Massey). Αυτό δεν
-αποτελεί ευπάθεια: η FO transform μασκάρει τη χρονική πληροφορία μέσω
-re-encryption. Ο επιτιθέμενος παρατηρεί τον συνολικό χρόνο
-\code{crypto\_kem\_dec()}, ο οποίος περιλαμβάνει re-encryption σταθερού
-κόστους. Εάν το \code{dudect\_kem} περνά, η ασφάλεια σε επίπεδο
-πρωτοκόλλου ισχύει, ανεξαρτήτως εάν η decode είναι μεμονωμένα
-constant-time.
+\paragraph{Διαμορφώσεις για τον αποκωδικοποιητή.}
+Ο stock \code{dudect\_kem} αλλάζει μεταξύ των κλάσεων τόσο το ciphertext
+όσο και το ιδιωτικό κλειδί. Στη διαμόρφωση fixed sk το κλειδί μένει
+σταθερό και αλλάζει μόνο το ciphertext, οπότε μεταξύ των κλάσεων
+διαφέρουν μόνο τα δεδομένα που φτάνουν στον αποκωδικοποιητή, το
+αποκωδικοποιημένο μήνυμα και η re-encryption. Ο αποκωδικοποιητής
+\gls{rm} του \code{scalar\_zb} μετράται επιπλέον μεμονωμένα: ένα shim
+κατευθύνει τον \code{dudect\_polymul} στη \code{reed\_muller\_decode()},
+με σταθερή έναντι τυχαίας λέξης εισόδου.
 
 \paragraph{Γιατί δεν υπάρχει \code{dudect\_keccak}.}
 Ο Keccak είναι constant-time εκ κατασκευής: η μετάθεση Keccak-f[1600]
@@ -803,31 +852,32 @@ input-dependent latency. Ένα passing \code{dudect\_keccak} αποτέλεσμ
 θα ήταν trivially αναμενόμενο χωρίς πρόσθετη πληροφοριακή αξία.
 
 \paragraph{Πίνακας variants.}
-Τρία variants αξιολογούνται σε τρία security levels (\cref{tab:dudect-variants}):
+Το K3 υποστηρίζει \gls{zbc}, \RVV, \gls{zvbc} και \gls{zvbb}, οπότε και
+τα τρία βελτιστοποιημένα variants (\cref{tab:dudect-variants}) εκτελούνται
+natively.
 
 \begin{table}[htbp]
   \centering
-  \caption{Dudect variant matrix. Το \code{vector\_zvk} (Tier~3) δεν
-    δοκιμάζεται λόγω απουσίας \Zvbc/\Zvbb υποστήριξης στο SpacemiT K1.}
+  \caption{Variants της dudect αξιολόγησης στο SpacemiT K3. Τα σημεία
+    (variant, level, target) που μετρήθηκαν δίνονται στον
+    \cref{tab:dudect-results}.}
   \label{tab:dudect-variants}
   \small
   \begin{thesistblr}{
     colspec = {l l l},
   }
     Variant & ISA Extensions & Περιγραφή \\
-    \code{scalar\_ref}    & RV64GC           & Vendor reference (baseline CT) \\
-    \code{scalar\_zb} & RV64GC + \gls{zbc} + \gls{zbb} & Scalar Karatsuba + carry-less \\
-    \code{vector\_rvv} & RV64GCV + \gls{zbc} + \gls{zbb} & \RVV vectorized hybrid \\
+    \code{scalar\_zb} & RV64GC + \gls{zbc} & Scalar Karatsuba, Comba leaves \\
+    \code{vector\_rvv} & RV64GCV + \gls{zbc} + \gls{zba} & \RVV hybrid \\
+    \code{vector\_zvk} & RV64GCV + \gls{zbc} + \gls{zba} + \gls{zvbc} + \gls{zvbb} & \gls{zvbc} \vclmul \\
   \end{thesistblr}
 \end{table}
 
-Η κάλυψη του Tier~3 (\code{vector\_zvk}) παραμένει μελλοντική εργασία.
-Προσβάσιμο RVA23-compliant hardware (π.χ. SpacemiT K3) δεν ήταν διαθέσιμο
-κατά την εκπόνηση (βλ.\ \cref{sec:future-work}).
-Η αρχιτεκτονική ανάλυση (\cref{ssec:ct-design-patterns}) τεκμηριώνει ότι
-οι \vclmul/\vclmulh εντολές είναι Zvkt-compliant (σταθερή καθυστέρηση
-ανεξαρτήτως operands), παρέχοντας θεωρητική εγγύηση εν αναμονή εμπειρικής
-επιβεβαίωσης.
+Μέχρι τη συγγραφή, το dudect εκτελέστηκε για τον τελικό κώδικα των
+\code{scalar\_zb} και \code{vector\_rvv}, όχι όμως για τον πολλαπλασιαστή
+του \code{vector\_zvk}. Για το \code{vector\_zvk} η τεκμηρίωση στηρίζεται
+προς το παρόν στην αρχιτεκτονική ανάλυση (\cref{ssec:ct-design-patterns}):
+οι \vclmul/\vclmulh ανήκουν στη λίστα Zvkt.
 
 \fi
 

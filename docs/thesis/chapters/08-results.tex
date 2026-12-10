@@ -1612,44 +1612,73 @@ false positives ακόμη και σε trivially constant-time κώδικα. Ε�
 \subsection{Πειραματικά Αποτελέσματα}
 \label{ssec:ct-results}
 
-Ο \cref{tab:dudect-results} συνοψίζει τα αποτελέσματα dudect σε dev mode
-(batch size $= \num{5000}$). Τα polymul targets εκτελέστηκαν έως
-$N_{\max} = \num{100000}$ μετρήσεις, ενώ το πληρέστερο end-to-end \gls{kem}
-target έφτασε $N = \num{26000}$ μετρήσεις λόγω του σημαντικά υψηλότερου
-wall-clock κόστους ανά \Decaps κλήση.
+Ο \cref{tab:dudect-results} συνοψίζει τα αποτελέσματα dudect στο SpacemiT
+K3 σε dev mode (batch size $= \num{5000}$, $N_{\max} = \num{100000}$). Όλες
+οι γραμμές αφορούν τον κώδικα της τελικής υλοποίησης. Ο harness σταματά
+μόλις $|t| > 4.5$, γι' αυτό οι γραμμές με διαρροή έχουν μικρότερο $N$.
 
 \begin{table}[htbp]
   \centering
-  \caption{Αποτελέσματα dudect: t-statistics ανά variant, security level,
-    και target.  Threshold: $|t| < 4.5$. Η στήλη $N$ αναφέρει τον
-    αριθμό μετρήσεων που συλλέχθηκαν. Τα polymul targets εξαντλούν το
-    πλήρες budget (\num{100000}), ενώ το \gls{kem} target σταμάτησε στις
-    \num{26000} λόγω wall-clock κόστους. Όλα τα optimized variants
-    περνούν με t-statistics πολύ κάτω από το threshold.}
+  \caption{Αποτελέσματα dudect στο SpacemiT K3: t-statistics ανά variant,
+    security level και target. Threshold: $|t| < 4.5$. Η στήλη $N$
+    αναφέρει τον αριθμό μετρήσεων που συλλέχθηκαν. Ο πολλαπλασιασμός, ο
+    αποκωδικοποιητής \gls{rm} και η \Decaps με σταθερό κλειδί περνούν. Ο
+    stock \gls{kem} έλεγχος, που αλλάζει και το κλειδί, ανιχνεύει τη
+    διαφορά του rejection sampling κατά την αναπαραγωγή του κλειδιού.}
   \label{tab:dudect-results}
   \small
   \begin{thesistblr}{
-    colspec = {l l c r r r l},
+    colspec = {l l l r r r l},
   }
     Variant & Level & Target & $N$ & $t_1$ & $t_2$ & Verdict \\
-    \code{scalar\_zb} & 128 & polymul & \num{100000} & \num{-0.50} & \num{0.41} & PASS \\
-    \code{vector\_rvv} & 128 & polymul & \num{100000} & \num{-2.02} & \num{-0.90} & PASS \\
-    \code{scalar\_zb} & 192 & polymul & \num{100000} & \num{-0.53} & \num{0.50} & PASS \\
-    \code{scalar\_zb} & 128 & \gls{kem} & \num{26000} & \num{-3.00} & \num{-0.80} & PASS \\
+    \code{scalar\_zb} & 128 & polymul & \num{100000} & \num{1.63} & \num{1.00} & PASS \\
+    \code{scalar\_zb} & 256 & polymul & \num{100000} & \num{0.55} & \num{1.44} & PASS \\
+    \code{vector\_rvv} & 128 & polymul & \num{100000} & \num{-1.63} & \num{-1.24} & PASS \\
+    \code{scalar\_zb} & 128 & \gls{rm} decode & \num{100000} & \num{0.05} & \num{-0.19} & PASS \\
+    \code{scalar\_zb} & 192 & \gls{rm} decode & \num{100000} & \num{-0.58} & \num{0.11} & PASS \\
+    \code{scalar\_zb} & 256 & \gls{rm} decode & \num{100000} & \num{0.01} & \num{-0.74} & PASS \\
+    \code{scalar\_zb} & 128 & \gls{kem}, fixed sk & \num{100000} & \num{0.21} & \num{0.14} & PASS \\
+    \code{scalar\_zb} & 192 & \gls{kem}, fixed sk & \num{100000} & \num{-0.25} & \num{0.47} & PASS \\
+    \code{scalar\_zb} & 256 & \gls{kem}, fixed sk & \num{100000} & \num{-1.69} & \num{-2.18} & PASS \\
+    \code{scalar\_zb} & 128 & \gls{kem} & \num{15000} & \num{-4.88} & \num{-1.89} & LEAKAGE \\
+    \code{scalar\_zb} & 192 & \gls{kem} & \num{5000} & \num{14.73} & \num{24.40} & LEAKAGE \\
+    \code{scalar\_zb} & 256 & \gls{kem} & \num{15000} & \num{-5.23} & \num{-5.72} & LEAKAGE \\
   \end{thesistblr}
 \end{table}
 
-Τρεις παρατηρήσεις αναδεικνύονται. Πρώτον, όλες οι βελτιστοποιημένες
-υλοποιήσεις περνούν με t-statistics πολύ κάτω από το threshold $4.5$,
-τεκμηριώνοντας ότι οι βελτιστοποιήσεις (Karatsuba recursion, \gls{zbc}
-carry-less πολλαπλασιασμός, \RVV vectorization) δεν εισάγουν timing
-side-channels. Δεύτερον, ο first-order test ($t_1$) αποτυπώνει raw
-timing distribution differences, ενώ ο second-order ($t_2$, percentile-cropped)
-αποτυπώνει λεπτότερη διαρροή μετά την αφαίρεση OS/interrupt θορύβου.
-Τρίτον, οι τιμές $t_1$ του \code{vector\_rvv} ($\approx -2.0$) είναι
-ελαφρώς υψηλότερες από τις αντίστοιχες του \code{scalar\_zb}
-($\approx -0.5$), αναμενόμενο λόγω vector unit pipeline variability,
-αλλά παραμένουν στατιστικά μη σημαντικές.
+Τέσσερις παρατηρήσεις προκύπτουν. Πρώτον, ο πολλαπλασιασμός, ο
+αποκωδικοποιητής \gls{rm} και η \Decaps με σταθερό κλειδί περνούν σε όλα
+τα σημεία που μετρήθηκαν, με $|t| < \num{2.2}$. Ο first-order test
+($t_1$) συγκρίνει τις πλήρεις κατανομές χρονισμού, ενώ ο second-order
+($t_2$) τις συγκρίνει μετά την αφαίρεση των μετρήσεων πάνω από το
+\num{95}ο εκατοστημόριο, δηλαδή του θορύβου από interrupts και το
+λειτουργικό σύστημα.
+
+Δεύτερον, ο stock \gls{kem} έλεγχος ανιχνεύει διαφορά σε όλα τα levels,
+και η πηγή της βρίσκεται εκτός του αποκωδικοποιητή. Η \Decaps αναπαράγει
+το ιδιωτικό κλειδί από το seed του μέσω rejection sampling
+(\code{vect\_sample\_fixed\_weight1}), που λαμβάνει υποψήφιες θέσεις έως
+ότου συγκεντρώσει $w$ διακριτές τιμές εντός εύρους. Ο αριθμός των
+επαναλήψεων διαφέρει ανά κλειδί, αλλά είναι σταθερός για την fixed κλάση,
+οπότε οι δύο κλάσεις διαφέρουν στον μέσο χρόνο. Με σταθερό κλειδί και νέο
+ciphertext ανά μέτρηση η διαφορά εξαφανίζεται σε όλα τα levels. Ο αριθμός
+των απορριφθέντων υποψηφίων δεν εξαρτάται από το support που τελικά
+επιλέγεται. Το μέγεθος του σήματος εξαρτάται από το σταθερό κλειδί του
+harness, το οποίο είναι το ίδιο σε κάθε εκτέλεση: στο HQC-192 ο αριθμός
+επαναλήψεων αυτού του κλειδιού απέχει περισσότερο από τον μέσο όρο.
+
+Τρίτον, για τον πολλαπλασιαστή του \code{vector\_zvk} δεν υπάρχει μέτρηση
+του τελικού κώδικα. Μια πειραματική παραλλαγή του Tier~3 πολλαπλασιαστή,
+που συνδυάζει \vclmul/\vclmulh με scalar \clmul, πέρασε στα HQC-128 και
+HQC-256 ($|t| \le \num{1.07}$). Το αποτέλεσμα δείχνει ότι η latency των
+\vclmul/\vclmulh στο K3 δεν εξαρτάται μετρήσιμα από τους τελεστέους,
+αλλά δεν αντικαθιστά τη μέτρηση του τελικού κώδικα.
+
+Τέταρτον, οι μετρήσεις έγιναν πριν από την αφαίρεση των \gls{zbb}/Zbs από
+τα \code{-march} των βελτιστοποιημένων variants. Ο \code{vect\_mul}
+εκτελεί τον ίδιο αριθμό εντολών στο Spike πριν και μετά την αλλαγή, ενώ
+η \Decaps του \code{scalar\_zb} άλλαξε κατά περίπου \pct{1}. Οι γραμμές
+\gls{rm} και \gls{kem} πρέπει επομένως να επαναληφθούν στο τελικό build.
 
 %% --------------------------------------------------------------------------
 \subsection{Γιατί Τυπική Επαλήθευση Δεν Είναι Εφικτή για \RVV/\Zvbc}
@@ -1750,17 +1779,16 @@ caveats πρέπει να αναγνωριστούν ρητά:
 καθιστά τη dudect ιδιαίτερα αξιόπιστη ως εργαλείο ανίχνευσης (detection),
 λιγότερο ως εργαλείο απόδειξης απουσίας (proof of absence).
 
-Η υποδομή multi-run (\code{run\_multi.sh}, N$=$10 ανεξάρτητα trials με
-διαφορετικά seeds) σχεδιάστηκε για να ενισχύσει την τεκμηρίωση
-επιδεικνύοντας συνέπεια μεταξύ ανεξάρτητων πειραμάτων. Κατά τη στιγμή
-συγγραφής, δεν εκτελέστηκε πλήρης publish-mode multi-run campaign
-($N = \num{10000000}$ ανά trial) λόγω του υπερβολικού wall-clock κόστους
-στο BPI-F3. Ο \cref{tab:dudect-results} περιλαμβάνει αποκλειστικά
-μεμονωμένα dev-mode runs. Η εξαγωγή ισχυρότερων στατιστικών
-συμπερασμάτων μέσω πολλαπλών ανεξάρτητων trials αποτελεί μελλοντική
-εργασία. Παρ' όλα αυτά, η σύγκλιση αμφοτέρων των t-statistics ($t_1$,
-$t_2$) σε χαμηλά απόλυτα επίπεδα παρέχει ενδεικτική βεβαιότητα ότι δεν
-υφίσταται εκμεταλλεύσιμη χρονική διαρροή στα μετρηθέντα variants.
+Ο \cref{tab:dudect-results} περιλαμβάνει αποκλειστικά dev-mode runs
+($N_{\max} = \num{100000}$). Publish-mode runs
+($N_{\max} = \num{10000000}$) δεν εκτελέστηκαν. Επιπλέον, δεν υπάρχει
+ακόμη θετικός έλεγχος, δηλαδή variant με σκόπιμη διαρροή γνωστού
+μεγέθους, οπότε δεν είναι γνωστή η μικρότερη διαρροή που ανιχνεύει η
+διάταξη στο κοινόχρηστο K3. Η εξαγωγή ισχυρότερων στατιστικών
+συμπερασμάτων μέσω publish-mode runs αποτελεί μελλοντική εργασία. Παρ'
+όλα αυτά, η σύγκλιση αμφοτέρων των t-statistics ($t_1$, $t_2$) σε χαμηλά
+απόλυτα επίπεδα παρέχει ενδεικτική βεβαιότητα ότι δεν υφίσταται
+εκμεταλλεύσιμη χρονική διαρροή στα σημεία που μετρήθηκαν.
 
 Η formal CT verification για RISC-V binaries με Vector και Vector Crypto
 extensions παραμένει ανοιχτό ερευνητικό πρόβλημα. Η ανάπτυξη
@@ -1769,15 +1797,29 @@ extensions παραμένει ανοιχτό ερευνητικό πρόβλημ
 κρυπτογραφικής μηχανικής RISC-V (βλ.\ \cref{sec:future-work}).
 
 \paragraph{Σύνοψη ασφάλειας.}
-Η βελτιστοποιημένη υλοποίηση \gls{hqc} διατηρεί constant-time συμπεριφορά σε
-όλα τα optimized variants (\code{scalar\_zb}, \code{vector\_rvv})
-και σε όλα τα security levels (128, 192, 256), όπως τεκμηριώνεται μέσω:
-(α)~αρχιτεκτονικής ανάλυσης. Όλες οι εντολές ανήκουν στο Zkt-compliant
-subset χωρίς secret-dependent control flow ή memory addressing,
-και (β)~εμπειρικής hardware επαλήθευσης στα μετρημένα σημεία, dudect περνά στο BPI-F3 με
-t-statistics πολύ κάτω από το detection threshold για τα μετρηθέντα κελιά (\code{scalar\_zb}: L128/L192 polymul και L128 \gls{kem}, \code{vector\_rvv}: L128 polymul). Η εμπειρική επαλήθευση (β) καλύπτει ρητά μόνο αυτά τα (variant, level, target) σημεία. Η γενίκευση σε όλα τα levels και variants στηρίζεται στον πυλώνα (α), δηλαδή στην αρχιτεκτονική ισοδυναμία των instruction paths (η αλλαγή security level μεταβάλλει μόνο μήκη δεδομένων, όχι control flow ή memory addressing) εντός του Zkt-compliant subset. Για το Tier~3 variant (\code{vector\_zvk}) η constant-time τεκμηρίωση είναι αρχιτεκτονική μόνο: οι \vclmul, \vclmulh και \vror εντολές ανήκουν στη vector data-independent execution latency λίστα (Zvkt, το vector ανάλογο του scalar Zkt)~\cite{RISCV-crypto-spec}, ενώ η εμπειρική dudect επαλήθευσή τους σε silicon δεν είναι ακόμη εφικτή (απουσία \gls{zvbc}/\gls{zvbb} hardware) και παραμένει μελλοντική εργασία (\cref{sec:future-work}). Τα performance gains
-μέσω Karatsuba recursion, \gls{zbc} carry-less multiply, και \RVV vectorization
-δεν παραβιάζουν την timing-side-channel αντοχή που απαιτείται για
-μετα-κβαντικές \gls{kem} deployments.
+Η constant-time τεκμηρίωση των βελτιστοποιημένων variants
+(\code{scalar\_zb}, \code{vector\_rvv}, \code{vector\_zvk}) στηρίζεται σε
+δύο πυλώνες. (α)~Αρχιτεκτονική ανάλυση: ο στατικός έλεγχος
+\code{check\_zvkt.py} επιβεβαιώνει ότι κάθε εντολή του παραγόμενου κώδικα
+ανήκει στις λίστες Zkt/Zvkt ή εκτελεί αριθμητική διευθύνσεων σε δημόσια
+δεδομένα, και ούτε η ροή ελέγχου ούτε οι διευθύνσεις μνήμης εξαρτώνται από
+μυστικά δεδομένα. (β)~Εμπειρική επαλήθευση στο SpacemiT K3: ο
+πολλαπλασιασμός του \code{scalar\_zb} (HQC-128/256) και του
+\code{vector\_rvv} (HQC-128), καθώς και ο αποκωδικοποιητής \gls{rm} και η
+\Decaps με σταθερό κλειδί του \code{scalar\_zb} (όλα τα levels), περνούν
+το dudect. Η μόνη διαφορά που ανιχνεύεται, ο αριθμός επαναλήψεων του
+rejection sampling κατά την αναπαραγωγή του κλειδιού, δεν εξαρτάται από
+το support του κλειδιού. Η εμπειρική επαλήθευση (β) καλύπτει ρητά μόνο
+αυτά τα (variant, level, target) σημεία. Η γενίκευση στα υπόλοιπα levels
+στηρίζεται στον πυλώνα (α), αφού η αλλαγή security level μεταβάλλει μόνο
+μήκη δεδομένων και όχι τη ροή ελέγχου ή τις διευθύνσεις μνήμης. Για το
+Tier~3 (\code{vector\_zvk}) η τεκμηρίωση του τελικού κώδικα είναι προς το
+παρόν μόνο αρχιτεκτονική: οι \vclmul και \vclmulh ανήκουν στη λίστα
+data-independent execution latency της Zvkt~\cite{RISCV-crypto-spec}. Το
+K3 υποστηρίζει \gls{zvbc}/\gls{zvbb}, οπότε η dudect μέτρηση του τελικού
+Tier~3 κώδικα είναι εφικτή και αποτελεί το επόμενο βήμα. Στα σημεία που
+μετρήθηκαν, τα performance gains μέσω Karatsuba recursion, \gls{zbc}
+carry-less multiply και \RVV vectorization δεν εισάγουν μετρήσιμη χρονική
+διαρροή.
 \fi
 
