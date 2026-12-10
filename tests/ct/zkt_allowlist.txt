@@ -1,0 +1,58 @@
+# Allowlist for scripts/ci/check_zvkt.py: instructions outside the Zkt / Zvkt
+# data-independent-latency lists that are accepted in the shipped ELFs.
+#
+# Format: <function-glob> <mnemonic-glob>  # reason
+# Every entry needs an argument why none of the instruction's operands is
+# secret. Address arithmetic qualifies because the Spike trace check
+# (scripts/test/run_ct_trace.sh) already proves every load/store address
+# independent of secrets, so its inputs are public. Do not allowlist an
+# instruction that computes on secret data; change the code or the -march
+# instead.
+
+# Bare-metal runtime (sim/common): console output and trap reporting.
+hqc_htif_*                    *        # HTIF console/exit: prints public benchmark counters and status codes
+hqc_trap_report               *        # trap handler: prints the trap cause and PC
+# K3 benchmark harness (tests/bench, Linux builds): timing statistics only.
+emit_csv_row_hw*              *        # CSV row: cycle counts and their FP statistics
+perf_hw_*                     *        # perf_event reads and sorting of cycle samples
+
+# Zba pointer bumps in strip-mined vector loops: ptr += vl << 3 (vl and base pointers are public).
+kmul_*                        sh3add   # Karatsuba copy/xor strip loops (gf2x_rvv.c, gf2x_vclmul.c)
+vclmul_leaf*                  sh3add   # leaf zeroing/accumulate strip loops (gf2x_vclmul.c)
+vect_mul                      sh3add   # top-level Karatsuba strip loops
+vect_add                      sh3add   # strip-mined xor
+memset                        sh3add   # strip-mined zeroing (sim/common/mem.c)
+
+# Zba zero-extension / end pointers of public lengths.
+vect_add                      zext.w   # uint32_t length argument
+vect_compare                  add.uw   # end pointer v1 + size (public length)
+keccak_inc_absorb             zext.w   # input length and rate offset (public)
+xof_get_bytes                 zext.w   # requested output length (public)
+prng_get_bytes                zext.w   # requested output length (public)
+
+# Zba address arithmetic in the decoder (FFT, RS, RM): indices are loop counters, the
+# public recursion parameter m_f, or the public constant table gammas_sums.
+fft                           sh1add   # w[x + k] (vendor fft.c:52)
+fft_rec*                      sh1add   # f[2n + i] style offsets (vendor fft.c)
+radix                         sh1add   # Q[i], R[n + i], f[2n + i] (vendor fft.c:149-150)
+fft_retrieve_error_poly       sh1add   # w[k + i] and gf_log[gammas_sums[i]], public indices (vendor fft.c:52, :345)
+reed_solomon_decode           sh?add*  # beta_j[i + k (mod PARAM_DELTA)], public loop counters (reed_solomon_*.c)
+reed_muller_decode            sh?add   # vector spill slots (sp + k*vlenb) and strip-mined row pointers (reed_muller_rvv.c)
+fft_iterative*                sh1add*  # Tier 3 iterative FFT: strip-mined row pointers base + 2*i (fft_zvbc.c)
+fft_iterative*                add.uw   # same, uint32_t offsets
+fft_iterative*                slli.uw  # same, 2*i with uint32_t i
+fft_iterative*                zext.w   # uint32_t lengths for vsetvli and public level shifts
+gf_generate                   sh1add   # builds the public gf_exp/gf_log tables from the field polynomial: &log[elt] (gf.c)
+gf_generate                   zext.w   # loop bound 2^m - 1 (gf.c)
+
+# Zba in the fixed-weight samplers: support[i] addresses and 3 * weight, all public.
+vect_generate_random_support* sh?add   # support[i] addresses; 3 * weight (vector.c:105)
+vect_sample_fixed_weight*     sh?add   # support/vector addresses (vector.c:182-185)
+vect_write_support_to_vector  sh?add   # same code when not inlined: support + weight end pointer, &v[i] row pointer (vector.c:182-185)
+
+# Zba in Keccak absorb/squeeze: lane pointers advanced by whole-lane counts, and
+# nblocks * rate, all derived from public lengths and offsets (word-wise
+# incremental code, experiments/EXP-keccak-scalar-opt/fips202_opt.c).
+keccak_*                      sh?add   # keccak_{xor,extract}_bytes / keccak_inc_*: in/out/state pointers + 8 * lanes
+shake128*                     sh?add   # out + nblocks * SHAKE128_RATE (168 = 21 * 8: sh2add chain)
+shake256*                     sh?add   # out + nblocks * SHAKE256_RATE (136 = 17 * 8)

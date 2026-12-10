@@ -29,7 +29,10 @@ addresses) and every function whose trace differs.
 `vclmul` whose timing depends on its values). That is a property of the
 hardware; it needs dudect on the K3 (`tests/ct/dudect/`) or the Zvkt guarantee.
 `scripts/ci/check_zvkt.py` (run by the KAT workflow on the vector ELFs) checks
-statically that every vector instruction is on the Zvkt list.
+statically that every vector instruction is on the Zvkt list. With `--scalar`
+it also checks every scalar instruction against the Zkt list (Zba, Zbs, the
+Zbb ops outside Zbkb, `clmulr`, div/rem, ... fail). Accepted exceptions, each
+with a reason why its operands are public, are in `tests/ct/zkt_allowlist.txt`.
 
 ## Running
 
