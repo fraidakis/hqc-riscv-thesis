@@ -3,7 +3,7 @@
 
 Reads <TAG>_L<L>_r<R>_<kind>.csv files written by exp_k3_time
 (scripts/experiments/lib_exp.sh, via each experiment's k3_run.sh). Prints one
-markdown table per kind (mul, kem): L, TAG, median [min-max over rounds],
+markdown table per kind (mul, decode, kem): L, TAG, median [min-max over rounds],
 instret, the ratio to each --base TAG that is present at that level, and the
 round count. For kem, the value is keypair+encaps+decaps medians summed per run.
 
@@ -18,6 +18,7 @@ from collections import defaultdict
 from pathlib import Path
 
 KEM_OPS = ("keypair", "encaps", "decaps")
+SINGLE_OP = {"mul": "vect_mul", "decode": "decode"}  # kind -> op row of a one-op bench
 
 
 def main():
@@ -31,15 +32,15 @@ def main():
     runs = defaultdict(list)  # (kind, L, TAG) -> [cycles per round]
     ins = {}
     for f in sorted(args.data_dir.glob("*_L*_r*_*.csv")):
-        m = re.match(r"(.+)_L(\d+)_r(\d+)_(mul|kem)\.csv", f.name)
+        m = re.match(r"(.+)_L(\d+)_r(\d+)_(mul|decode|kem)\.csv", f.name)
         if not m:
             continue
         tag, L, kind = m.group(1), int(m.group(2)), m.group(4)
         rows = [l for l in f.read_text().splitlines()
                 if l and not l.startswith(("#", "WARNING", "  Run"))]
         rd = list(csv.DictReader(rows))
-        if kind == "mul":
-            r = [x for x in rd if x["op"] == "vect_mul"]
+        if kind in SINGLE_OP:
+            r = [x for x in rd if x["op"] == SINGLE_OP[kind]]
             if not r:
                 continue
             runs[(kind, L, tag)].append(int(r[0]["median_cycles"]))
@@ -51,7 +52,7 @@ def main():
             runs[(kind, L, tag)].append(sum(int(ops[o]["median_cycles"]) for o in KEM_OPS))
             ins[(kind, L, tag)] = sum(int(ops[o]["instret"]) for o in KEM_OPS)
 
-    for kind in ("mul", "kem"):
+    for kind in ("mul", "decode", "kem"):
         keys = sorted(k for k in runs if k[0] == kind)
         if not keys:
             continue
