@@ -412,7 +412,7 @@ static void compute_error_values_zvbc(uint16_t *error_values,
         found = 0;
         mask1 = (uint16_t)ct_mask_nonzero_u32(error[i]);
         for (size_t j = 0; j < PARAM_DELTA; j++) {
-            mask2 = ~((uint16_t)(-((int32_t)j ^ delta_counter) >> 31));
+            mask2 = (uint16_t)~ct_mask_nonzero_u32((uint32_t)j ^ delta_counter);
             beta_j[j] += mask1 & mask2 & gf_exp[i];
             found      += mask1 & mask2 & 1u;
         }
@@ -536,7 +536,7 @@ static void compute_error_values_zvbc(uint16_t *error_values,
         found = 0;
         mask1 = (uint16_t)ct_mask_nonzero_u32(error[i]);
         for (size_t j = 0; j < PARAM_DELTA; j++) {
-            mask2 = ~((uint16_t)(-((int32_t)j ^ delta_counter) >> 31));
+            mask2 = (uint16_t)~ct_mask_nonzero_u32((uint32_t)j ^ delta_counter);
             error_values[i] += mask1 & mask2 & e_j[j];
             found            += mask1 & mask2 & 1u;
         }

@@ -292,7 +292,7 @@ static void compute_error_values(uint16_t *error_values, const uint16_t *z, cons
         found = 0;
         mask1 = (uint16_t)ct_mask_nonzero_u32(error[i]);  // error[i] != 0
         for (size_t j = 0; j < PARAM_DELTA; j++) {
-            mask2 = ~((uint16_t)(-((int32_t)j ^ delta_counter) >> 31));  // j == delta_counter
+            mask2 = (uint16_t)~ct_mask_nonzero_u32((uint32_t)j ^ delta_counter);  // j == delta_counter
             beta_j[j] += mask1 & mask2 & gf_exp[i];
             found += mask1 & mask2 & 1;
         }
@@ -324,7 +324,7 @@ static void compute_error_values(uint16_t *error_values, const uint16_t *z, cons
         found = 0;
         mask1 = (uint16_t)ct_mask_nonzero_u32(error[i]);  // error[i] != 0
         for (size_t j = 0; j < PARAM_DELTA; j++) {
-            mask2 = ~((uint16_t)(-((int32_t)j ^ delta_counter) >> 31));  // j == delta_counter
+            mask2 = (uint16_t)~ct_mask_nonzero_u32((uint32_t)j ^ delta_counter);  // j == delta_counter
             error_values[i] += mask1 & mask2 & e_j[j];
             found += mask1 & mask2 & 1;
         }
