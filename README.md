@@ -22,7 +22,7 @@ is in `scripts/implemented_variants.txt`.
 | `vector_rvv` | Karatsuba, RVV hybrid (`src/mult/karatsuba_rvv/`) | RVV (`src/decode/*_rvv.c`) | `rv64gcv_zbc_zbb_zba` |
 | `vector_zvk` | Karatsuba + Zvbc `vclmul` (`src/mult/karatsuba_zvbc/`) | Zvbc (`src/decode/*_zvbc.c`) | `rv64gcv_zbc_zbb_zba_zvbc_zvbb` |
 
-Ablation variants (`scalar_zb_A`, `_AC`, `_ACB`, `_ACBL`, `_ABC_nosplit`; `vector_rvv_D`,
+Ablation variants (`scalar_zb_A`, `_AC`, `_ACB`, `_ACBL`; `vector_rvv_D`,
 `_V`, `_VD`) build the intermediate optimization steps (`scalar_zb_ACBL` is the same
 code as `scalar_zb`). Keccak is always the
 vendor scalar `fips202.c`.

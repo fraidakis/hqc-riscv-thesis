@@ -72,9 +72,6 @@
 #ifndef ABLATION_AP2
 #define ABLATION_AP2 0
 #endif
-#ifndef ABLATION_SYMMETRIC_TREE
-#define ABLATION_SYMMETRIC_TREE 0
-#endif
 #ifndef ABLATION_REGLEAF
 #define ABLATION_REGLEAF 0
 #endif
@@ -238,15 +235,7 @@ void scalar_combine_refined(uint64_t * __restrict__ r,
 #include "../karatsuba_specialized_memset_gen.h"
 #endif
 
-#elif ABLATION_SYMMETRIC_TREE
-
-/* Symmetric (n>>1) specialized recursion tree — compile-time unrolled.
- * Requires ABLATION_NOINIT=1 (assign-on-first-write discipline).
- */
-
-#include "../karatsuba_specialized_symmetric_gen.h"
-
-#else /* !ABLATION_AP2 && !ABLATION_SYMMETRIC_TREE — generic recursion */
+#else /* !ABLATION_AP2 — generic recursion */
 
 static void karatsuba_mul_generic(uint64_t *r, const uint64_t *a, const uint64_t *b,
                                   size_t n, uint64_t *tmp_buffer)
@@ -335,7 +324,7 @@ void vect_mul(uint64_t *o, const uint64_t *a, const uint64_t *b)
     uint64_t unreduced[2 * VEC_N_SIZE_64];
     uint64_t tmp_buf[TMP_BUFFER_WORDS];
 
-#if ABLATION_AP2 || ABLATION_SYMMETRIC_TREE
+#if ABLATION_AP2
     /* Compile-time specialized tree */
     switch (VEC_N_SIZE_64) {
     case 277u: kmul_277(unreduced, a, b, tmp_buf); break;
