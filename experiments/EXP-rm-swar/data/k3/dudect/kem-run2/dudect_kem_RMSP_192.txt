@@ -1,0 +1,13 @@
+[dudect] target=crypto_kem_dec variant=scalar_zb level=192
+[dudect] N_MAX=100000 BATCH_SIZE=5000 T_THRESHOLD=4.5 PERCENTILE=95
+[dudect] WARNING: CPU governor is 'userspace', not 'performance'.
+  Run: echo performance | sudo tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor
+[dudect] perf counters validated (test: 7711 cycles)
+[dudect] PRNG seed: 76acdc49e9420a01 cad76e0cd4e95bd2 871c36677e862e41 0d0a2e210af760b5
+[dudect] Class A: fixed (sk, pk, ct) generated
+[dudect] input buffers: sk=21 MB, ct=42 MB
+[dudect] CSV output: data-rm-dudect/RMSP/dudect_kem_hqc192_scalar_zb.csv
+[dudect] warm-up batch completed (discarded)
+[dudect] batch   1: n=   5000  t1=  8.865  t2=  6.529
+
+[dudect] RESULT: LEAKAGE DETECTED (target=crypto_kem_dec variant=scalar_zb level=192 n=5000 t1=8.865 t2=6.529)

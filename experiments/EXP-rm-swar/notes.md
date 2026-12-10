@@ -132,11 +132,40 @@ on core 7 during them; they were not outliers, and keeping them changes no ratio
   build). On these numbers the scalar decoder reaches about Tier 2's speed at HQC-128/192;
   re-measure both in one session before stating that.
 
+## dudect (K3, 2026-12-10)
+
+Dev mode (N_MAX 100k, batch 5k, |t| > 4.5 = leakage), core 7, `k3_dudect.sh`. Logs in
+`data/k3/dudect/<test>/`. Three tests, each on SHIPPED and RMSP:
+
+| Test | What varies between the classes | SHIPPED | RMSP |
+|---|---|---|---|
+| `rm`: `reed_muller_decode` alone | fixed vs random received word | pass at 128/192/256 (max \|t\| 0.88) | pass at 128/192/256 (max \|t\| 2.80, repeat at 128: 0.48) |
+| `kemfsk`: `crypto_kem_dec`, fixed sk | fixed vs fresh ciphertext for the fixed key | pass at 128/192/256 (max \|t\| 2.18) | pass at 128/192/256 (max \|t\| 1.27) |
+| `kem`: `crypto_kem_dec`, stock harness | fixed vs fresh (sk, ct) pairs | **flags** 128 (t1 −4.9), 192 (14.7 / 24.4), 256 (−5.2 / −5.7) | **flags** 128 (−5.1), 192 (16.8 / 33.0; repeat 8.9 / 6.5), 256 (−5.5 / −4.7) |
+
+- **The new decoder passes every test that varies only data the decoder sees.** In the RM-only
+  test it times exactly the changed code. The fixed-sk KEM test covers the whole decapsulation
+  with fresh ciphertexts, and so fresh RM inputs, decoded messages and re-encryption.
+- **The stock KEM test flags SHIPPED as much as RMSP, so the flag comes from outside the
+  decoder.** Decapsulation re-expands the secret key from its seed
+  (`hqc_pke_decrypt` → `hqc_dk_pke_from_string` → `vect_sample_fixed_weight1`), and that sampler
+  loops until it has w distinct in-range values. Its iteration count (rejections + duplicates)
+  differs per key but is constant for the fixed class, so fixed-vs-random keys differ in mean
+  time. Keeping the key fixed (`kemfsk`) removes the signal at every level for both decoders.
+  This is the "number of rejected candidates in key generation" that the paper's
+  constant-time paragraph already names as the one remaining difference. It does not depend on
+  the support finally sampled.
+- **The size of the stock-test signal depends on the fixed key, not the code.** The harness
+  seeds the HQC PRNG with a zero seed, so the fixed key is the same in every run and for both
+  decoders. At HQC-192 it is far from the average iteration count (|t| 9–33 at n = 5k in all four
+  runs); at 128/256 it is closer (|t| ≈ 5 at n = 10–15k).
+- **Harness change:** `tests/ct/dudect/dudect_kem.c` has an opt-in `-DDUDECT_KEM_FIXED_SK=1`
+  (default unchanged) for the `kemfsk` test. The `rm` test reuses `dudect_polymul.c` unchanged
+  through `dudect_rm_shim.c` (`-Dvect_mul=rm_dudect_target`).
+- **Not done:** publish mode (10M samples).
+
 ## Not done
 
-- dudect on the K3 (`SUITE=dudect TARGET=kem`) for operand-dependent latency. The new code only
-  uses add/sub/and/or/xor/shifts by public amounts, all on the Zkt list, so no new risk is
-  expected, but promotion requires it.
 - Fusing the peak search into the unpack (skips 128 `int16` stores and loads per codeword) and a
   K3 perf-stat breakdown of what is left of the RM decoder.
 - Tier 2 / Tier 3 are unaffected (they use `reed_muller_rvv.c`).
@@ -167,4 +196,8 @@ gcc -O2 -DSECURITY_LEVEL=128 -DHQC_128 -Ivendor/hqc-ref/src/common/hqc-1 -Ivendo
 scripts/bench/hw_build_fast.sh experiments/EXP-rm-swar/build_spec.sh
 experiments/EXP-rm-swar/k3_run.sh 5 "SHIPPED RM00 RMP RMS RMSP" "decode kem" data-rm
 python3 scripts/experiments/summarize_k3.py data-rm --base SHIPPED
+# dudect (dev): RM decoder alone, decaps with fixed sk, stock decaps harness
+TGT=rm experiments/EXP-rm-swar/k3_dudect.sh "SHIPPED:128,192,256 RMSP:128,192,256" dev
+TGT=kem FIXSK=1 experiments/EXP-rm-swar/k3_dudect.sh "SHIPPED:128,192,256 RMSP:128,192,256" dev
+TGT=kem experiments/EXP-rm-swar/k3_dudect.sh "SHIPPED:128,192,256 RMSP:128,192,256" dev
 ```

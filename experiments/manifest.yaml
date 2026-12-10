@@ -748,8 +748,13 @@ experiments:
       1.13-1.19x on top. Spike decode instret 1.87x / 2.05x / 1.81x, decaps
       -12.5 / -8.5 / -7.1%. eqcheck 6002/6002 (native x86 and K3 GCC 15.2, all
       configs/levels), Spike KAT 100/100 and CT trace PASS at all levels.
-      Wrapper control RM00 = shipped within 4.5% (layout). Not yet done: dudect
-      on the K3, promotion.
+      Wrapper control RM00 = shipped within 4.5% (layout). dudect dev (100k),
+      K3: no leakage for RMSP or shipped at 128/192/256, both RM decoder alone
+      (fixed vs random received word) and decapsulation with a fixed sk
+      (DUDECT_KEM_FIXED_SK). The stock KEM harness (fixed vs random sk) flags
+      shipped and RMSP alike (|t| 5-33): decaps re-expands sk with the keygen
+      rejection sampler, whose iteration count is per-key. Not yet done:
+      dudect publish mode, promotion.
     path: experiments/EXP-rm-swar
     hardware_class: scalar_zbb
     target_levels: [HQC-128, HQC-192, HQC-256]
@@ -774,3 +779,5 @@ experiments:
           hqc128: {SHIPPED: 1206839, RMS: 1137769, RMSP: 1104193}
           hqc192: {SHIPPED: 2808190, RMS: 2643652, RMSP: 2623082}
           hqc256: {SHIPPED: 5399531, RMS: 5192482, RMSP: 5149837}
+        dudect_rm: {RMSP_hqc128: "no leakage, n=100000, t1=2.802 t2=1.639 (repeat 0.293 / -0.476)", RMSP_hqc192: "no leakage, n=100000, t1=-0.353 t2=0.485", RMSP_hqc256: "no leakage, n=100000, t1=-0.239 t2=-0.265"}
+        dudect_kem_fixed_sk: {RMSP_hqc128: "no leakage, n=100000, t1=-0.237 t2=-0.508", RMSP_hqc192: "no leakage, n=100000, t1=0.876 t2=0.642", RMSP_hqc256: "no leakage, n=100000, t1=1.061 t2=1.270", SHIPPED_hqc256: "no leakage, n=100000, t1=-1.694 t2=-2.181"}
