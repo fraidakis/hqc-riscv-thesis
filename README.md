@@ -101,7 +101,9 @@ Read `docs/thesis/WRITING_GUIDE.md` before editing the prose.
 
 Clang 21.1.1 (simulation builds), riscv64-unknown-elf-gcc 15.2.0, Spike, and
 CMake ≥ 3.21. The hardware board builds natively with its own GCC. Python 3.10+
-is needed for the analysis scripts.
+is needed for the analysis scripts (`pip install -r requirements.txt`). Exact
+versions and commits behind the published results are in
+[`toolchain/VERSIONS.md`](toolchain/VERSIONS.md).
 
 ## License
 
