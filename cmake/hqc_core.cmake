@@ -13,8 +13,19 @@
 #
 # The OBJECT library is compiled ONCE per security level (3 compilations total)
 # rather than once per (level × polymul) combination (up to 15 compilations).
+#
+# Two copies per level:
+#   hqc_core_<LEVEL>     toolchain -march (Zbb/Zbs): the vendor baseline scalar_ref
+#   hqc_core_ct_<LEVEL>  HQC_SCALAR_CT_MARCH (no Zbb/Zbs): the optimized tracks, so
+#                        kem.c and gf.c only get Zkt-listed bitmanip (see
+#                        cmake/options.cmake and src/common/fips202_zbb.c)
 
 function(hqc_add_core LEVEL)
+    _hqc_add_core_lib(${LEVEL} "hqc_core_${LEVEL}" "")
+    _hqc_add_core_lib(${LEVEL} "hqc_core_ct_${LEVEL}" "-march=${HQC_SCALAR_CT_MARCH}")
+endfunction()
+
+function(_hqc_add_core_lib LEVEL TGT EXTRA_OPTS)
     if(LEVEL EQUAL 128)
         set(VARIANT "hqc-1")
     elseif(LEVEL EQUAL 192)
@@ -25,7 +36,6 @@ function(hqc_add_core LEVEL)
         message(FATAL_ERROR "hqc_add_core: unknown security level '${LEVEL}'")
     endif()
 
-    set(TGT "hqc_core_${LEVEL}")
     if(TARGET ${TGT})
         return()   # already defined for this level in this configure run
     endif()
@@ -92,5 +102,6 @@ function(hqc_add_core LEVEL)
     target_compile_options(${TGT} PRIVATE
         -Wno-missing-prototypes
         -Wno-pedantic
+        ${EXTRA_OPTS}
     )
 endfunction()

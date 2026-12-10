@@ -15,10 +15,9 @@
 # They are archived under experiments/dropped/.
 #
 # The only stable Keccak implementation is the vendor scalar fips202.
-# The ref-vs-opt distinction is now handled purely via HQC_SCALAR_MARCH:
-#   ref : compiled with whatever HQC_SCALAR_MARCH says (default includes Zbb)
-#   opt : same as ref (Zbb idiom recognition is the "optimization")
-# To ablate Zbb, set HQC_SCALAR_MARCH=rv64gc_zbc (strips Zbb/Zbs).
+# The ref-vs-opt distinction is now handled purely via ISA flags (Zbb for
+# rori/andn idiom recognition): scalar_ref gets it from HQC_SCALAR_MARCH, the
+# optimized tracks from src/common/fips202_zbb.c (HQC_KECCAK_ZBB, below).
 set(HQC_KECCAK_IMPL "ref" CACHE STRING
     "Keccak/SHAKE backend: ref (only stable option; vectorized paths archived)")
 set_property(CACHE HQC_KECCAK_IMPL PROPERTY STRINGS "ref")
@@ -32,51 +31,77 @@ set(HQC_DECODE_IMPL "ref" CACHE STRING
     "RM/RS decoder backend: ref | rvv | zvbc | zvbc_BD | rm_rvv_E | rm_rvv_EH | rm_rvv_EHP")
 set_property(CACHE HQC_DECODE_IMPL PROPERTY STRINGS "ref" "rvv" "zvbc" "zvbc_BD" "rm_rvv_E" "rm_rvv_EH" "rm_rvv_EHP")
 
-# ── Scalar ISA override (ablation experiments) ───────────────────────────────
-# Overrides the -march for scalar-only variants (scalar_ref, scalar_zb).
-# Default is the fully optimized baseline including bit-manipulation extensions.
-# Set to e.g. "rv64gc_zbc" to strip zbb and measure auto-lowering impact.
+# ── ISA strings: Zkt-safe base + Zbb only for Keccak ─────────────────────────
+# The optimized tracks are built without Zbb and Zbs: Zbc's clmul/clmulh are the
+# only bit-manipulation instructions the compiler may then pick, and both are on
+# the Zkt data-independent-latency list. With Zbb/Zbs enabled globally, GCC put
+# sext.h, max, minu, bexti, bext, binvi (not on the Zkt list) on secret data in
+# the decoders, samplers and Keccak. Keccak gets Zbb (rori, andn, both on the
+# Zkt list) through src/common/fips202_zbb.c, which adds Zbb per function; see
+# its header. The K3 X100 has no Zbkb, so -march=..._zbkb is not an option.
+# Checked by scripts/ci/check_zvkt.py --scalar (KAT workflow).
 #
-# Note: vector variants (vector_rvv, vector_zvk) have their own -march
-# strings set below.  Zba (address-generation: sh1add/sh2add/sh3add) was promoted
+# HQC_SCALAR_MARCH: the vendor baseline scalar_ref only (unchanged; not
+# constant-time anyway). Set to e.g. "rv64gc_zbc" to strip zbb for ablations.
+set(HQC_SCALAR_MARCH "rv64gc_zbc_zbb_zbs" CACHE STRING
+    "ISA march for scalar_ref (ablation: set to rv64gc_zbc to strip zbb)")
+# HQC_SCALAR_CT_MARCH: the scalar_zb track (Tier 1) and its ablations.
+set(HQC_SCALAR_CT_MARCH "rv64gc_zbc" CACHE STRING
+    "ISA march for scalar_zb* (no Zbb/Zbs: Zkt-listed bitmanip only)")
+
+# Vector variants. Zba (address generation: sh1add/sh2add/sh3add) was promoted
 # on 2026-05-25 after ablation showed −5.6% polymul improvement on vector_zvk
 # and −2.6% on vector_rvv (see docs/thesis-helper/optimizations/zba_ablation.md).
-set(HQC_SCALAR_MARCH "rv64gc_zbc_zbb_zbs" CACHE STRING
-    "ISA march for scalar variants (ablation: set to rv64gc_zbc to strip zbb)")
+# Zba is not on the Zkt list either; in these builds it only computes addresses
+# with public inputs (tests/ct/zkt_allowlist.txt).
+set(HQC_VECTOR_MARCH "rv64gcv_zbc_zba" CACHE STRING
+    "ISA march for vector_rvv* (no Zbb/Zbs; Keccak adds Zbb itself)")
+set(HQC_VECTOR_ZVK_MARCH "rv64gcv_zbc_zba_zvbc_zvbb" CACHE STRING
+    "ISA march for vector_zvk (no Zbb/Zbs; Keccak adds Zbb itself)")
+# Build dirs configured before 2026-12-11 cache the old defaults, which had
+# _zbb; move those (and only those) to the new defaults.
+foreach(_pair
+        "HQC_VECTOR_MARCH|rv64gcv_zbc_zbb_zba|rv64gcv_zbc_zba"
+        "HQC_VECTOR_ZVK_MARCH|rv64gcv_zbc_zbb_zba_zvbc_zvbb|rv64gcv_zbc_zba_zvbc_zvbb")
+    string(REPLACE "|" ";" _pair "${_pair}")
+    list(GET _pair 0 _var)
+    list(GET _pair 1 _old)
+    list(GET _pair 2 _new)
+    if("${${_var}}" STREQUAL "${_old}")
+        get_property(_doc CACHE ${_var} PROPERTY HELPSTRING)
+        set(${_var} "${_new}" CACHE STRING "${_doc}" FORCE)
+        message(STATUS "[options] ${_var}: old default ${_old} -> ${_new} (Zkt-safe base)")
+    endif()
+endforeach()
 
-# ── Vector variant ISA march (configurable for Zbb ablation) ─────────────────
-# These default to the full optimized march.  Override to strip _zbb for Keccak
-# ablation profiling (e.g. -DHQC_VECTOR_MARCH=rv64gcv_zbc_zba).
-set(HQC_VECTOR_MARCH "rv64gcv_zbc_zbb_zba" CACHE STRING
-    "ISA march for vector_rvv variants (strip _zbb for Keccak ablation)")
-set(HQC_VECTOR_ZVK_MARCH "rv64gcv_zbc_zbb_zba_zvbc_zvbb" CACHE STRING
-    "ISA march for vector_zvk variant (strip _zbb for Keccak ablation)")
+# HQC_KECCAK_ZBB: ON builds the optimized tracks' Keccak from
+# src/common/fips202_zbb.c (Zbb per function); OFF from the vendor file at the
+# track's base march (Keccak Zbb ablation). scalar_ref always uses the vendor file.
+option(HQC_KECCAK_ZBB "Optimized tracks: compile Keccak with Zbb (fips202_zbb.c)" ON)
 
 # ── Keccak bench ISA override ────────────────────────────────────────────────
-# Controls the -march for the keccak micro-benchmark target (bench_keccak_hqcN).
-# Defaults to HQC_SCALAR_MARCH (includes Zbb → rori/andn idiom recognition).
-# Set to "rv64gc_zbc" to strip Zbb for the keccak-ref baseline measurement.
+# Controls the -march for the keccak micro-benchmark target (bench_keccak_hqcN),
+# which compiles the vendor fips202.c directly.
+# Default rv64gc_zbc_zbb: the Keccak code is then identical to the shipped
+# fips202_zbb.c build (Zbb for rori/andn, no Zbs).
 #
 # Usage from scripts:
-#   --keccak opt → HQC_KECCAK_BENCH_MARCH = HQC_SCALAR_MARCH (with Zbb)
-#   --keccak ref → HQC_KECCAK_BENCH_MARCH = rv64gc_zbc (without Zbb)
-set(HQC_KECCAK_BENCH_MARCH "${HQC_SCALAR_MARCH}" CACHE STRING
-    "ISA march for keccak bench target (ref: rv64gc_zbc, opt: inherit HQC_SCALAR_MARCH)")
+#   --keccak opt → HQC_KECCAK_BENCH_MARCH = rv64gc_zbc_zbb (with Zbb)
+#   --keccak ref → HQC_KECCAK_BENCH_MARCH = rv64gc_zbc_zbs (without Zbb)
+set(HQC_KECCAK_BENCH_MARCH "rv64gc_zbc_zbb" CACHE STRING
+    "ISA march for keccak bench target (ref: rv64gc_zbc_zbs, opt: rv64gc_zbc_zbb)")
 
 # ── Decode bench ISA override ─────────────────────────────────────────────────
 # Controls the -march for the decode micro-benchmark target (bench_decode_hqcN).
-# Defaults to the full vector+crypto march (rv64gcv_zbc_zbb_zvbc_zvbb) which
-# enables Zbc idiom recognition for gf_mul (clmul-based carry-less multiply).
-# Set to "rv64gcv_zbb_zvbc_zvbb" to strip Zbc for the pure-software gf_mul
-# baseline measurement (schoolbook gf_carryless_mul path).
+# The optimized decoders are measured at their track's Zkt-safe base march
+# (no Zbb/Zbs), as in the KEM; ref keeps Zbb and drops Zbc (software gf_mul).
 #
-# Usage from scripts:
+# Usage from scripts (lib_bench.sh):
 #   --decode ref       → HQC_DECODE_BENCH_MARCH = rv64gcv_zbb_zvbc_zvbb (without Zbc)
-#   --decode scalar_zb → HQC_DECODE_BENCH_MARCH = rv64gcv_zbc_zbb_zvbc_zvbb (with Zbc)
-#   --decode rvv       → HQC_DECODE_IMPL=rvv (march unchanged, uses vector decode)
-#   --decode zvbc      → HQC_DECODE_IMPL=zvbc (march unchanged, uses Zvbc decode)
-set(HQC_DECODE_BENCH_MARCH "rv64gcv_zbc_zbb_zvbc_zvbb" CACHE STRING
-    "ISA march for decode bench target (ref: strip _zbc, scalar_zb: keep _zbc)")
+#   --decode scalar_zb → HQC_DECODE_BENCH_MARCH = rv64gcv_zbc_zvbc_zvbb (with Zbc)
+#   --decode rvv/zvbc  → HQC_DECODE_BENCH_MARCH = rv64gcv_zbc_zba_zvbc_zvbb (default)
+set(HQC_DECODE_BENCH_MARCH "rv64gcv_zbc_zba_zvbc_zvbb" CACHE STRING
+    "ISA march for decode bench target (ref: strip _zbc and keep _zbb)")
 
 # ── Diagnostic messages ───────────────────────────────────────────────────────
 message(STATUS "HQC configuration:")

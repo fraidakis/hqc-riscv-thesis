@@ -87,55 +87,64 @@ else
 endif
 
 # ── ISA flags and polymul source per variant ─────────────────────────────────
+# The optimized variants are built without Zbb and Zbs, so the only
+# bit-manipulation instructions GCC can pick are Zbc's clmul/clmulh (and Zba
+# address arithmetic on the vector tracks), which are on the Zkt list or only
+# see public data. Keccak gets Zbb (rori, andn) per function from
+# src/common/fips202_zbb.c. Earlier builds gave the optimized variants
+# _zbb_zbs, and GCC put non-Zkt sext.h/max/bexti/binvi/... on secret data.
+# vector_zvk also had no -fno-tree-vectorize, and GCC auto-vectorized the
+# decoder, gf and Keccak with non-Zvkt reductions/vcompress.
+# See cmake/options.cmake; checked by scripts/ci/check_zvkt.py --scalar.
 ifeq ($(POLYMUL),scalar_ref)
   MARCH := rv64gc_zbc_zbb_zbs
   POLYMUL_SRC := $(VENDOR)/src/ref/gf2x.c
   EXTRA_CFLAGS := -fno-tree-vectorize
 else ifeq ($(POLYMUL),scalar_zb)
-  MARCH := rv64gc_zbc_zbb_zbs
+  MARCH := rv64gc_zbc
   POLYMUL_SRC := $(SRC)/mult/karatsuba_zbc/gf2x_clmul.c
   EXTRA_CFLAGS := -fno-tree-vectorize
 else ifeq ($(POLYMUL),scalar_zb_A)
-  MARCH := rv64gc_zbc_zbb_zbs
+  MARCH := rv64gc_zbc
   POLYMUL_SRC := $(SRC)/mult/karatsuba_zbc/ablation/gf2x_clmul_ablation.c
   EXTRA_CFLAGS := -fno-tree-vectorize -DABLATION_WORDLEVEL=1 -DABLATION_NOINIT=0 -DABLATION_AP2=0
 else ifeq ($(POLYMUL),scalar_zb_AC)
-  MARCH := rv64gc_zbc_zbb_zbs
+  MARCH := rv64gc_zbc
   POLYMUL_SRC := $(SRC)/mult/karatsuba_zbc/ablation/gf2x_clmul_ablation.c
   EXTRA_CFLAGS := -fno-tree-vectorize -DABLATION_WORDLEVEL=1 -DABLATION_NOINIT=0 -DABLATION_AP2=1
 else ifeq ($(POLYMUL),scalar_zb_ACB)
-  MARCH := rv64gc_zbc_zbb_zbs
+  MARCH := rv64gc_zbc
   POLYMUL_SRC := $(SRC)/mult/karatsuba_zbc/ablation/gf2x_clmul_ablation.c
   EXTRA_CFLAGS := -fno-tree-vectorize -DABLATION_WORDLEVEL=1 -DABLATION_NOINIT=1 -DABLATION_AP2=1
 else ifeq ($(POLYMUL),scalar_zb_ACBL)
-  MARCH := rv64gc_zbc_zbb_zbs
+  MARCH := rv64gc_zbc
   POLYMUL_SRC := $(SRC)/mult/karatsuba_zbc/ablation/gf2x_clmul_ablation.c
   EXTRA_CFLAGS := -fno-tree-vectorize -DABLATION_WORDLEVEL=1 -DABLATION_NOINIT=1 -DABLATION_AP2=1 -DABLATION_REGLEAF=1
 else ifeq ($(POLYMUL),vector_rvv_D)
   # Legacy ablation: direct-write discipline + scalar recomposition.
-  MARCH := rv64gcv_zbc_zbb_zba_zbs
+  MARCH := rv64gcv_zbc_zba
   POLYMUL_SRC := $(SRC)/mult/karatsuba_rvv/gf2x_clmul.c
   EXTRA_CFLAGS := -fno-tree-vectorize \
     -DRVV_ABLATION_HEADER=\"ablation/karatsuba_rvv_ablation_dw_scalar_gen.h\"
 else ifeq ($(POLYMUL),vector_rvv_V)
   # Ablation: direct-write + RVV-vectorized recomposition.
   # D is now part of scalar_zb baseline; this variant adds V on top.
-  MARCH := rv64gcv_zbc_zbb_zba_zbs
+  MARCH := rv64gcv_zbc_zba
   POLYMUL_SRC := $(SRC)/mult/karatsuba_rvv/gf2x_clmul.c
   EXTRA_CFLAGS := -fno-tree-vectorize
 else ifeq ($(POLYMUL),vector_rvv_VD)
   # Legacy alias (same binary as vector_rvv_V).
-  MARCH := rv64gcv_zbc_zbb_zba_zbs
+  MARCH := rv64gcv_zbc_zba
   POLYMUL_SRC := $(SRC)/mult/karatsuba_rvv/gf2x_clmul.c
   EXTRA_CFLAGS := -fno-tree-vectorize
 else ifeq ($(POLYMUL),vector_rvv)
-  MARCH := rv64gcv_zbc_zbb_zba_zbs
+  MARCH := rv64gcv_zbc_zba
   POLYMUL_SRC := $(SRC)/mult/karatsuba_rvv/gf2x_clmul.c
   EXTRA_CFLAGS := -fno-tree-vectorize
 else ifeq ($(POLYMUL),vector_zvk)
-  MARCH := rv64gcv_zbc_zbb_zba_zbs_zvbc_zvbb
+  MARCH := rv64gcv_zbc_zba_zvbc_zvbb
   POLYMUL_SRC := $(SRC)/mult/karatsuba_zvbc/gf2x_vclmul.c
-  EXTRA_CFLAGS := -DHQC_POLYMUL_ZVBC=1
+  EXTRA_CFLAGS := -DHQC_POLYMUL_ZVBC=1 -fno-tree-vectorize
 else
   $(error Unsupported POLYMUL=$(POLYMUL). Use scalar_ref, scalar_zb, scalar_zb_A, scalar_zb_AC, scalar_zb_ACB, scalar_zb_ACBL, vector_rvv_D, vector_rvv_V, vector_rvv_VD, vector_rvv, or vector_zvk)
 endif
@@ -196,7 +205,17 @@ CORE_SOURCES := $(VENDOR)/src/common/kem.c \
 
 # ── KEM keccak source selection ────────────────────────────────────────────────
 # All builds use the vendor scalar fips202 reference (vectorized paths archived).
-KEM_KECCAK_SOURCES := $(VENDOR)/lib/fips202/fips202.c
+# The optimized variants compile it through src/common/fips202_zbb.c, which
+# adds Zbb per function (their MARCH has none); KECCAK_ZBB=0 uses the vendor
+# file at MARCH instead (Keccak Zbb ablation). scalar_ref: vendor file.
+KECCAK_ZBB ?= 1
+ifeq ($(POLYMUL),scalar_ref)
+  KEM_KECCAK_SOURCES := $(VENDOR)/lib/fips202/fips202.c
+else ifeq ($(KECCAK_ZBB),1)
+  KEM_KECCAK_SOURCES := $(SRC)/common/fips202_zbb.c
+else
+  KEM_KECCAK_SOURCES := $(VENDOR)/lib/fips202/fips202.c
+endif
 
 # ── KEM decode source selection (controlled by DECODE variable) ───────────────
 # ref/scalar_zb: scalar_ref keeps the unmodified vendor RM/RS (baseline); the
@@ -289,8 +308,13 @@ KECCAK_SOURCES := $(BENCH_DIR)/bench_keccak.c \
 
 # ── Keccak bench source selection ─────────────────────────────────────────────
 # All Keccak benchmarks now use the vendor scalar fips202.
-# Use KECCAK_MARCH to ablate Zbb (e.g. KECCAK_MARCH=rv64gc_zbc_zbs for no-Zbb).
-KECCAK_SOURCES += $(VENDOR)/lib/fips202/fips202.c
+# Use KECCAK_MARCH to ablate Zbb (e.g. KECCAK_MARCH=rv64gc_zbc_zbs for no-Zbb);
+# that path compiles the vendor file directly, the default path the KEM's file.
+ifneq ($(KECCAK_MARCH),)
+  KECCAK_SOURCES += $(VENDOR)/lib/fips202/fips202.c
+else
+  KECCAK_SOURCES += $(KEM_KECCAK_SOURCES)
+endif
 KECCAK_EXTRA_CFLAGS :=
 
 # ── Decode source selection (controlled by DECODE variable) ──────────────────
@@ -302,20 +326,24 @@ ifeq ($(DECODE),rvv)
   DECODE_SOURCES += $(SRC)/decode/reed_muller_rvv.c \
                     $(SRC)/decode/reed_solomon_rvv.c \
                     $(VENDOR)/src/common/fft.c
-  DECODE_MARCH := rv64gcv_zbc_zbb_zbs
+  # Same Zkt-safe march and no auto-vectorization, as in the vector_rvv KEM.
+  DECODE_MARCH := rv64gcv_zbc_zba
+  DECODE_EXTRA_CFLAGS := -fno-tree-vectorize
 else ifeq ($(DECODE),zvbc)
   DECODE_SOURCES += $(SRC)/decode/reed_muller_rvv.c \
                     $(SRC)/decode/reed_solomon_zvbc.c \
                     $(SRC)/decode/fft_zvbc.c
-  DECODE_MARCH := rv64gcv_zbc_zbb_zbs_zvbc
+  # Same Zkt-safe march and no auto-vectorization, as in the vector_zvk KEM.
+  DECODE_MARCH := rv64gcv_zbc_zba_zvbc_zvbb
+  DECODE_EXTRA_CFLAGS := -fno-tree-vectorize
 else ifeq ($(DECODE),scalar_zb)
   # Scalar decode with Zbc injection: gf_mul uses clmul intrinsic.
   # Vendor scalar sources with value barriers (src/decode/*_scalar.c), the
-  # decoder scalar_zb ships; compiled with Zbc in -march.
+  # decoder scalar_zb ships; compiled with Zbc (no Zbb/Zbs) in -march, as in the KEM.
   DECODE_SOURCES += $(SRC)/decode/reed_muller_scalar.c \
                     $(SRC)/decode/reed_solomon_scalar.c \
                     $(VENDOR)/src/common/fft.c
-  DECODE_MARCH := rv64gc_zbc_zbb_zbs
+  DECODE_MARCH := rv64gc_zbc
 # ── RM RVV ablation variants ────────────────────────────────────────────────
 # These use reed_muller_rvv_ablation.c with compile-time flags to selectively
 # enable each vectorized sub-function, paired with Zbc-optimized scalar RS
