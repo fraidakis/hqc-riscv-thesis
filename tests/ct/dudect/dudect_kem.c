@@ -22,6 +22,14 @@
  *
  * Measured function: crypto_kem_dec(ss, ct, sk)
  *
+ * -DDUDECT_KEM_FIXED_SK=1: Class B keeps the fixed sk and only encapsulates
+ *   afresh to the fixed pk. Decapsulation re-expands sk from its seed, and the
+ *   keygen support sampler loops until it has w distinct in-range values, so
+ *   its iteration count differs per key (independently of the support it
+ *   returns). Fixed-vs-random keys therefore differ in time even for
+ *   constant-time code; with a fixed sk only the ciphertext (and everything
+ *   the decoder sees) varies.
+ *
  * Usage:
  *   ./build-hw/dudect_kem_hqc128_scalar_zb [--outdir /path/to/results]
  *
@@ -161,6 +169,23 @@ static uint8_t fixed_sk[CRYPTO_SECRETKEYBYTES];
 static uint8_t fixed_ct[CRYPTO_CIPHERTEXTBYTES];
 static uint8_t fixed_ss_enc[CRYPTO_BYTES];
 
+#ifndef DUDECT_KEM_FIXED_SK
+#  define DUDECT_KEM_FIXED_SK 0
+#endif
+
+/* Class B input for one measurement slot. */
+static void class_b_fill(uint8_t *dst_sk, uint8_t *dst_ct, uint8_t *tmp_pk, uint8_t *tmp_ss)
+{
+#if DUDECT_KEM_FIXED_SK
+    (void)tmp_pk;
+    memcpy(dst_sk, fixed_sk, CRYPTO_SECRETKEYBYTES);
+    crypto_kem_enc(dst_ct, tmp_ss, fixed_pk);
+#else
+    crypto_kem_keypair(tmp_pk, dst_sk);
+    crypto_kem_enc(dst_ct, tmp_ss, tmp_pk);
+#endif
+}
+
 /* Decapsulation output buffer */
 static uint8_t dec_ss[CRYPTO_BYTES];
 
@@ -290,6 +315,8 @@ int main(int argc, char **argv)
     crypto_kem_keypair(fixed_pk, fixed_sk);
     crypto_kem_enc(fixed_ct, fixed_ss_enc, fixed_pk);
     fprintf(stderr, "[dudect] Class A: fixed (sk, pk, ct) generated\n");
+    fprintf(stderr, "[dudect] Class B: %s\n",
+            DUDECT_KEM_FIXED_SK ? "fixed sk, fresh encaps" : "fresh keypair + encaps");
 
     /* ── Initialize perf counters (Req 3.1, 3.4) ─────────────────────── */
     if (perf_hw_init(&state.perf) != 0) {
@@ -350,8 +377,7 @@ int main(int argc, char **argv)
                 memcpy(dst_sk, fixed_sk, CRYPTO_SECRETKEYBYTES);
                 memcpy(dst_ct, fixed_ct, CRYPTO_CIPHERTEXTBYTES);
             } else {
-                crypto_kem_keypair(tmp_pk, dst_sk);
-                crypto_kem_enc(dst_ct, tmp_ss, tmp_pk);
+                class_b_fill(dst_sk, dst_ct, tmp_pk, tmp_ss);
             }
         }
         for (int i = 0; i < BATCH_SIZE; i++) {
@@ -389,9 +415,8 @@ int main(int argc, char **argv)
                 memcpy(dst_sk, fixed_sk, CRYPTO_SECRETKEYBYTES);
                 memcpy(dst_ct, fixed_ct, CRYPTO_CIPHERTEXTBYTES);
             } else {
-                /* Class B: generate fresh keypair + encaps */
-                crypto_kem_keypair(tmp_pk, dst_sk);
-                crypto_kem_enc(dst_ct, tmp_ss, tmp_pk);
+                /* Class B: fresh keypair + encaps (fixed sk: see class_b_fill) */
+                class_b_fill(dst_sk, dst_ct, tmp_pk, tmp_ss);
             }
         }
 
