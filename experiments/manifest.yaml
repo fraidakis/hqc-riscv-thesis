@@ -728,6 +728,46 @@ experiments:
           hqc256: {FIN: 3615037, T2: 4159446, T2LRv_x: 3723332, T2LRv_ni: 3659601, TC3LR16x: 5375635}
         vect_mul_instret: {hqc128: 112230, hqc192: 340858, hqc256: 773735}
         dudect_polymul: {FIN_hqc128: "no leakage, n=100000, t1=0.295 t2=-0.101", FIN_hqc192: "no leakage, n=100000, t1=-1.291 t2=-0.598", FIN_hqc256: "no leakage, n=100000, t1=-1.082 t2=-0.689"}
+  - id: EXP-t1t2-support
+    date: 2026-12-10
+    hypothesis: >
+      Since d7d06c64, vect_write_support_to_vector is a constant-time O(n*w)
+      scan. On Spike it is ~21% of Tier 1 KEM instructions and ~43% of the
+      Tier 1 - Tier 2 instruction gap, because Tier 2 runs the word dimension
+      in RVV lanes. Measure its share of the Tier 1 - Tier 2 (and Tier 3) KEM
+      gap in K3 X100 cycles, in place (kem_split with a support component) and
+      alone (support_probe with each tier's exact build flags), to settle
+      whether the paper can attribute Tier 2's KEM advantage to the decoder.
+    status: active
+    verdict: >
+      No. In K3 cycles the support write alone exceeds the whole Tier 1 -
+      Tier 2 KEM gap: +169k / +470k / +1,115k of +131k / +382k / +1,026k
+      (129 / 123 / 109%) at HQC-128/192/256. It is 23.9 / 29.5 / 33.7% of
+      shipped Tier 1 (LTO-inlined into vect_sample_fixed_weight*.constprop,
+      measured by perf sample share, validated within 3% against kem_split)
+      and 10.9 / 14.5 / 16.3% of Tier 2 (RVV: ~20x fewer instructions but
+      ~0.37 IPC, 2.4-2.5x fewer cycles). Tier 2's support generation is ~3x
+      Tier 1's (the Zvkt-safe m8 slidedown fold of 403ab31a in
+      support_contains_value): -97k / -113k / -105k, so constant-time
+      sampling nets 55 / 93 / 98% of the gap. Decoder 68 / 33 / 27%; the
+      shipped Tier 2 polymul is slower in situ than the Comba Tier 1
+      (-73k / -178k / -357k). Measurement only; nothing to promote.
+    path: experiments/EXP-t1t2-support
+    target_levels: [HQC-128, HQC-192, HQC-256]
+    target_variant: vector_rvv
+    metrics:
+      k3:
+        measured: 2026-12-10
+        tool: SpacemiT X100 (K3), GCC 15.2, Makefile.hw as shipped, core 7, 5 interleaved rounds x N_ITER=100; perf_attr.sh cycles:u sampling
+        kem_cycles:
+          hqc128: {T1: 1189133, T2: 1058009, T3: 1456516}
+          hqc192: {T1: 2761392, T2: 2379041, T3: 3668856}
+          hqc256: {T1: 5459143, T2: 4432939, T3: 5782830}
+        support_write_cycles:
+          hqc128: {T1: 284115, T2: 115475}
+          hqc192: {T1: 814529, T2: 344961}
+          hqc256: {T1: 1837616, T2: 722716}
+        support_write_share_of_t1_t2_gap: {hqc128: 1.29, hqc192: 1.23, hqc256: 1.09}
 
   - id: EXP-rm-swar
     date: 2026-12-10
