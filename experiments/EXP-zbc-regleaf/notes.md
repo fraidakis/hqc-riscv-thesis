@@ -386,6 +386,47 @@ ablation file uses the same helper, so `scalar_zb_ACB` is T1R as well. The Comba
   The gem5 O3 4-wide AC → ACB re-run for the paper (TODO in
   `docs/paper/sections/4-implementation.tex`) is also still open.
 
+## Why the Comba leaf is fully unrolled (2026-12-10)
+
+`clmul_leaf_comba_gen.h` is 2,036 lines because every leaf is fully unrolled. That is needed:
+the leaf is fast because the a/b words stay in named registers, and that only works with
+compile-time indices. Two loop versions were compiled and compared with the shipped leaves.
+
+**Setup.** GCC 15.2, `-O3 -march=rv64gc_zbc_zbb_zbs -mabi=lp64d -fno-tree-vectorize`, sched1 off
+(the shipped TU setting). Each leaf is a noinline function, and the table gives static
+instruction counts from `objdump`. The unrolled leaves have no branches, so static = dynamic per
+call. No K3 timing; the counts alone settle the question.
+
+- **Shipped:** the generated leaves (row blocks + column barrier).
+- **Rolled loop:** product-scanning loops kept rolled (`#pragma GCC unroll 1`). It reloads
+  `a[i]` and `b[k-i]` for every partial product: the inner loop is 7 instructions
+  (2 ld, clmul/clmulh, xor, index update, branch) per product.
+- **GCC-unrolled loop:** the same loops with `#pragma GCC unroll 64`, so GCC unrolls them, but
+  without the column barrier and the row blocks.
+
+| Leaf | Shipped: insns, ld / sd | GCC-unrolled loop: insns, ld / sd | Rolled loop: insns |
+|---|---|---|---|
+| n=8 | 322, 28 / 28 | 324, 39 / 39 | > 7·128 = 896 |
+| n=9 | 401, 39 / 39 | 431, 60 / 60 | > 7·162 = 1,134 |
+| n=14 | 981, 96 / 89 | 1,338, 322 / 239 | > 7·392 = 2,744 |
+| n=15 | 1,103, 98 / 84 | 1,548, 391 / 279 | > 7·450 = 3,150 |
+
+The rolled-loop column is a lower bound: 7 instructions for each of the 2n² clmul/clmulh
+products. It leaves out the per-column loop overhead.
+
+**Findings:**
+- **Rolled:** at least 2.8x the shipped leaf's instructions at n=9. That is also more than the old
+  row-wise leaf (607 instructions at n=9, see Hypothesis). Keeping operands in memory throws away
+  the gain.
+- **GCC-unrolled:** matches the shipped leaf at n=8. At n=9 it already spills (60 vs 39 ld), and at
+  n=14/15 the loads go up 3.4–4x. The column barrier and the row blocks are what keep large leaves
+  in registers, so the generator is still needed.
+- **Writing the chains:** they must stay `lo ^= ...` statements on named variables. A compact
+  layout tried in the same session (one `t0 ^ t1 ^ ...` expression per column) gives the same
+  GIMPLE apart from anonymous temporaries. GCC's TER folds those into their use at expansion,
+  which reorders the products, and n=9 then has 80 ld / 71 sd instead of 39 / 39. The layout was
+  dropped; the shipped header is unchanged.
+
 ## Data
 
 Tracked: `data/k3/summary.md`, `summary-t2.md`, `summary-t2r.md` (tables from
