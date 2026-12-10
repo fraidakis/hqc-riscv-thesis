@@ -160,23 +160,30 @@ static void vclmul_leaf(uint64_t * __restrict__ r,
         }
     }
 
-    /* ── i=0 peeled: lo uses direct store (r[0..n-1] uninitialised) ─── */
+    /* ── i=0 peeled: lo uses direct store (r[0..n-1] uninitialised) ───
+     * Strips run top-down, so when a strip XORs its hi into r[j+vl] that
+     * word already holds the next strip's lo (or is the pre-zeroed r[n]).
+     * Bottom-up order would let the next strip's lo assign overwrite it
+     * whenever the row needs more than one strip (vl < n, e.g. VLEN=128).
+     */
     {
         uint64_t a0 = a[0];
-        size_t j = 0;
-        while (j < n) {
-            size_t vl = __riscv_vsetvl_e64m4(n - j);
+        size_t end = n;
+        while (end > 0) {
+            size_t vl = __riscv_vsetvl_e64m4(end);
+            size_t j  = end - vl;
             vuint64m4_t vb   = __riscv_vle64_v_u64m4(b + j, vl);
             /* .vx: scalar a0 multiplied directly, no vmv.v.x broadcast */
             vuint64m4_t vlo0 = __riscv_vclmul_vx_u64m4(vb, a0, vl);
             vuint64m4_t vhi0 = __riscv_vclmulh_vx_u64m4(vb, a0, vl);
             /* lo: ASSIGN — r[j..j+vl-1] have not been written yet */
             __riscv_vse64_v_u64m4(r + j, vlo0, vl);
-            /* hi: load-XOR-store — r[j+1..j+vl-1] hold lo; r[j+vl] pre-zeroed */
+            /* hi: load-XOR-store — r[j+1..j+vl-1] hold this strip's lo,
+             * r[j+vl] holds the next strip's lo or the pre-zeroed r[n] */
             vuint64m4_t vr = __riscv_vle64_v_u64m4(r + j + 1, vl);
             vr = __riscv_vxor_vv_u64m4(vr, vhi0, vl);
             __riscv_vse64_v_u64m4(r + j + 1, vr, vl);
-            j += vl;
+            end = j;
         }
     }
 
