@@ -161,7 +161,9 @@ int32_t find_peaks(rm_expanded_cdw *transform) {
     for (int32_t i = 0; i < 128; i++) {
         // get absolute value
         int32_t t = (*transform)[i];
-        int32_t pos_mask = -(t > 0);
+        // Barrier: a visible 0/-1 mask lets GCC turn this select into max
+        // (Zbb, not on the Zkt list) or, without Zbb, into a branch on t.
+        int32_t pos_mask = (int32_t)ct_barrier_u32(-(uint32_t)(t > 0));
         int32_t absolute = (pos_mask & t) | (~pos_mask & -t);
         int32_t gt = (int32_t)ct_barrier_u32(-(uint32_t)(absolute > peak_abs_value));
         peak_value = (gt & t) | (~gt & peak_value);
