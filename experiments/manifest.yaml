@@ -821,6 +821,75 @@ experiments:
           hqc256: {SHIPPED: 5399531, RMS: 5192482, RMSP: 5149837}
         dudect_rm: {RMSP_hqc128: "no leakage, n=100000, t1=2.802 t2=1.639 (repeat 0.293 / -0.476)", RMSP_hqc192: "no leakage, n=100000, t1=-0.353 t2=0.485", RMSP_hqc256: "no leakage, n=100000, t1=-0.239 t2=-0.265"}
         dudect_kem_fixed_sk: {RMSP_hqc128: "no leakage, n=100000, t1=-0.237 t2=-0.508", RMSP_hqc192: "no leakage, n=100000, t1=0.876 t2=0.642", RMSP_hqc256: "no leakage, n=100000, t1=1.061 t2=1.270", SHIPPED_hqc256: "no leakage, n=100000, t1=-1.694 t2=-2.181"}
+  - id: EXP-keccak-scalar-opt
+    date: 2026-12-10
+    hypothesis: >
+      Keccak is ~41% of Tier 2 KEM instructions on Spike and every tier still
+      uses the vendor fips202.c. Its incremental absorb/squeeze (the only API
+      HQC uses) moves one byte per state read-modify-write; moving whole
+      64-bit lanes should cut that overhead, and PQRV's RV64+Zbb assembly
+      Keccak-f[1600] (TCHES 2025, -27% vs reference C on in-order boards)
+      should speed up the permutation. Not the dropped hybrid x4 batching.
+    status: active
+    verdict: >
+      K3 X100: word-wise absorb/squeeze + PQRV asm (rescheduled file, KWU)
+      cuts the Keccak bench by 19.7 / 17.7 / 17.6% and the KEM by 12.6 / 8.6
+      / 5.4% (scalar_zb) and 8.0 / 6.7 / 5.6% (vector_rvv). KAT 100/100,
+      eqcheck 4000/4000 (x86 + K3), Spike CT trace PASS. The asm gains more
+      on T1 because the K3's GCC spills the C permutation more without `v` in
+      -march (178 vs 112 stack ops); compiling only the permutation without
+      pre-RA scheduling (KWS, plain C) gets T1 to -10.4 / -9.0 / -4.6% KEM,
+      within 1.7 points of KWU. KWS chosen (the asm clobbers gp/tp, unsafe
+      under Linux signal handlers). K3 dudect (dev, 100k) passes for KWS on
+      T1 and T2 at all levels: SHAKE256 alone (max |t| 1.72) and decaps with
+      a fixed sk (max |t| 1.45). Open: promotion path.
+    path: experiments/EXP-keccak-scalar-opt
+    hardware_class: scalar_zbb
+    target_levels: [HQC-128, HQC-192, HQC-256]
+    target_variant: vector_rvv
+    metrics:
+      spike:
+        measured: 2026-12-10
+        tool: spike (run_sim.sh, GCC toolchain, N_ITER=1)
+        keccak_bench_instret:
+          hqc128: {SHIPPED: 924744, KW: 788853, KA: 866995, KWA: 731017}
+          hqc192: {SHIPPED: 2228290, KW: 1959700, KA: 2114328, KWA: 1845550}
+          hqc256: {SHIPPED: 4101291, KW: 3676402, KA: 3924286, KWA: 3499089}
+        kem_total_instret_vector_rvv:
+          hqc128: {SHIPPED: 2096918, KW: 1870687, KA: 1989733, KWA: 1763386}
+          hqc192: {SHIPPED: 4891543, KW: 4452097, KA: 4685562, KWA: 4245866}
+          hqc256: {SHIPPED: 9977053, KW: 9278549, KA: 9654799, KWA: 8955885}
+        kem_total_instret_scalar_zb:
+          hqc128: {SHIPPED: 3918470, KW: 3683853, KA: 3811285, KWA: 3576552}
+          hqc192: {SHIPPED: 9187656, KW: 8730643, KA: 8981675, KWA: 8524412}
+          hqc256: {SHIPPED: 17906024, KW: 17179273, KA: 17583770, KWA: 16856609}
+        kat: {hqc128: 100/100, hqc192: 100/100, hqc256: 100/100}
+      k3:
+        measured: 2026-12-10
+        tool: SpacemiT X100 (K3), GCC 15.2, Makefile.hw -O3 (+LTO on T1 builds only), core 7, 5 interleaved rounds x N_ITER=1000 (session k1), median of per-run medians
+        keccak_bench_cycles:
+          hqc128: {SHIPPED: 306562, KW: 270340, KA: 292417, KU: 286456, KWA: 251850, KWU: 246024}
+          hqc192: {SHIPPED: 729136, KW: 650326, KA: 700749, KU: 685654, KWA: 611671, KWU: 600024}
+          hqc256: {SHIPPED: 1414271, KW: 1281322, KA: 1337394, KU: 1314924, KWA: 1181932, KWU: 1165130}
+        kem_cycles_scalar_zb:
+          hqc128: {SHIPPED: 1210820, KW: 1106613, KA: 1136205, KU: 1128429, KWA: 1066525, KWU: 1058231}
+          hqc192: {SHIPPED: 2807177, KW: 2650350, KA: 2686341, KU: 2668393, KWA: 2586309, KWU: 2565846}
+          hqc256: {SHIPPED: 5401189, KW: 5257012, KA: 5293018, KU: 5266958, KWA: 5127377, KWU: 5111082}
+        kem_cycles_vector_rvv:
+          hqc128: {SHIPPED: 1061540, KW: 988462, KWA: 984257, KWU: 976572}
+          hqc192: {SHIPPED: 2382807, KW: 2246476, KWA: 2238519, KWU: 2222434}
+          hqc256: {SHIPPED: 4429076, KW: 4222237, KWA: 4212038, KWU: 4182651}
+      k3_sched:
+        measured: 2026-12-10
+        tool: SpacemiT X100 (K3), GCC 15.2 (default -mtune=spacemit-x100), Makefile.hw -O3, core 7, 5 interleaved rounds x N_ITER=1000 (session k3; k2 = LTO/march probe), median of per-run medians
+        kem_cycles_scalar_zb:
+          hqc128: {SHIPPED: 1205864, KS: 1129052, KW: 1097584, KWS: 1080324, KWU: 1060065}
+          hqc192: {SHIPPED: 2809312, KS: 2687990, KW: 2663825, KWS: 2557731, KWU: 2558394}
+          hqc256: {SHIPPED: 5407857, KS: 5279457, KW: 5269670, KWS: 5160499, KWU: 5098484}
+        kem_cycles_vector_rvv:
+          hqc128: {SHIPPED: 1062428, KS: 1050024, KW: 988126, KWS: 982092, KWU: 975911}
+          hqc192: {SHIPPED: 2380995, KS: 2383764, KW: 2248178, KWS: 2233741, KWU: 2219623}
+          hqc256: {SHIPPED: 4426997, KS: 4411763, KW: 4220452, KWS: 4203106, KWU: 4183541}
 
   - id: EXP-zkt-march
     date: 2026-12-10

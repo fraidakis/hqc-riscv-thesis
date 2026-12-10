@@ -1,0 +1,33 @@
+[dudect] target=crypto_kem_dec variant=scalar_zb level=192
+[dudect] N_MAX=100000 BATCH_SIZE=5000 T_THRESHOLD=4.5 PERCENTILE=95
+[dudect] WARNING: CPU governor is 'userspace', not 'performance'.
+  Run: echo performance | sudo tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor
+[dudect] perf counters validated (test: 8011 cycles)
+[dudect] PRNG seed: 45db38bd426007a1 9c62010b276b2ef1 8b2ea38b1379a7a4 26e30384c570b1a4
+[dudect] Class A: fixed (sk, pk, ct) generated
+[dudect] Class B: fixed sk, fresh encaps
+[dudect] input buffers: sk=21 MB, ct=42 MB
+[dudect] CSV output: data-keccak-dudect/T1_KWS/dudect_kem_hqc192_scalar_zb.csv
+[dudect] warm-up batch completed (discarded)
+[dudect] batch   1: n=   5000  t1= -1.692  t2= -0.285
+[dudect] batch   2: n=  10000  t1= -1.295  t2=  0.357
+[dudect] batch   3: n=  15000  t1= -0.840  t2=  0.725
+[dudect] batch   4: n=  20000  t1= -0.718  t2=  0.623
+[dudect] batch   5: n=  25000  t1= -0.558  t2=  0.621
+[dudect] batch   6: n=  30000  t1=  0.075  t2=  0.698
+[dudect] batch   7: n=  35000  t1= -0.528  t2=  0.182
+[dudect] batch   8: n=  40000  t1= -0.772  t2= -0.037
+[dudect] batch   9: n=  45000  t1= -0.690  t2=  0.051
+[dudect] batch  10: n=  50000  t1= -0.652  t2=  0.009
+[dudect] batch  11: n=  55000  t1= -1.058  t2= -0.196
+[dudect] batch  12: n=  60000  t1= -0.684  t2=  0.075
+[dudect] batch  13: n=  65000  t1= -1.044  t2=  0.129
+[dudect] batch  14: n=  70000  t1= -1.139  t2= -0.073
+[dudect] batch  15: n=  75000  t1= -0.939  t2= -0.062
+[dudect] batch  16: n=  80000  t1= -0.429  t2=  0.060
+[dudect] batch  17: n=  85000  t1= -0.103  t2=  0.658
+[dudect] batch  18: n=  90000  t1= -0.240  t2=  0.412
+[dudect] batch  19: n=  95000  t1= -0.250  t2=  0.466
+[dudect] batch  20: n= 100000  t1=  0.003  t2=  0.459
+
+[dudect] RESULT: no leakage detected (target=crypto_kem_dec variant=scalar_zb level=192 n=100000 t1=0.003 t2=0.459)
