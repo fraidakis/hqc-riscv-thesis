@@ -28,6 +28,8 @@ addresses) and every function whose trace differs.
 **Not covered:** operand-dependent instruction latency (e.g. a `clmul` or
 `vclmul` whose timing depends on its values). That is a property of the
 hardware; it needs dudect on the K3 (`tests/ct/dudect/`) or the Zvkt guarantee.
+`scripts/ci/check_zvkt.py` (run by the KAT workflow on the vector ELFs) checks
+statically that every vector instruction is on the Zvkt list.
 
 ## Running
 

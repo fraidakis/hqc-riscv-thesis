@@ -3,7 +3,9 @@ name: KAT
 # Known-answer tests for the optimized polymul variants: build and run the 100
 # NIST KAT vectors at HQC-128/192/256 under Spike (the same simulator and HTIF
 # build path that produce the thesis numbers), one job per variant. vector_zvk
-# also checks that vclmul really ends up in the ELF.
+# also checks that vclmul really ends up in the ELF, and both vector variants
+# check that every vector instruction is on the Zvkt data-independent-latency
+# list (scripts/ci/check_zvkt.py).
 #
 # Related workflows: kat-baseline.yml (vendor scalar_ref, path-filtered),
 # ct-trace.yml (constant-time trace check), thesis.yml (LaTeX builds).
@@ -70,6 +72,14 @@ jobs:
           elf=$(ls build/spike/kat_*/hqc128_vector_zvk.elf | head -1)
           bash scripts/ci/check_opcodes.sh riscv64-unknown-elf-objdump "$elf"
           bash scripts/ci/check_isa_string.sh "$elf"
+
+      # Static audit: any vector instruction outside Zvkt (vcpop.m, vfirst,
+      # reductions, vmv.x.s, ...) or any indexed load/store fails the job.
+      - name: Check vector instructions against Zvkt (HQC-128/192/256)
+        if: startsWith(matrix.variant, 'vector_')
+        run: |
+          python3 scripts/ci/check_zvkt.py --objdump riscv64-unknown-elf-objdump \
+            build/spike/kat_*/hqc{128,192,256}_${{ matrix.variant }}.elf 2>&1 | tee zvkt.log
 
       - name: Write job summary
         if: always()
