@@ -11,7 +11,14 @@
 /* Leaf dispatch: when ABLATION_NOINIT=1 (or not in ablation mode),
  * use fixed-size specialized leaves (part of the B assign-on-first-write policy).
  * In ablation mode with NOINIT=0, fall back to generic clmul_leaf. */
-#if !defined(ABLATION_NOINIT) || ABLATION_NOINIT
+/* HQC_COMBA_LEAF=1 (scalar_zb, scalar_zb_ACBL): product-scanning leaves
+ * from clmul_leaf_comba_gen.h instead of the row-wise ones. */
+#if defined(HQC_COMBA_LEAF) && HQC_COMBA_LEAF
+#define LEAF_CALL_N8(r, a, b)    clmul_leaf_comba_n8((r), (a), (b))
+#define LEAF_CALL_N9(r, a, b)    clmul_leaf_comba_n9((r), (a), (b))
+#define LEAF_CALL_N14(r, a, b)   clmul_leaf_comba_n14((r), (a), (b))
+#define LEAF_CALL_N15(r, a, b)   clmul_leaf_comba_n15((r), (a), (b))
+#elif !defined(ABLATION_NOINIT) || ABLATION_NOINIT
 #define LEAF_CALL_N9(r, a, b)    clmul_leaf_n9((r), (a), (b))
 #define LEAF_CALL_N8(r, a, b)    clmul_leaf_n8((r), (a), (b))
 #define LEAF_CALL_N14(r, a, b)   clmul_leaf_n14((r), (a), (b))

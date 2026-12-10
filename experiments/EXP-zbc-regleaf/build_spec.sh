@@ -14,6 +14,10 @@ spec_make() {
     T2)      MK=(POLYMUL=vector_rvv DECODE=rvv) ;;
     AC)      MK=(POLYMUL=scalar_zb DECODE=ref POLYMUL_SRC=src/mult/karatsuba_zbc/ablation/gf2x_clmul_ablation.c
                  "EXTRA_CFLAGS=-fno-tree-vectorize -DABLATION_WORDLEVEL=1 -DABLATION_NOINIT=0 -DABLATION_AP2=1") ;;
+    ACB)     MK=(POLYMUL=scalar_zb DECODE=ref POLYMUL_SRC=src/mult/karatsuba_zbc/ablation/gf2x_clmul_ablation.c
+                 "EXTRA_CFLAGS=-fno-tree-vectorize -DABLATION_WORDLEVEL=1 -DABLATION_NOINIT=1 -DABLATION_AP2=1") ;;
+    ACBL)    MK=(POLYMUL=scalar_zb DECODE=ref POLYMUL_SRC=src/mult/karatsuba_zbc/ablation/gf2x_clmul_ablation.c
+                 "EXTRA_CFLAGS=-fno-tree-vectorize -DABLATION_WORDLEVEL=1 -DABLATION_NOINIT=1 -DABLATION_AP2=1 -DABLATION_REGLEAF=1") ;;
     T2*)     MK=(POLYMUL=vector_rvv DECODE=rvv POLYMUL_SRC=$E/gf2x_rvv_regleaf.c
                  "EXTRA_CFLAGS=-fno-tree-vectorize ${CFG[$1]}") ;;
     *)       MK=(POLYMUL=scalar_zb DECODE=ref POLYMUL_SRC=$E/gf2x_clmul_regleaf.c
@@ -21,9 +25,9 @@ spec_make() {
   esac
 }
 spec_outdir() { echo $SPEC_OUT_ROOT/$1; }
-spec_post() {  # T L O: eqcheck vs shipped scalar_zb (not for the SHIPPED / T2 / AC references)
+spec_post() {  # T L O: eqcheck vs shipped scalar_zb (not for the SHIPPED / T2 / AC / ACB / ACBL references)
   local T=$1 L=$2 O=$3 P
-  if [[ $T == SHIPPED || $T == T2 || $T == AC ]]; then echo "built $T L$L"; return; fi
+  if [[ $T == SHIPPED || $T == T2 || $T == AC || $T == ACB || $T == ACBL ]]; then echo "built $T L$L"; return; fi
   case $L in 128) P=1 ;; 192) P=3 ;; 256) P=5 ;; esac
   local F="-O2 -march=rv64gc_zbc_zbb_zbs -Wno-stringop-overflow -DSECURITY_LEVEL=$L -DHQC_$L
     -Ivendor/hqc-ref/src/common/hqc-$P -Ivendor/hqc-ref/src/ref/hqc-$P

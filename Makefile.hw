@@ -107,6 +107,10 @@ else ifeq ($(POLYMUL),scalar_zb_ACB)
   MARCH := rv64gc_zbc_zbb_zbs
   POLYMUL_SRC := $(SRC)/mult/karatsuba_zbc/ablation/gf2x_clmul_ablation.c
   EXTRA_CFLAGS := -fno-tree-vectorize -DABLATION_WORDLEVEL=1 -DABLATION_NOINIT=1 -DABLATION_AP2=1
+else ifeq ($(POLYMUL),scalar_zb_ACBL)
+  MARCH := rv64gc_zbc_zbb_zbs
+  POLYMUL_SRC := $(SRC)/mult/karatsuba_zbc/ablation/gf2x_clmul_ablation.c
+  EXTRA_CFLAGS := -fno-tree-vectorize -DABLATION_WORDLEVEL=1 -DABLATION_NOINIT=1 -DABLATION_AP2=1 -DABLATION_REGLEAF=1
 else ifeq ($(POLYMUL),vector_rvv_D)
   # Legacy ablation: direct-write discipline + scalar recomposition.
   MARCH := rv64gcv_zbc_zbb_zba_zbs
@@ -133,7 +137,7 @@ else ifeq ($(POLYMUL),vector_zvk)
   POLYMUL_SRC := $(SRC)/mult/karatsuba_zvbc/gf2x_vclmul.c
   EXTRA_CFLAGS := -DHQC_POLYMUL_ZVBC=1
 else
-  $(error Unsupported POLYMUL=$(POLYMUL). Use scalar_ref, scalar_zb, scalar_zb_A, scalar_zb_AC, scalar_zb_ACB, vector_rvv_D, vector_rvv_V, vector_rvv_VD, vector_rvv, or vector_zvk)
+  $(error Unsupported POLYMUL=$(POLYMUL). Use scalar_ref, scalar_zb, scalar_zb_A, scalar_zb_AC, scalar_zb_ACB, scalar_zb_ACBL, vector_rvv_D, vector_rvv_V, vector_rvv_VD, vector_rvv, or vector_zvk)
 endif
 
 # ── Common include paths ─────────────────────────────────────────────────────

@@ -35,6 +35,7 @@ bench_variant_slug() {
         scalar_zb_A)    echo "scalar-zb-a" ;;
         scalar_zb_AC)   echo "scalar-zb-ac" ;;
         scalar_zb_ACB)  echo "scalar-zb-acb" ;;
+        scalar_zb_ACBL) echo "scalar-zb-acbl" ;;
         vector_rvv_D)   echo "vector-rvv-d" ;;
         vector_rvv_V)   echo "vector-rvv-v" ;;
         vector_rvv)     echo "vector-rvv" ;;
@@ -52,7 +53,7 @@ bench_is_ablation_variant() {
     case "$mode" in
         mul)
             case "$variant" in
-                scalar_zb_A|scalar_zb_AC|scalar_zb_ACB|scalar_zb_ABC_nosplit) return 0 ;;
+                scalar_zb_A|scalar_zb_AC|scalar_zb_ACB|scalar_zb_ACBL|scalar_zb_ABC_nosplit) return 0 ;;
                 vector_rvv_D|vector_rvv_V|vector_rvv_VD) return 0 ;;
                 scalar_zb_dw|scalar_zb_ab|scalar_zb_acd) return 0 ;;
                 *) return 1 ;;
