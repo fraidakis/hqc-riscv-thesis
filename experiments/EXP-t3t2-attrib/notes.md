@@ -43,6 +43,11 @@ region. `gem5_build.sh` therefore links `gem5_scalar_str.c` and fails if a glibc
 string function is still linked; `gem5_run.sh` caps runs with `GEM5_TIMEOUT` (default
 7200 s). Apply the same to any other gem5 SE binary until upstream fixes the bug.
 
+Candidate fix [gem5#3898](https://github.com/gem5/gem5/pull/3898) (open, not merged), tested
+2026-12-10: v26.0.0.0 with the PR cherry-picked runs the original hanging T2ns L256
+`_split`/`_plain` binaries to completion in ~30 s. The measured regions are unchanged
+(`_split`: all 107 regions identical; `_plain`: same instructions, +0.02% cycles).
+
 ## Tools
 
 | File | Purpose |
