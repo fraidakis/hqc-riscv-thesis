@@ -10,7 +10,10 @@
  *   RM_SWAR      packed expand + Hadamard transform, four 16-bit lanes per
  *                64-bit word (below). 0 = shipped expand_and_sum + hadamard.
  *   RM_KEYPEAKS  one-key peak search. 0 = shipped find_peaks.
- *   RM_SHIPPED_SRC  path of the shipped source, relative to this file.
+ *   RM_SHIPPED_SRC  path of the shipped source, relative to this file. Default:
+ *                the pre-promotion copy in experiments/dropped/snapshots/
+ *                reed_muller_scalar_pre_swar/ (src/decode/ has carried RMSP
+ *                since 2026-12-11).
  *
  * SWAR transform. The 128 coefficients of a codeword are packed into 32
  * words of four 16-bit lanes. Word W, lane k holds element
@@ -46,7 +49,7 @@
 #define RM_KEYPEAKS 1
 #endif
 #ifndef RM_SHIPPED_SRC
-#define RM_SHIPPED_SRC "../../src/decode/reed_muller_scalar.c"
+#define RM_SHIPPED_SRC "../dropped/snapshots/reed_muller_scalar_pre_swar/reed_muller_scalar.c"
 #endif
 
 #define reed_muller_decode reed_muller_decode_shipped

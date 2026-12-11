@@ -148,8 +148,10 @@ set(SCALAR_CT_DECODE_SOURCES
 )
 
 # ── RM/RS Decoder sources — selected by HQC_DECODE_IMPL ──────────────────────
-# Phase 3 replaces these.  The code.c / fft.c wrappers remain vendor-sourced
-# regardless; only the leaf decode functions change.
+# code.c stays vendor-sourced regardless; only the leaf decode functions change.
+# The optimized RS decoders (src/decode/reed_solomon_{scalar,rvv,zvbc}.c) correct
+# the message positions only and need no FFT (EXP-rs-msg-only); the vendor
+# reed_solomon.c paths (scalar_ref, rm_rvv_* ablations) still link fft.c.
 if(HQC_DECODE_IMPL STREQUAL "rvv")
     # Phase 3a: RVV RM FHT decoder (reed_muller_rvv.c).
     # Phase 3b baseline: RVV RS path with Axis A syndrome vectorisation only
@@ -171,14 +173,10 @@ if(HQC_DECODE_IMPL STREQUAL "rvv")
         PROPERTIES COMPILE_OPTIONS "-march=rv64gcv_zbc_zvl${HQC_VECTOR_BITS}b;$<$<C_COMPILER_ID:Clang>:-mrvv-vector-bits=${HQC_VECTOR_BITS}>;$<$<C_COMPILER_ID:GNU>:-mrvv-vector-bits=zvl>"
     )
 elseif(HQC_DECODE_IMPL STREQUAL "zvbc" OR HQC_DECODE_IMPL STREQUAL "rs_zvbc_exp")
-    # Phase 3b+ promoted path: Zvbc vectorised BM + Forney RS implementation,
-    # plus iterative Zvbc-vectorised Gao-Mateer additive FFT (Axis C).
-    # fft_zvbc.c replaces vendor common/fft.c for this backend — see FFT_SOURCES
-    # selection below.
+    # Zvbc syndromes + BM, RVV message-only correction (reed_solomon_zvbc.c).
     set(DECODE_SOURCES
         ${CMAKE_SOURCE_DIR}/src/decode/reed_muller_rvv.c
         ${CMAKE_SOURCE_DIR}/src/decode/reed_solomon_zvbc.c
-        ${CMAKE_SOURCE_DIR}/src/decode/fft_zvbc.c
     )
     # When HQC_DECODE_IMPL=zvbc, compile decode sources with Zvbc extensions.
     set_source_files_properties(
@@ -189,14 +187,12 @@ elseif(HQC_DECODE_IMPL STREQUAL "zvbc" OR HQC_DECODE_IMPL STREQUAL "rs_zvbc_exp"
         ${CMAKE_SOURCE_DIR}/src/decode/reed_solomon_zvbc.c
         PROPERTIES COMPILE_OPTIONS "-march=rv64gcv_zbc_zvbc_zvl${HQC_VECTOR_BITS}b;$<$<C_COMPILER_ID:Clang>:-mrvv-vector-bits=${HQC_VECTOR_BITS}>;$<$<C_COMPILER_ID:GNU>:-mrvv-vector-bits=zvl>"
     )
-    set_source_files_properties(
-        ${CMAKE_SOURCE_DIR}/src/decode/fft_zvbc.c
-        PROPERTIES COMPILE_OPTIONS "-march=rv64gcv_zbc_zvbc_zvl${HQC_VECTOR_BITS}b;$<$<C_COMPILER_ID:Clang>:-mrvv-vector-bits=${HQC_VECTOR_BITS}>;$<$<C_COMPILER_ID:GNU>:-mrvv-vector-bits=zvl>"
-    )
 elseif(HQC_DECODE_IMPL STREQUAL "zvbc_BD")
-    # Zvbc ablation: Axes A+B+D vectorised (reed_solomon_zvbc.c) but Axis C
-    # (root-finding) uses vendor scalar fft.c. Isolates Zvbc BM+Forney
-    # contribution from the iterative FFT vectorisation.
+    # Historical Zvbc ablation (Axes A+B+D vectorised, Axis C on the vendor
+    # scalar FFT; results/reports/ablation/decode_zvbc.md). Since the
+    # message-only promotion (EXP-rs-msg-only) reed_solomon_zvbc.c has no FFT
+    # or Forney stage, so this builds the same decoder as zvbc; the
+    # pre-promotion sources are in experiments/dropped/snapshots/reed_solomon_pre_msgonly/.
     set(DECODE_SOURCES
         ${CMAKE_SOURCE_DIR}/src/decode/reed_muller_rvv.c
         ${CMAKE_SOURCE_DIR}/src/decode/reed_solomon_zvbc.c
@@ -249,22 +245,20 @@ else()
 endif()
 
 # ── FFT source selection — selected by HQC_DECODE_IMPL ───────────────────────
-# When HQC_DECODE_IMPL=zvbc, the Zvbc backend ships its own iterative FFT in
-# src/decode/fft_zvbc.c (linked via DECODE_SOURCES above) and the vendor
-# common/fft.c MUST be excluded from the link to avoid duplicate symbols.
-# All other DECODE backends keep the vendor scalar fft.c.
-if(HQC_DECODE_IMPL STREQUAL "zvbc" OR HQC_DECODE_IMPL STREQUAL "rs_zvbc_exp")
-    set(FFT_SOURCES "")  # fft.c provided by fft_zvbc.c in DECODE_SOURCES
-else()
+# Only the backends that use the vendor reed_solomon.c (rm_rvv_* ablations)
+# need the vendor additive FFT; the src/decode RS decoders are message-only.
+if(HQC_DECODE_IMPL MATCHES "^rm_rvv_")
     set(FFT_SOURCES ${HQC_REF}/src/common/fft.c)
+else()
+    set(FFT_SOURCES "")
 endif()
 
 # ── Vendor sources invariant to polymul strategy ──────────────────────────────
 # These change only in Phase 2 (symmetric.c → fips202 dependency) or Phase 3
 # (code.c → RM/RS dependency), but at symbol level, not source level.
 # NOTE: common/fft.c is NOT included here — it is selected per-variant via
-# VARIANT_FFT_SOURCES so that HQC_DECODE_IMPL=zvbc can substitute fft_zvbc.c
-# while the scalar/auto-vectorised reference variants keep vendor fft.c.
+# VARIANT_FFT_SOURCES: only scalar_ref (vendor reed_solomon.c) and the
+# rm_rvv_* decode ablations link it.
 set(VENDOR_INVARIANT_SOURCES
     ${CMAKE_SOURCE_DIR}/src/hqc.c       # PKE encrypt/decrypt (calls gf2x + rs)
     ${HQC_REF}/src/common/code.c        # HQC encode/decode (wraps RM/RS)
@@ -371,7 +365,7 @@ foreach(LEVEL ${SECURITY_LEVELS})
             set(POLYMUL_SOURCES
                 ${CMAKE_SOURCE_DIR}/src/mult/karatsuba_zbc/gf2x_clmul.c)
             set(VARIANT_DECODE_SOURCES ${SCALAR_CT_DECODE_SOURCES})
-            set(VARIANT_FFT_SOURCES ${HQC_REF}/src/common/fft.c)
+            set(VARIANT_FFT_SOURCES "")
             list(APPEND VARIANT_COMPILE_OPTIONS
                 -march=${HQC_SCALAR_CT_MARCH}
                 -mabi=lp64d
@@ -384,7 +378,7 @@ foreach(LEVEL ${SECURITY_LEVELS})
             set(POLYMUL_SOURCES
                 ${CMAKE_SOURCE_DIR}/src/mult/karatsuba_zbc/ablation/gf2x_clmul_ablation.c)
             set(VARIANT_DECODE_SOURCES ${SCALAR_CT_DECODE_SOURCES})
-            set(VARIANT_FFT_SOURCES ${HQC_REF}/src/common/fft.c)
+            set(VARIANT_FFT_SOURCES "")
             list(APPEND VARIANT_COMPILE_OPTIONS
                 -march=${HQC_SCALAR_CT_MARCH}
                 -mabi=lp64d
@@ -400,7 +394,7 @@ foreach(LEVEL ${SECURITY_LEVELS})
             set(POLYMUL_SOURCES
                 ${CMAKE_SOURCE_DIR}/src/mult/karatsuba_zbc/ablation/gf2x_clmul_ablation.c)
             set(VARIANT_DECODE_SOURCES ${SCALAR_CT_DECODE_SOURCES})
-            set(VARIANT_FFT_SOURCES ${HQC_REF}/src/common/fft.c)
+            set(VARIANT_FFT_SOURCES "")
             list(APPEND VARIANT_COMPILE_OPTIONS
                 -march=${HQC_SCALAR_CT_MARCH}
                 -mabi=lp64d
@@ -416,7 +410,7 @@ foreach(LEVEL ${SECURITY_LEVELS})
             set(POLYMUL_SOURCES
                 ${CMAKE_SOURCE_DIR}/src/mult/karatsuba_zbc/ablation/gf2x_clmul_ablation.c)
             set(VARIANT_DECODE_SOURCES ${SCALAR_CT_DECODE_SOURCES})
-            set(VARIANT_FFT_SOURCES ${HQC_REF}/src/common/fft.c)
+            set(VARIANT_FFT_SOURCES "")
             list(APPEND VARIANT_COMPILE_OPTIONS
                 -march=${HQC_SCALAR_CT_MARCH}
                 -mabi=lp64d
@@ -432,7 +426,7 @@ foreach(LEVEL ${SECURITY_LEVELS})
             set(POLYMUL_SOURCES
                 ${CMAKE_SOURCE_DIR}/src/mult/karatsuba_zbc/ablation/gf2x_clmul_ablation.c)
             set(VARIANT_DECODE_SOURCES ${SCALAR_CT_DECODE_SOURCES})
-            set(VARIANT_FFT_SOURCES ${HQC_REF}/src/common/fft.c)
+            set(VARIANT_FFT_SOURCES "")
             list(APPEND VARIANT_COMPILE_OPTIONS
                 -march=${HQC_SCALAR_CT_MARCH}
                 -mabi=lp64d

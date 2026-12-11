@@ -1,11 +1,37 @@
 /* src/decode/reed_muller_scalar.c
  *
  * Vendor RM(1,7) decoder (vendor/hqc-ref src/ref/reed_muller.c, commit f46e542)
- * with one change: find_peaks selects through masks behind a value barrier.
- * GCC compiled the vendor's `absolute > peak_abs_value ? t : peak_value`
- * selects into a branch on the secret peak (found by
- * scripts/test/run_ct_trace.sh). Used by the scalar_zb track; scalar_ref
- * keeps the vendor file as the unmodified baseline.
+ * with a SWAR Hadamard transform and a one-key peak search (EXP-rm-swar
+ * RMSP). The encoder is the vendor's. Used by the scalar_zb track;
+ * scalar_ref keeps the vendor file as the unmodified baseline. Pre-change
+ * copy (vendor expand_and_sum/hadamard plus a barriered find_peaks):
+ * experiments/dropped/snapshots/reed_muller_scalar_pre_swar/.
+ *
+ * SWAR transform. The 128 coefficients of a codeword are packed into 32
+ * words of four 16-bit lanes. Word W, lane k holds element
+ *     e = (W & 15) | (k & 1) << 4 | (W >> 4) << 5 | (k >> 1) << 6,
+ * a layout chosen so that expansion is one shift + one AND per word and copy.
+ * The Walsh-Hadamard transform acts on each index bit separately and maps
+ * index bits to the same positions, so the five word-index bits are
+ * transformed with butterflies between whole words, and the two lane bits after
+ * unpacking. The word butterflies are plain 64-bit add/sub with no lane
+ * masking: add and sub are linear, so a word always equals sum_k v_k 2^(16k)
+ * mod 2^64 whatever the carries between lanes. The lanes are recovered exactly
+ * at the end because every v_k then lies in [-2^15, 2^15): |v_k| <= 32 * M,
+ * M = MULTIPLICITY <= 5. Adding 0x8000 to every lane makes all lanes
+ * non-negative, so they unpack with shift + mask.
+ *
+ * Key peak search (as in the Tier 2 RVV decoder). Each coefficient t_i becomes
+ *     key_i = |t_i| << 8 | (127 - i) << 1 | [t_i > 0],
+ * so the largest key has the largest |t_i|, ties going to the smallest i as
+ * in the vendor strict-> loop. Keys are distinct, so the maximum does not
+ * depend on the order of evaluation: four running maxima break the dependency
+ * chain. The max is a mask select (sub, sra, and, xor), not Zbb max, which is
+ * not on the Zkt data-independent-latency list.
+ *
+ * Constant time: all loop bounds, shifts and addresses are public. Secret data
+ * only flows through add/sub/and/or/xor/shifts by public amounts and the
+ * masked select, whose mask goes through ct_barrier_u32.
  */
 /**
  * @file reed_muller.c
@@ -45,9 +71,6 @@ typedef int16_t rm_expanded_cdw[128];
 // clang-format on
 
 void encode(rm_codeword_t *word, int32_t message);
-void hadamard(rm_expanded_cdw *src, rm_expanded_cdw *dst);
-void expand_and_sum(rm_expanded_cdw *dest, rm_codeword_t src[]);
-int32_t find_peaks(rm_expanded_cdw *transform);
 
 /**
  * @brief Encode a single byte into a single codeword using RM(1,7)
@@ -89,93 +112,6 @@ void encode(rm_codeword_t *word, int32_t message) {
 }
 
 /**
- * @brief Hadamard transform
- *
- * Perform hadamard transform of src and store result in dst
- * src is overwritten
- *
- * @param[out] src Structure that contain the expanded codeword
- * @param[out] dst Structure that contain the expanded codeword
- */
-void hadamard(rm_expanded_cdw *src, rm_expanded_cdw *dst) {
-    // the passes move data:
-    // src -> dst -> src -> dst -> src -> dst -> src -> dst
-    // using p1 and p2 alternately
-    rm_expanded_cdw *p1 = src;
-    rm_expanded_cdw *p2 = dst;
-    for (int32_t pass = 0; pass < 7; pass++) {
-        for (int32_t i = 0; i < 64; i++) {
-            (*p2)[i] = (*p1)[2 * i] + (*p1)[2 * i + 1];
-            (*p2)[i + 64] = (*p1)[2 * i] - (*p1)[2 * i + 1];
-        }
-        // swap p1, p2 for next round
-        rm_expanded_cdw *p3 = p1;
-        p1 = p2;
-        p2 = p3;
-    }
-}
-
-/**
- * @brief Add multiple codewords into expanded codeword
- *
- * Accesses memory in order
- * Note: this does not write the codewords as -1 or +1 as the green machine does
- * instead, just 0 and 1 is used.
- * The resulting hadamard transform has:
- * all values are halved
- * the first entry is 64 too high
- *
- * @param[out] dest Structure that contain the expanded codeword
- * @param[in] src Structure that contain the codeword
- */
-void expand_and_sum(rm_expanded_cdw *dest, rm_codeword_t src[]) {
-    // start with the first copy
-    for (int32_t part = 0; part < 4; part++) {
-        for (int32_t bit = 0; bit < 32; bit++) {
-            (*dest)[part * 32 + bit] = src[0].u32[part] >> bit & 1;
-        }
-    }
-    // sum the rest of the copies
-    for (int32_t copy = 1; copy < MULTIPLICITY; copy++) {
-        for (int32_t part = 0; part < 4; part++) {
-            for (int32_t bit = 0; bit < 32; bit++) {
-                (*dest)[part * 32 + bit] += src[copy].u32[part] >> bit & 1;
-            }
-        }
-    }
-}
-
-/**
- * @brief Finding the location of the highest value
- *
- * This is the final step of the green machine: find the location of the highest value,
- * and add 128 if the peak is positive
- * if there are two identical peaks, the peak with smallest value
- * in the lowest 7 bits it taken
- * @param[in] transform Structure that contain the expanded codeword
- */
-int32_t find_peaks(rm_expanded_cdw *transform) {
-    int32_t peak_abs_value = 0;
-    int32_t peak_value = 0;
-    int32_t peak_pos = 0;
-    for (int32_t i = 0; i < 128; i++) {
-        // get absolute value
-        int32_t t = (*transform)[i];
-        // Barrier: a visible 0/-1 mask lets GCC turn this select into max
-        // (Zbb, not on the Zkt list) or, without Zbb, into a branch on t.
-        int32_t pos_mask = (int32_t)ct_barrier_u32(-(uint32_t)(t > 0));
-        int32_t absolute = (pos_mask & t) | (~pos_mask & -t);
-        int32_t gt = (int32_t)ct_barrier_u32(-(uint32_t)(absolute > peak_abs_value));
-        peak_value = (gt & t) | (~gt & peak_value);
-        peak_pos = (gt & i) | (~gt & peak_pos);
-        peak_abs_value = (gt & absolute) | (~gt & peak_abs_value);
-    }
-    // set bit 7
-    peak_pos |= 128 * (peak_value > 0);
-    return peak_pos;
-}
-
-/**
  * @brief Encodes the received word
  *
  * The message consists of N1 bytes each byte is encoded into PARAM_N2 bits,
@@ -199,6 +135,90 @@ void reed_muller_encode(uint64_t *cdw, const uint64_t *msg) {
     }
 }
 
+/* SWAR transform (layout and range argument in the header comment). */
+#define RM_LANE_BITS UINT64_C(0x0001000100010001)
+#define RM_LANE_BIAS UINT64_C(0x8000800080008000)
+#define RM_ELEM(W, k) (((W) & 15) | (((k) & 1) << 4) | (((W) >> 4) << 5) | (((k) >> 1) << 6))
+
+/* p[W] = sum over the copies of the 4 bits of word W, one per lane. */
+static inline void swar_expand(uint64_t p[32], const rm_codeword_t *src) {
+    for (int w = 0; w < 32; w++)
+        p[w] = 0;
+    for (int c = 0; c < MULTIPLICITY; c++) {
+        uint64_t lo, hi;
+        memcpy(&lo, &src[c].u8[0], 8);   /* u32[0] | u32[1] << 32 */
+        memcpy(&hi, &src[c].u8[8], 8);   /* u32[2] | u32[3] << 32 */
+        uint64_t a = (lo & 0xffffffffu) | (hi << 32);                    /* u32[0], u32[2] */
+        uint64_t b = (lo >> 32) | (hi & UINT64_C(0xffffffff00000000));   /* u32[1], u32[3] */
+#pragma GCC unroll 16
+        for (int w = 0; w < 16; w++) {
+            p[w] += (a >> w) & RM_LANE_BITS;
+            p[w + 16] += (b >> w) & RM_LANE_BITS;
+        }
+    }
+}
+
+/* Hadamard butterflies over the five word-index bits. */
+static inline void swar_hadamard_words(uint64_t p[32]) {
+#pragma GCC unroll 5
+    for (int h = 1; h < 32; h <<= 1) {
+#pragma GCC unroll 16
+        for (int i = 0; i < 32; i += 2 * h) {
+#pragma GCC unroll 16
+            for (int j = i; j < i + h; j++) {
+                uint64_t x = p[j], y = p[j + h];
+                p[j] = x + y;
+                p[j + h] = x - y;
+            }
+        }
+    }
+}
+
+/* Unpack the lanes and finish the transform over the two lane bits
+ * (bit 0 = element bit 4, bit 1 = element bit 6). Output in natural order. */
+static inline void swar_unpack(int16_t t[128], const uint64_t p[32]) {
+#pragma GCC unroll 32
+    for (int w = 0; w < 32; w++) {
+        uint64_t q = p[w] + RM_LANE_BIAS;
+        int32_t v0 = (int32_t)(q & 0xffff) - 0x8000;
+        int32_t v1 = (int32_t)((q >> 16) & 0xffff) - 0x8000;
+        int32_t v2 = (int32_t)((q >> 32) & 0xffff) - 0x8000;
+        int32_t v3 = (int32_t)(q >> 48) - 0x8000;
+        int32_t s0 = v0 + v1, d0 = v0 - v1;
+        int32_t s1 = v2 + v3, d1 = v2 - v3;
+        t[RM_ELEM(w, 0)] = (int16_t)(s0 + s1);
+        t[RM_ELEM(w, 1)] = (int16_t)(d0 + d1);
+        t[RM_ELEM(w, 2)] = (int16_t)(s0 - s1);
+        t[RM_ELEM(w, 3)] = (int16_t)(d0 - d1);
+    }
+}
+
+/* One-key peak search: the largest key_i = |t_i| << 8 | (127 - i) << 1 | [t_i > 0]
+ * (ties to the smallest i), via a mask select behind a value barrier. */
+static inline uint32_t key_max(uint32_t best, uint32_t key) {
+    uint32_t m = ct_barrier_u32((uint32_t)((int32_t)(best - key) >> 31));
+    return best ^ ((best ^ key) & m);
+}
+
+static int32_t find_peaks_key(const int16_t t[128]) {
+    uint32_t b0 = 0, b1 = 0, b2 = 0, b3 = 0;
+#pragma GCC unroll 4
+    for (int i = 0; i < 128; i += 4) {
+        uint32_t k[4];
+        for (int j = 0; j < 4; j++) {
+            int32_t v = t[i + j];
+            int32_t s = v >> 31;
+            uint32_t a = (uint32_t)((v ^ s) - s);
+            k[j] = (a << 8) | ((uint32_t)(127 - (i + j)) << 1) | (uint32_t)(v > 0);
+        }
+        b0 = key_max(b0, k[0]);
+        b1 = key_max(b1, k[1]);
+        b2 = key_max(b2, k[2]);
+        b3 = key_max(b3, k[3]);
+    }
+    uint32_t best = key_max(key_max(b0, b1), key_max(b2, b3));
+    return (int32_t)((127 - ((best >> 1) & 127)) | ((best & 1) << 7));
+}
 /**
  * @brief Decodes the received word
  *
@@ -211,16 +231,17 @@ void reed_muller_encode(uint64_t *cdw, const uint64_t *msg) {
 void reed_muller_decode(uint64_t *msg, const uint64_t *cdw) {
     uint8_t *message_array = (uint8_t *)msg;
     rm_codeword_t *codeArray = (rm_codeword_t *)cdw;
-    rm_expanded_cdw expanded;
     for (size_t i = 0; i < VEC_N1_SIZE_BYTES; i++) {
-        // collect the codewords
-        expand_and_sum(&expanded, &codeArray[i * MULTIPLICITY]);
-        // apply hadamard transform
         rm_expanded_cdw transform;
-        hadamard(&expanded, &transform);
+        uint64_t p[32];
+        // collect the codewords (packed, four lanes per word)
+        swar_expand(p, &codeArray[i * MULTIPLICITY]);
+        // apply the hadamard transform
+        swar_hadamard_words(p);
+        swar_unpack(transform, p);
         // fix the first entry to get the half Hadamard transform
         transform[0] -= 64 * MULTIPLICITY;
         // finish the decoding
-        message_array[i] = find_peaks(&transform);
+        message_array[i] = (uint8_t)find_peaks_key(transform);
     }
 }

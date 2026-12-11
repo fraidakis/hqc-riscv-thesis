@@ -1,0 +1,34 @@
+# 2026-12-11 14:37:26 EET core=7 load=3.35 bin=build-rsmo-dudect-kemfsk/T2_SHIPPED/dudect_kem_hqc128_vector_rvv
+[dudect] target=crypto_kem_dec variant=vector_rvv level=128
+[dudect] N_MAX=100000 BATCH_SIZE=5000 T_THRESHOLD=4.5 PERCENTILE=95
+[dudect] WARNING: CPU governor is 'userspace', not 'performance'.
+  Run: echo performance | sudo tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor
+[dudect] perf counters validated (test: 7763 cycles)
+[dudect] PRNG seed: cc256d020c2cff11 3ffb57462f471eba 26b1b26d2d449875 334740cb42d27471
+[dudect] Class A: fixed (sk, pk, ct) generated
+[dudect] Class B: fixed sk, fresh encaps
+[dudect] input buffers: sk=11 MB, ct=21 MB
+[dudect] CSV output: data-rsmo-dudect/T2_SHIPPED/dudect_kem_hqc128_vector_rvv.csv
+[dudect] warm-up batch completed (discarded)
+[dudect] batch   1: n=   5000  t1=  0.245  t2= -2.136
+[dudect] batch   2: n=  10000  t1= -0.375  t2= -2.149
+[dudect] batch   3: n=  15000  t1= -0.130  t2= -2.141
+[dudect] batch   4: n=  20000  t1=  0.008  t2= -1.512
+[dudect] batch   5: n=  25000  t1=  0.467  t2= -0.958
+[dudect] batch   6: n=  30000  t1=  0.618  t2= -0.656
+[dudect] batch   7: n=  35000  t1=  0.438  t2= -0.472
+[dudect] batch   8: n=  40000  t1=  0.309  t2= -0.428
+[dudect] batch   9: n=  45000  t1=  0.246  t2= -0.386
+[dudect] batch  10: n=  50000  t1=  0.173  t2= -0.807
+[dudect] batch  11: n=  55000  t1= -0.478  t2= -1.253
+[dudect] batch  12: n=  60000  t1= -0.732  t2= -0.979
+[dudect] batch  13: n=  65000  t1= -0.806  t2= -1.005
+[dudect] batch  14: n=  70000  t1= -0.729  t2= -0.921
+[dudect] batch  15: n=  75000  t1= -0.805  t2= -0.974
+[dudect] batch  16: n=  80000  t1= -0.505  t2= -0.987
+[dudect] batch  17: n=  85000  t1= -0.251  t2= -0.901
+[dudect] batch  18: n=  90000  t1= -0.203  t2= -0.517
+[dudect] batch  19: n=  95000  t1=  0.108  t2= -0.290
+[dudect] batch  20: n= 100000  t1=  0.186  t2= -0.340
+
+[dudect] RESULT: no leakage detected (target=crypto_kem_dec variant=vector_rvv level=128 n=100000 t1=0.186 t2=-0.340)

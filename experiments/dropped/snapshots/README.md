@@ -15,6 +15,9 @@ each promoted step can be traced back to the code it replaced.
 | `karatsuba_zbc_pre_comba` | `gf2x_clmul.c` (row-wise leaf + refined combine, EXP-zbc-regleaf T1R) | product-scanning (Comba) leaf, EXP-zbc-regleaf T1LRni |
 | `karatsuba_zbc_pre_leafmerge` | `src/mult/karatsuba_zbc/clmul_leaf_specialized.h` (four hand-written row-wise leaves, last row peeled) | one generic row-wise leaf with the last row folded into the loop (changes `vector_rvv` and `scalar_zb_ACB` codegen; Spike instret within +0.9%/−0.4%) |
 | `karatsuba_zvbc_pre_ap2` | `src/mult/karatsuba_zvbc/gf2x_vclmul.c` | AP-2 fixed-tree specialization (see `notes.md`) |
+| `fips202_zbb_pre_kws` | `src/common/fips202_zbb.c` (wrapper around the vendor `fips202.c`) | word-wise absorb/squeeze + permutation flags, EXP-keccak-scalar-opt KWS |
+| `reed_solomon_pre_msgonly` | `src/decode/reed_solomon_{scalar,rvv,zvbc}.c` and `src/decode/fft_zvbc.c` (additive FFT root finding + Forney over all n1 positions) | message-only correction, EXP-rs-msg-only (MO on `scalar_zb`, MOV on `vector_rvv`/`vector_zvk`); `fft_zvbc.c` was removed from `src/` |
+| `reed_muller_scalar_pre_swar` | `src/decode/reed_muller_scalar.c` (vendor `expand_and_sum`/`hadamard` + barriered `find_peaks`) | SWAR Hadamard + one-key peak search, EXP-rm-swar RMSP |
 | `karatsuba_zvbc_prototypes` | `gf2x_vclmul.c` v0–v2 | blocked leaf, memset fix, C-3 leaf assign |
 
 Paths inside the files' header comments use the old `src/poly_mul/...` layout.

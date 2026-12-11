@@ -7,6 +7,9 @@
 # to EXTRA_CFLAGS (KEM) and DECODE_EXTRA_CFLAGS (decode bench).
 E=experiments/EXP-rm-swar
 source $E/cfg.sh
+# Since the promotion (2026-12-11) src/decode/ holds RMSP + message-only RS, so all tags,
+# SHIPPED included, take the pre-promotion RM/RS sources from experiments/dropped/snapshots/.
+SNAP=experiments/dropped/snapshots
 SPEC_OUT_ROOT=${BUILD_ROOT:-build-rm}
 SPEC_TAGS="SHIPPED RM00 RMP RMS RMSP"
 SPEC_KINDS="decode kem"
@@ -15,10 +18,11 @@ SPEC_N_ITER=1000; SPEC_N_WARMUP=50
 spec_tag_ok() { [[ -v CFG[$1] ]]; }
 spec_make() {
   MK=(POLYMUL=scalar_zb DECODE=scalar_zb)
-  [[ $1 == SHIPPED ]] && return
-  local V=vendor/hqc-ref RS="src/decode/reed_solomon_scalar.c vendor/hqc-ref/src/common/fft.c"
-  MK+=("KEM_DECODE_SOURCES=$E/reed_muller_swar.c $RS"
-       "DECODE_SOURCES=tests/bench/bench_decode.c $V/src/common/crypto_memset.c src/common/gf.c $E/reed_muller_swar.c $RS"
+  local V=vendor/hqc-ref RS="$SNAP/reed_solomon_pre_msgonly/reed_solomon_scalar.c vendor/hqc-ref/src/common/fft.c"
+  local RM=$E/reed_muller_swar.c
+  [[ $1 == SHIPPED ]] && RM=$SNAP/reed_muller_scalar_pre_swar/reed_muller_scalar.c
+  MK+=("KEM_DECODE_SOURCES=$RM $RS"
+       "DECODE_SOURCES=tests/bench/bench_decode.c $V/src/common/crypto_memset.c src/common/gf.c $RM $RS"
        "EXTRA_CFLAGS=-fno-tree-vectorize ${CFG[$1]}"
        "DECODE_EXTRA_CFLAGS=${CFG[$1]}")
 }

@@ -5,6 +5,10 @@
 # replaced by a stub that sets the TAG's macros and #includes
 # reed_muller_swar.c. The real tree is never modified.
 # CT=1 also runs scripts/test/run_ct_trace.sh (scalar_zb) on the scratch tree.
+# Since the promotion (2026-12-11) src/decode/reed_muller_scalar.c is RMSP, and the
+# overlay needs the pre-promotion file (with expand_and_sum/hadamard/find_peaks). Run
+# non-SHIPPED tags from a worktree of the commit before the promotion with this
+# experiment copied in (see EXP-rs-msg-only/run_sim.sh). SHIPPED runs on any tree.
 set -euo pipefail
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 E=experiments/EXP-rm-swar
@@ -12,6 +16,10 @@ source "$REPO/scripts/experiments/lib_exp.sh"
 source "$REPO/$E/cfg.sh"
 TAG=$1; LEVELS=${2:-"128 192 256"}
 [[ -v CFG[$TAG] ]] || { echo "unknown tag $TAG" >&2; exit 2; }
+if [[ $TAG != SHIPPED ]] && ! grep -q "^int32_t find_peaks(" "$REPO/src/decode/reed_muller_scalar.c"; then
+  echo "run_sim.sh $TAG: this tree has the promoted RM decoder; see the header for the pre-promotion worktree" >&2
+  exit 2
+fi
 WORK="${WORK:-${TMPDIR:-/tmp}/exp-rm-swar}"
 TREE=$(exp_sim_tree "$TAG")
 D=$TREE/src/decode
