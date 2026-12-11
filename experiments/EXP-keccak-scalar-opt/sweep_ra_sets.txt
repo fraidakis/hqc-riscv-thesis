@@ -1,0 +1,47 @@
+# name|KECCAK_PERM_SCHED|extra gcc flags (sweep_ra.sh). S = on top of KWS (SCHED=1).
+KW|0|
+KWS|1|
+S_ira_prio|1|-fira-algorithm=priority
+S_ira_one|1|-fira-region=one
+S_ira_all|1|-fira-region=all
+S_ira_mixed|1|-fira-region=mixed
+S_no_hoist_press|1|-fno-ira-hoist-pressure
+S_ira_loop_press|1|-fira-loop-pressure
+S_no_share_spill|1|-fno-ira-share-spill-slots
+S_lrs|1|-flive-range-shrinkage
+S_no_licm_rtl|1|-fno-move-loop-invariants
+S_no_tree_im|1|-fno-tree-loop-im
+S_no_reassoc|1|-fno-tree-reassoc
+S_no_gcse|1|-fno-gcse
+S_no_pre|1|-fno-tree-pre
+S_no_ivopts|1|-fno-ivopts
+S_no_ter|1|-fno-tree-ter
+S_no_sink|1|-fno-tree-sink
+S_no_hoisting|1|-fno-code-hoisting
+S_no_fwprop|1|-fno-forward-propagate
+S_no_dom|1|-fno-tree-dominator-opts
+S_no_web|1|-fno-web
+S_no_lra_remat|1|-fno-lra-remat
+S_no_caller_saves|1|-fno-caller-saves
+S_no_expensive|1|-fno-expensive-optimizations
+S_reserved0|1|--param=ira-loop-reserved-regs=0
+S_unroll|1|-funroll-loops
+S_O2|1|-O2
+S_O1|1|-O1
+S_Os|1|-Os
+S_tune_generic|1|-mtune=generic
+S_tune_rocket|1|-mtune=rocket
+S_tune_sifive7|1|-mtune=sifive-7-series
+S_tune_p600|1|-mtune=sifive-p600-series
+S_tune_x60|1|-mtune=spacemit-x60
+S_tune_ooo|1|-mtune=generic-ooo
+S_tune_size|1|-mtune=size
+S_tune_c906|1|-mtune=thead-c906
+P_model|0|-fsched-pressure --param=sched-pressure-algorithm=2
+P_weighted|0|-fsched-pressure --param=sched-pressure-algorithm=1
+SEL|0|-fselective-scheduling -fsel-sched-pipelining
+# attribute form (KECCAK_PERM_TUNE in fips202_opt.c) must match the -mtune rows
+A_KWSR|1|-DKECCAK_PERM_TUNE=1
+A_KWS7|1|-DKECCAK_PERM_TUNE=2
+A_KWS6|1|-DKECCAK_PERM_TUNE=3
+A_KWSZ|1|-DKECCAK_PERM_TUNE=4

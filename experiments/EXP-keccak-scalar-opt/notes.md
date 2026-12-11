@@ -302,11 +302,39 @@ Checks on the promoted file:
   word-wise code's Zba address arithmetic is already allowlisted.
 - K3 dudect (above) ran on the same code.
 
+## Follow-up (2026-12-11): GCC options for the permutation (sessions r1/r2)
+
+`data/k3/summary-r.md`. Question: can other GCC options remove the remaining spills of the
+shipped C permutation (100 stack ops at T1, 82 at T2)?
+
+- `sweep_ra.sh` (+ `sweep_ra_sets.txt`) compiles `fips202_opt.c` on the K3 per flag set
+  and counts the permutation's stack ops, in total and inside the round loop (which runs
+  12 times per call). KWS: T1 100 / 60 in the loop, T2 82 / 40.
+- No register-allocator or middle-end option gets below 40 in the loop (IRA
+  algorithm/region/pressure options, `-fno-ivopts`, `-fno-tree-pre`, `-O1/-O2/-Os`,
+  `-fsched-pressure` variants, selective scheduling, and their combinations). The 25 lanes
+  plus theta temporaries do not fit the 28 allocatable GPRs; 40 is GCC's floor here.
+- **The tune is the T1 switch.** `-mtune=rocket`, `sifive-7-series`, `sifive-p600-series`,
+  `thead-c906` or `size` bring T1 to 82 / 40, the T2 code size (`spacemit-x60` and
+  `generic-ooo` behave like the default `spacemit-x100`). New switch `KECCAK_PERM_TUNE`
+  puts the tune into the permutation's own `target("arch=+zbb;tune=...")`; same code as the
+  command-line flag, and 82 stack ops survive T1 LTO in the linked binaries.
+- K3, 5 rounds (r2), KWSR (`tune=rocket`) vs KWS: T1 KEM **−0.49 / −0.68 / −1.22%**, T2 KEM
+  +0.16 / −0.19 / −0.14% (noise; T2 already had 40). KWS6 (`sifive-p600-series`) is within
+  0.1 point of KWSR. The T1 keccak bench is −0.1 / −1.9 / **+2.5%**: slower at L256 in
+  every round, while the T1 KEM at L256 gains most; probably a layout effect in that bench
+  binary, not investigated.
+- Verdict: **not promoted** (2026-12-11). The gain is T1 only, at most 1.2% of KEM, and it
+  works around the default `spacemit-x100` cost model of one GCC build (Bianbu 15.2), forcing
+  an in-order core's tune on an out-of-order core; another compiler or GCC version may not
+  show the gap at all, and one T1 bench (keccak L256) gets slower. Not worth a promotion round
+  (KAT, CT trace, dudect) or the explanation in the thesis. The result that stays: GCC options
+  cannot take the C permutation below 40 stack ops per two-round loop iteration; going further
+  needs a register-resident asm permutation (the PQRV asm without `gp`/`tp`).
+
 ## Next
 
-1. Commit the promotion. Then sync `src/common/fips202_zbb.c` to cloudv (its copy still has
-   the old wrapper; the promoted file was only staged under the experiment's `promo/`).
-2. Separately: re-check the Makefile.hw LTO default for Tier 1 on the K3 (LTO=0 was faster
+1. Re-check the Makefile.hw LTO default for Tier 1 on the K3 (LTO=0 was faster
    in 16 of 18 KEM pairs here).
 
 ## Data
@@ -314,12 +342,17 @@ Checks on the promoted file:
 - Tracked: `data/k3/dudect/*.txt` (18 dudect logs), `data/k3/summary-z1.md` (KWS vs SHIPPED,
   Zkt-safe march, 3 tiers), `data/k3/summary-k1.md` (all configs, T1 keccak bench + T1/T2 KEM),
   `summary-k2.md` (T1/T2 × LTO on/off, SHIPPED/KW/KWU; the cause analysis),
-  `summary-k3.md` (adds KS/KWS).
+  `summary-k3.md` (adds KS/KWS), `summary-r.md` (per-function tune: compile sweep + r2 timing).
 - Archived: `~/Thesis/archive/keccak-scalar-opt-raw-2026-12-10.tar.gz`, the whole `data/` tree
   as of session k3 (995 files: `raw-k1` 240 CSVs, `raw-k2` 360 CSVs + `campaign-keccak-k2.log`,
   `raw-k3` 390 CSVs + `campaign-keccak-k3.log`, and the three summaries).
 - Archived: `~/Thesis/archive/keccak-scalar-opt-raw-2026-12-11.tar.gz`, session z1
   (`raw-z1`: 180 CSVs + `campaign-kws-z.log`).
+- Archived: `~/Thesis/archive/keccak-scalar-opt-raw-r-2026-12-11.tar.gz`, sessions r1/r2
+  (332 entries: `raw-r1/data-kws-r1` 120 CSVs, `raw-r2/data-kws-r2` 180 CSVs, the two
+  `campaign-kws-r*.log`, plus the tracked summaries and dudect logs).
+  Regenerate: `tar xzf …-r-2026-12-11.tar.gz -C experiments` then
+  `summarize_k3.py experiments/EXP-keccak-scalar-opt/data/k3/raw-r2/data-kws-r2`.
 - Regenerate the tables:
   `tar xzf ~/Thesis/archive/keccak-scalar-opt-raw-2026-12-10.tar.gz -C experiments` then
   `experiments/EXP-keccak-scalar-opt/summarize_k3.py experiments/EXP-keccak-scalar-opt/data/k3/raw-k2`
