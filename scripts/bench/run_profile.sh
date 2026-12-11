@@ -139,7 +139,7 @@ profile_trace_mode() {
     local _cmake_keccak_bench_march="rv64gc_zbc_zbb"
     local _cmake_vector_march="rv64gcv_zbc_zba"
     local _cmake_vector_zvk_march="rv64gcv_zbc_zba_zvbc_zvbb"
-    # Optimized tracks get Keccak's Zbb from src/common/fips202_zbb.c.
+    # Optimized tracks compile Keccak from src/common/fips202_zbb.c.
     local _cmake_keccak_zbb="ON"
     if [[ "${KECCAK_IMPL:-opt}" == "ref" ]]; then
         _cmake_scalar_march="rv64gc_zbc_zbs"

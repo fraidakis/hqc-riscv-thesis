@@ -9,7 +9,7 @@ d = sys.argv[1]
 builds = sys.argv[2].split() if len(sys.argv) > 2 else None
 runs = defaultdict(list)   # (build,cfg,L,kind) -> [(cycles, instret)]
 for f in glob.glob(os.path.join(d, "*.csv")):
-    m = re.match(r"(T1L0|T2L1|T1|T2)_(\w+?)_L(\d+)_r(\d+)_(keccak|kem)\.csv$", os.path.basename(f))
+    m = re.match(r"(T1L0|T2L1|T1|T2|T3)_(\w+?)_L(\d+)_r(\d+)_(keccak|kem)\.csv$", os.path.basename(f))
     if not m:
         continue
     b, c, L, _, k = m.groups()
@@ -20,7 +20,7 @@ for f in glob.glob(os.path.join(d, "*.csv")):
         runs[(b, c, int(L), k)].append((sum(vals[o][0] for o in ops), sum(vals[o][1] for o in ops)))
 
 med = {key: (st.median(x[0] for x in v), st.median(x[1] for x in v), len(v)) for key, v in runs.items()}
-bs = builds or sorted({k[0] for k in med}, key=["T1", "T1L0", "T2", "T2L1"].index)
+bs = builds or sorted({k[0] for k in med}, key=["T1", "T1L0", "T2", "T2L1", "T3"].index)
 cfgs = sorted({k[1] for k in med}, key=lambda c: (c != "SHIPPED", c))
 for kind in ("keccak", "kem"):
     for L in (128, 192, 256):

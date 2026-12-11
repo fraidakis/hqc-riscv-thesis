@@ -203,7 +203,7 @@ bench_auto_configure_and_build() {
     local _keccak="${KECCAK_IMPL:-opt}"
     local _decode="${DECODE_IMPL:-ref}"
     local _scalar_march="${BENCH_EXPECT_HQC_SCALAR_MARCH:-rv64gc_zbc_zbb_zbs}"
-    # Keccak with Zbb but no Zbs: the same Keccak code as the KEM's fips202_zbb.c.
+    # Keccak with Zbb but no Zbs: compiles the KEM's src/common/fips202_zbb.c (see options.cmake).
     local _keccak_bench_march="${BENCH_EXPECT_HQC_KECCAK_BENCH_MARCH:-rv64gc_zbc_zbb}"
     # Optimized decoders at their track's Zkt-safe base march (no Zbb/Zbs), as in the KEM.
     local _decode_bench_march="rv64gcv_zbc_zba_zvbc_zvbb"

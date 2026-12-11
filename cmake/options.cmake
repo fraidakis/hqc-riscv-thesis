@@ -75,15 +75,17 @@ foreach(_pair
 endforeach()
 
 # HQC_KECCAK_ZBB: ON builds the optimized tracks' Keccak from
-# src/common/fips202_zbb.c (Zbb per function); OFF from the vendor file at the
-# track's base march (Keccak Zbb ablation). scalar_ref always uses the vendor file.
+# src/common/fips202_zbb.c (word-wise absorb/squeeze, Zbb for the permutation
+# only); OFF from the vendor file at the track's base march (Keccak ablation).
+# scalar_ref always uses the vendor file.
 option(HQC_KECCAK_ZBB "Optimized tracks: compile Keccak with Zbb (fips202_zbb.c)" ON)
 
 # ── Keccak bench ISA override ────────────────────────────────────────────────
-# Controls the -march for the keccak micro-benchmark target (bench_keccak_hqcN),
-# which compiles the vendor fips202.c directly.
-# Default rv64gc_zbc_zbb: the Keccak code is then identical to the shipped
-# fips202_zbb.c build (Zbb for rori/andn, no Zbs).
+# Controls the -march for the keccak micro-benchmark target (bench_keccak_hqcN).
+# Default rv64gc_zbc_zbb: compiles the optimized tracks' src/common/fips202_zbb.c
+# (Zbb on the whole file there, so the length min() may become minu; the KEM
+# gives Zbb to the permutation only). A march without Zbb compiles the vendor
+# fips202.c instead.
 #
 # Usage from scripts:
 #   --keccak opt → HQC_KECCAK_BENCH_MARCH = rv64gc_zbc_zbb (with Zbb)
