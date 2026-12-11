@@ -127,8 +127,9 @@ set(SECURITY_LEVELS 128 192 256)
 # The --keccak ref|opt distinction now controls whether Zbb (rori, andn) is
 # available to the compiler for idiom-recognition optimization of the scalar
 # Keccak permutation. scalar_ref gets Zbb from HQC_SCALAR_MARCH. The optimized
-# tracks are built without Zbb/Zbs (Zkt-safe, see options.cmake) and get it for
-# Keccak alone from src/common/fips202_zbb.c (KECCAK_CT_SOURCES).
+# tracks are built without Zbb/Zbs (Zkt-safe, see options.cmake) and compile
+# Keccak from src/common/fips202_zbb.c (KECCAK_CT_SOURCES): the vendor code with
+# word-wise incremental absorb/squeeze and Zbb for the permutation only.
 set(KECCAK_INCLUDE_DIRS "")
 set(KECCAK_COMPILE_DEFINES "")
 set(KECCAK_SOURCES ${HQC_REF}/lib/fips202/fips202.c)
@@ -819,12 +820,19 @@ foreach(LEVEL ${SECURITY_LEVELS})
     # Use for Amdahl's Law analysis of the Keccak + sampling bottleneck.
     #   cmake --build build --target bench_keccak_hqc128
     set(KECCAK_BENCH_TARGET "bench_keccak_hqc${LEVEL}")
+    # opt (march with Zbb): the optimized tracks' Keccak (fips202_zbb.c), here with
+    # Zbb on the whole file; ref (no Zbb): the vendor file.
+    if(HQC_KECCAK_BENCH_MARCH MATCHES "zbb")
+        set(KECCAK_BENCH_SOURCES ${KECCAK_CT_SOURCES})
+    else()
+        set(KECCAK_BENCH_SOURCES ${KECCAK_SOURCES})
+    endif()
 
     add_executable(${KECCAK_BENCH_TARGET} EXCLUDE_FROM_ALL
         ${STARTUP_S}
         ${CMAKE_SOURCE_DIR}/tests/bench/bench_keccak.c
         ${CMAKE_SOURCE_DIR}/src/common/bench.c
-        ${KECCAK_SOURCES}
+        ${KECCAK_BENCH_SOURCES}
         ${HQC_REF}/src/common/symmetric.c
         ${VECTOR_SOURCES}
         ${CMAKE_SOURCE_DIR}/sim/common/mem.c

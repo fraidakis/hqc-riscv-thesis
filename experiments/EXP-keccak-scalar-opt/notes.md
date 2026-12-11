@@ -228,10 +228,15 @@ Consequences:
 ### dudect (K3, 2026-12-10, KWS chosen over KWU)
 
 KWS is the candidate (plain C; the asm's `gp`/`tp` use is unsafe under Linux signal
-handlers). Dev mode (N_MAX 100k, batch 5k, |t| > 4.5 = leakage), core 7, 02:30–02:44 host
-time, `k3_dudect_all.sh` (→ `k3_dudect.sh`). Logs: `data/k3/dudect/dudect_<test>_<tag>_<L>.txt`
-(each prints its PRNG seed for replay). Build flags are the tier's Makefile.hw defaults
-(T1 = scalar_zb with LTO, T2 = vector_rvv).
+handlers). Dev mode (N_MAX 100k, batch 5k, |t| > 4.5 = leakage), core 7, 2026-12-10
+23:30–23:44 (Athens), `k3_dudect_all.sh` (→ `k3_dudect.sh`). Logs:
+`data/k3/dudect/dudect_<test>_<tag>_<L>.txt` (each prints its PRNG seed for replay). Build
+flags are the tier's Makefile.hw defaults, already the **Zkt-safe** ones (cloudv's Makefile.hw
+was synced at 22:12): T1 = `rv64gc_zbc` with LTO, T2 = `rv64gcv_zbc_zba`. KWS was built with
+`KECCAK_ZBB=1`, so it is the promotion candidate as is: `rori`/`andn` only in the permutation,
+100 (T1) / 82 (T2) stack ops there (checked in the L128 binaries). The SHIPPED reference is the
+plain vendor `fips202.c` (no Zbb anywhere: 344 stack ops, rotations as shift pairs), not the
+`fips202_zbb.c` wrapper; it serves only as a baseline for the |t| values.
 
 | Test | What varies between the classes | SHIPPED | KWS |
 |---|---|---|---|
@@ -261,26 +266,61 @@ KWS on all three tiers (T3 tags added to `build_spec.sh` / `k3_run.sh`):
   keccak binaries (18, `BUILD_ROOT=build-kws`) clean.
 - K3 native eqcheck (`spec_post`): KWS 4000/4000.
 - Still to do for promotion: re-time against SHIPPED on the new march (k1-k3
-  used the old one), dudect on the K3 (KEM target).
+  used the old one). dudect is done: it already ran on the new march (section above).
+
+## Promotion (2026-12-11): KWS → `src/common/fips202_zbb.c`
+
+KWS (word-wise incremental absorb/squeeze + no pre-RA scheduling for the permutation, Zbb on
+the permutation only) now lives in `src/common/fips202_zbb.c`, a copy of the vendor file with
+the switches resolved. It replaces the wrapper that `#include`d the vendor file (snapshot:
+`experiments/dropped/snapshots/fips202_zbb_pre_kws/`). The build wiring already pointed the
+optimized tracks at that file. `vendor/` and `scalar_ref` are untouched (a patched vendor
+file would also have changed the `scalar_ref` baseline). The CMake Spike Keccak bench
+(`bench_keccak_hqc<L>`, opt march) now compiles this file too, like Makefile.hw's.
+
+Re-timed on the Zkt-safe march (session z1, `data/k3/summary-z1.md`, 5 rounds):
+
+| KEM vs SHIPPED | L128 | L192 | L256 |
+|---|---|---|---|
+| T1 `scalar_zb` | −10.2% | −7.0% | −6.1% |
+| T2 `vector_rvv` | −7.8% | −5.8% | −5.0% |
+| T3 `vector_zvk` | −5.2% | −4.6% | −3.8% |
+
+Keccak bench: T1 −19.9 / −14.9 / −15.4%, T2 −16.6 / −16.7 / −14.9%, T3 −16.7 / −16.5 / −14.9%.
+
+Checks on the promoted file:
+- Same code as the timed KWS: RISC-V cross GCC 15.2 at `rv64gc_zbc`, `rv64gcv_zbc_zba`,
+  `rv64gcv_zbc_zba_zvbc_zvbb` and native x86 GCC give identical disassembly for
+  `fips202_zbb.c` and `fips202_opt.c` + KWS flags; on the K3, Makefile.hw builds with the
+  promoted file (copied to a scratch path, `KEM_KECCAK_SOURCES=`) have `.text` identical to
+  the timed `T*_KWS` binaries (18 of 18: 3 tiers × 3 levels × kem/keccak).
+- Spike (fresh `build/spike-kws`, GCC toolchain): all 33 KATs pass; `run_ct_trace.sh --level all`
+  PASS for scalar_zb, vector_rvv and vector_zvk (36 of 36).
+- `check_zvkt.py --scalar`: scalar_zb clean. vector_rvv/vector_zvk report 4 `sh1add` in
+  `compute_generator_poly` (Reed–Solomon); the pre-promotion wrapper gives the same 4 with
+  the local GCC 15.2, so it is not from this change (CI's allowlist targets GCC 16.1). The
+  word-wise code's Zba address arithmetic is already allowlisted.
+- K3 dudect (above) ran on the same code.
 
 ## Next
 
-1. KWS chosen (plain C + a GCC function attribute: −10.4 / −9.0 / −4.6% T1 KEM,
-   −7.6 / −6.2 / −5.1% T2 KEM; KWU's asm needs `gp`/`tp`). dudect passes (above). Left for
-   promotion: Spike KAT + CT trace for KWS at L192/L256 (done at L128) and on `vector_zvk`,
-   and where the file lives (`src/common/` copy of fips202 vs a patch on the vendor file).
+1. Commit the promotion. Then sync `src/common/fips202_zbb.c` to cloudv (its copy still has
+   the old wrapper; the promoted file was only staged under the experiment's `promo/`).
 2. Separately: re-check the Makefile.hw LTO default for Tier 1 on the K3 (LTO=0 was faster
    in 16 of 18 KEM pairs here).
 
 ## Data
 
-- Tracked: `data/k3/dudect/*.txt` (18 dudect logs), `data/k3/summary-k1.md` (all configs, T1 keccak bench + T1/T2 KEM),
+- Tracked: `data/k3/dudect/*.txt` (18 dudect logs), `data/k3/summary-z1.md` (KWS vs SHIPPED,
+  Zkt-safe march, 3 tiers), `data/k3/summary-k1.md` (all configs, T1 keccak bench + T1/T2 KEM),
   `summary-k2.md` (T1/T2 × LTO on/off, SHIPPED/KW/KWU; the cause analysis),
   `summary-k3.md` (adds KS/KWS).
 - Archived: `~/Thesis/archive/keccak-scalar-opt-raw-2026-12-10.tar.gz`, the whole `data/` tree
   as of session k3 (995 files: `raw-k1` 240 CSVs, `raw-k2` 360 CSVs + `campaign-keccak-k2.log`,
   `raw-k3` 390 CSVs + `campaign-keccak-k3.log`, and the three summaries).
+- Archived: `~/Thesis/archive/keccak-scalar-opt-raw-2026-12-11.tar.gz`, session z1
+  (`raw-z1`: 180 CSVs + `campaign-kws-z.log`).
 - Regenerate the tables:
   `tar xzf ~/Thesis/archive/keccak-scalar-opt-raw-2026-12-10.tar.gz -C experiments` then
   `experiments/EXP-keccak-scalar-opt/summarize_k3.py experiments/EXP-keccak-scalar-opt/data/k3/raw-k2`
-  (or `raw-k1`, `raw-k3`). `scripts/experiments/summarize_k3.py` does not handle the `keccak` op.
+  (or `raw-k1`, `raw-k3`; for z1 use the 2026-12-11 archive and `raw-z1`). `scripts/experiments/summarize_k3.py` does not handle the `keccak` op.

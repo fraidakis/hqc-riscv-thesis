@@ -830,20 +830,19 @@ experiments:
       64-bit lanes should cut that overhead, and PQRV's RV64+Zbb assembly
       Keccak-f[1600] (TCHES 2025, -27% vs reference C on in-order boards)
       should speed up the permutation. Not the dropped hybrid x4 batching.
-    status: active
+    status: promoted_to_stable
     verdict: >
-      K3 X100: word-wise absorb/squeeze + PQRV asm (rescheduled file, KWU)
-      cuts the Keccak bench by 19.7 / 17.7 / 17.6% and the KEM by 12.6 / 8.6
-      / 5.4% (scalar_zb) and 8.0 / 6.7 / 5.6% (vector_rvv). KAT 100/100,
-      eqcheck 4000/4000 (x86 + K3), Spike CT trace PASS. The asm gains more
-      on T1 because the K3's GCC spills the C permutation more without `v` in
-      -march (178 vs 112 stack ops); compiling only the permutation without
-      pre-RA scheduling (KWS, plain C) gets T1 to -10.4 / -9.0 / -4.6% KEM,
-      within 1.7 points of KWU. KWS chosen (the asm clobbers gp/tp, unsafe
-      under Linux signal handlers). K3 dudect (dev, 100k) passes for KWS on
-      T1 and T2 at all levels: SHAKE256 alone (max |t| 1.72) and decaps with
-      a fixed sk (max |t| 1.45). Open: promotion path.
+      Promoted 2026-12-11 as KWS (word-wise incremental absorb/squeeze, no
+      pre-RA scheduling for the C permutation, Zbb on the permutation only)
+      into src/common/fips202_zbb.c. Re-timed on the Zkt-safe march (K3,
+      session z1): KEM -10.2 / -7.0 / -6.1% (T1), -7.8 / -5.8 / -5.0% (T2),
+      -5.2 / -4.6 / -3.8% (T3). The PQRV asm (KWU) was slightly faster on the
+      old march but clobbers gp/tp (unsafe under Linux signal handlers). The
+      asm gained more on T1 because the K3's GCC spills the C permutation
+      more without V in -march (178 vs 112 stack ops). KAT 33/33, CT trace
+      36/36, eqcheck 4000/4000, K3 dudect pass (dev, 100k).
     path: experiments/EXP-keccak-scalar-opt
+    promoted_to: src/common/fips202_zbb.c
     hardware_class: scalar_zbb
     target_levels: [HQC-128, HQC-192, HQC-256]
     target_variant: vector_rvv
@@ -890,6 +889,13 @@ experiments:
           hqc128: {SHIPPED: 1062428, KS: 1050024, KW: 988126, KWS: 982092, KWU: 975911}
           hqc192: {SHIPPED: 2380995, KS: 2383764, KW: 2248178, KWS: 2233741, KWU: 2219623}
           hqc256: {SHIPPED: 4426997, KS: 4411763, KW: 4220452, KWS: 4203106, KWU: 4183541}
+      k3_zkt:
+        measured: 2026-12-11
+        tool: SpacemiT X100 (K3), GCC 15.2, Makefile.hw -O3, Zkt-safe marches (T1 rv64gc_zbc + LTO, T2 rv64gcv_zbc_zba, T3 rv64gcv_zbc_zba_zvbc_zvbb), core 7, 5 interleaved rounds x N_ITER=1000 (session z1), median of per-run medians
+        kem_cycles:
+          hqc128: {T1_SHIPPED: 1198324, T1_KWS: 1076337, T2_SHIPPED: 1079689, T2_KWS: 995054, T3_SHIPPED: 1401022, T3_KWS: 1327934}
+          hqc192: {T1_SHIPPED: 2834178, T1_KWS: 2635508, T2_SHIPPED: 2394606, T2_KWS: 2255685, T3_SHIPPED: 3463724, T3_KWS: 3303802}
+          hqc256: {T1_SHIPPED: 5509914, T1_KWS: 5175976, T2_SHIPPED: 4465596, T2_KWS: 4242427, T3_SHIPPED: 5634747, T3_KWS: 5418426}
 
   - id: EXP-karatsuba-kway
     date: 2026-12-10
