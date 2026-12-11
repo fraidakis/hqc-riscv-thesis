@@ -27,8 +27,11 @@ HQC uses only the incremental API (`symmetric.c`: `shake256_inc_*` for the XOF a
    1770 cycles vs 2412 for the reference C with Zbb (−27%). The K3 X100 is out of order, so
    the gain there has to be measured.
 
-Out of scope: the PQRV *hybrid* scalar+vector batches (EXP-keccak-rvv-x4-batching, dropped:
-HQC has too few independent Keccak instances).
+Out of scope: the PQRV *hybrid* scalar+vector batches (EXP-keccak-rvv-x4-batching, dropped).
+That drop cited "too few independent Keccak instances", which does not hold for encaps/decaps
+(e.g. `hash_h(ek)` and the `h` expansion are independent). The real limit is the X100 vector
+unit: a permutation costs 6213 cycles (base RVV) or 3559 (Zvbb) for 1–4 states vs 1111 per
+scalar state, and the hybrid is no better (EXP-keccak-rvv-x100, dropped 2026-12-11).
 
 ## Implementation
 
