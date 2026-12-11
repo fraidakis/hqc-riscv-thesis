@@ -33,7 +33,7 @@ prng_get_bytes                zext.w   # requested output length (public)
 # Zba address arithmetic in the decoder (FFT, RS, RM): indices are loop counters, the
 # public recursion parameter m_f, or the public constant table gammas_sums.
 fft                           sh1add   # w[x + k] (vendor fft.c:52)
-fft_rec*                      sh1add   # f[2n + i] style offsets (vendor fft.c)
+fft_rec*                      sh?add   # f[2n + i] style offsets (vendor fft.c); GCC 16 also emits sh2add for a constant offset
 radix                         sh1add   # Q[i], R[n + i], f[2n + i] (vendor fft.c:149-150)
 fft_retrieve_error_poly       sh1add   # w[k + i] and gf_log[gammas_sums[i]], public indices (vendor fft.c:52, :345)
 reed_solomon_decode           sh?add*  # beta_j[i + k (mod PARAM_DELTA)], public loop counters (reed_solomon_*.c)
@@ -56,3 +56,10 @@ vect_write_support_to_vector  sh?add   # same code when not inlined: support + w
 keccak_*                      sh?add   # keccak_{xor,extract}_bytes / keccak_inc_*: in/out/state pointers + 8 * lanes
 shake128*                     sh?add   # out + nblocks * SHAKE128_RATE (168 = 21 * 8: sh2add chain)
 shake256*                     sh?add   # out + nblocks * SHAKE256_RATE (136 = 17 * 8)
+
+# Zba constant-offset addresses (GCC 16 materialises base + K*8 as li K; sh3add
+# instead of addi/add): stack slots of large frames (sp + K*8) and struct fields
+# (&c_kem->salt). Both operands are a constant and sp or a public pointer.
+hqc_pke_*                     sh3add   # sp + K*8: addresses of the local ek/dk/u/v arrays (vendor hqc.c)
+hash_j                        sh3add   # &c_kem->salt: c_kem + constant (vendor symmetric.c)
+vect_print                    sh3add   # tmp[] stack addresses in the KAT print helper (prints public outputs)
