@@ -47,8 +47,30 @@
 #ifndef KECCAK_ZBB
 #define KECCAK_ZBB 1
 #endif
+/* KECCAK_PERM_TUNE (RISC-V GCC, C permutation): -mtune for the permutation
+ * only, as a target attribute. 0 = the compiler default (spacemit-x100 on the
+ * K3), 1 = rocket, 2 = sifive-7-series, 3 = sifive-p600-series, 4 = size.
+ * Session r1 (sweep_ra.sh): with KECCAK_PERM_SCHED=1 at rv64gc_zbc, the
+ * default tune leaves 60 stack ops in the round loop, tunes 1-4 leave 40 (as
+ * the default does at rv64gcv_zbc_zba); 1-4 differ only in instruction order. */
+#ifndef KECCAK_PERM_TUNE
+#define KECCAK_PERM_TUNE 0
+#endif
+#if KECCAK_PERM_TUNE == 0
+#define KECCAK_TUNE_STR ""
+#elif KECCAK_PERM_TUNE == 1
+#define KECCAK_TUNE_STR ";tune=rocket"
+#elif KECCAK_PERM_TUNE == 2
+#define KECCAK_TUNE_STR ";tune=sifive-7-series"
+#elif KECCAK_PERM_TUNE == 3
+#define KECCAK_TUNE_STR ";tune=sifive-p600-series"
+#elif KECCAK_PERM_TUNE == 4
+#define KECCAK_TUNE_STR ";tune=size"
+#else
+#error "KECCAK_PERM_TUNE must be 0..4"
+#endif
 #if KECCAK_ZBB && defined(__riscv) && defined(__GNUC__)
-#define KECCAK_ZBB_ATTR __attribute__((target("arch=+zbb")))
+#define KECCAK_ZBB_ATTR __attribute__((target("arch=+zbb" KECCAK_TUNE_STR)))
 #else
 #define KECCAK_ZBB_ATTR
 #endif
