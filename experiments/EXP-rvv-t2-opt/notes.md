@@ -1,5 +1,21 @@
 # EXP-rvv-t2-opt: Tier 2 (vector_rvv) polymul past the best Tier 1
 
+**Verdict: Tier 2 polymul is closed (2026-12-11).** The shipped `vector_rvv` stays
+T2LRv (EXP-zbc-regleaf, `HQC_RVV_LEAF_SCHED=3`), at 43.3k / 130.1k / 264.5k K3
+`vect_mul` cycles vs Tier 1's 45.7k / 139.8k / 294.1k.
+
+- **Why it stops here.** The Comba leaves are 64–75% of the cycles. Without Zvbc
+  they stay scalar, and RVV can only take the XOR prep/combine.
+- **Non-algorithmic levers are exhausted.** The pipelining and RVV reduce from
+  FIN give ±0.8% on the shipped build ("Promotion check" below). The LMUL,
+  threshold and prep-fusion sweeps are within ±1–2%. Karatsuba inside the leaf
+  is slower (`experiments/dropped/EXP-comba-karaleaf`). Vector work hides at
+  most ~50–100 cycles under a scalar leaf.
+- **The one remaining gain was declined.** FIN's RVV Toom-3 layer gives about
+  −10% `vect_mul` at HQC-128/192. It was not taken for the thesis.
+
+FIN stays in this directory, bit-exact and reproducible (see Reproduce).
+
 Date: 2026-12-09. Platform: SpacemiT K3 X100 (cloudv), core 7, GCC 15.2,
 Makefile.hw `-O3`, shared host (load 2.9–3.5). Builds on EXP-zbc-regleaf (Comba
 leaf, refined combine) and EXP-toom3-bodrato (Toom-3 layer).
@@ -240,8 +256,6 @@ unchanged. K3 `rdinstret` for vect_mul: 112,230 / 340,858 / 773,735, vs
 
 ## Caveats / not done
 
-- **Not measured on the X60 (BPI-F3, in-order).** EXP-zbc-regleaf's Comba
-  leaves are not measured there either.
 - **dudect publish mode (10M) not run.**
 - **The column barrier and LEAF_MIX rely on GCC behaviour.** That is the empty
   asm and the per-function `optimize("no-schedule-insns")` attribute. A
@@ -249,17 +263,53 @@ unchanged. K3 `rdinstret` for vect_mul: 112,230 / 340,858 / 773,735, vs
   Instruction counts say the Comba leaves are already within ~10% of the
   Comba minimum (n=9: 398 vs ~360), so asm would mainly buy robustness, not
   speed.
-- **Remaining headroom:** the leaf is 64–75% of cycles and instruction-bound.
-  The next real step is algorithmic. One option is a Karatsuba-in-the-leaf
-  (2-word digits with deferred per-column recombination), estimated at
-  −15…−20% leaf instructions but limited by 31 GPRs. Another is a cheaper
-  Toom layer at HQC-256.
-- **Promotion to `src/` would need:**
-  - the tree hooks moved into `scripts/gen/gen_karatsuba_specialized.py`;
-  - a CMake / Makefile.hw variant;
-  - X60 numbers;
-  - deciding whether the per-level split (Toom at 128/192 only) is
-    acceptable for the thesis narrative.
+- **Remaining headroom (closed 2026-12-11):** the leaf is 64–75% of cycles and
+  instruction-bound, so the next step would be algorithmic. Karatsuba inside
+  the leaf was measured slower (EXP-comba-karaleaf). A cheaper Toom layer at
+  HQC-256 was not tried.
+- **FIN was not promoted.** Promoting it would have needed the tree hooks moved
+  into `scripts/gen/gen_karatsuba_specialized.py`, a CMake / Makefile.hw
+  variant, and a per-level split (Toom at 128/192 only) in the thesis
+  narrative. Toom-3 was declined for the thesis.
+
+## Promotion check of T2VPIPE + T2RED (2026-12-11, not promoted)
+
+After T2LRv was promoted (`vector_rvv`, `HQC_RVV_LEAF_SCHED=3`), the remaining
+non-algorithmic FIN steps were ported onto the shipped file, behind a switch
+`HQC_RVV_VPIPE` (`promo/karatsuba_rvv/gf2x_clmul.c`):
+- the software-pipelined RVV combine (`T2VPIPE`);
+- the RVV reduction (`T2RED`);
+- optionally hybrid threshold 27, which puts only the HQC-256 nodes 28/29 on RVV
+  (that is `T2HYB=0` at HQC-256; nodes ≤ 29 are 17/18 at HQC-128/192).
+
+Before timing it passed:
+- eqcheck 1000/1000 on the K3 at all levels;
+- Spike KAT for every `vector_rvv*` target;
+- the constant-time trace and Zvkt/Zkt check at all levels.
+
+K3, 5 interleaved rounds, load 3.3–4.6 (`data/k3/summary-promo.md`):
+
+| vect_mul cycles | HQC-128 | HQC-192 | HQC-256 |
+|---|---|---|---|
+| OLD (shipped) | 43,294 | 130,106 | 264,497 |
+| VPIPE | 42,996 (−0.7%) | 130,852 (**+0.6%**) | 262,462 (−0.8%) |
+| VPIPE + threshold 27 | (= VPIPE) | (= VPIPE) | 262,767 (−0.7%) |
+| KEM, VPIPE(+27) vs OLD | 0.0% | −0.15% | −0.6% |
+
+The −2…−3% of sessions 2–3 does not carry over to the shipped build. Part of it
+was probably session-to-session drift (pipelined and plain builds were never
+timed in the same session). The other difference: the shipped TU runs without
+GCC's pre-RA scheduler, and the experiment TU did not. Threshold 27 adds nothing
+to vect_mul at HQC-256. **Not promoted.** `src/` is unchanged.
+
+To rebuild and re-time on cloudv:
+`scripts/bench/hw_build_fast.sh experiments/EXP-rvv-t2-opt/build_spec_promo.sh "OLD VPIPE"`,
+then `experiments/EXP-rvv-t2-opt/k3_run_promo.sh 5`.
+
+The other Tier 2 candidate that keeps the algorithm, a Karatsuba step inside the
+Comba leaf, was measured slower at every tree leaf size
+(`experiments/dropped/EXP-comba-karaleaf/`). Any further Tier 2 gain needs an
+algorithmic change (Toom-3, as in FIN).
 
 ## Data
 
@@ -275,6 +325,11 @@ archived outside the repo, with the full `data/` tree as of 2026-12-09 (1,150 fi
 `~/Thesis/archive/rvv-t2-opt-raw-2026-12-09.tar.gz`. To regenerate a summary, extract
 it (`tar xzf <archive> -C experiments`) and run
 `python3 scripts/experiments/summarize_k3.py experiments/EXP-rvv-t2-opt/data/k3/raw-<session>`.
+
+Promotion check: `data/k3/summary-promo.md` is tracked. Its 70 raw CSVs
+(`raw-promo/`) are in `~/Thesis/archive/rvv-t2-opt-promo-raw-2026-12-11.tar.gz`
+(same extract-and-summarize commands, `--base OLD`). The tags in those files are
+the ones used at build time: `VP29` = VPIPE and `VP` = VPIPE + threshold 27.
 
 ## Files
 

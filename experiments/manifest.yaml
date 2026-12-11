@@ -703,7 +703,7 @@ experiments:
       Toom-3), which was 3-5% faster than T2LRv at HQC-128/192. Toom-3 on Tier 2
       (with RVV evaluation/interpolation), plus moving the remaining streaming
       XOR passes to well-behaved RVV loops, should close and reverse the gap.
-    status: active
+    status: deprecated
     verdict: >
       K3 X100 vect_mul, FIN (T2BEST=1: Toom-3 TC3=4 at 128/192, plain
       Karatsuba with all-RVV combine at 256; software-pipelined RVV loops, RVV
@@ -721,7 +721,16 @@ experiments:
       hybrid threshold and accumulating-zmid-leaf sweeps are within +-1-2%.
       eqcheck OK (45 configs x 3 levels), Spike KAT 100/100 (FIN and 8 other
       configs, all levels), dudect polymul dev (100k) no leakage at 128/192/256.
-      Not yet done: X60 cycles, dudect publish mode, promotion.
+      2026-12-11 promotion check on the shipped T2LRv (sched mode 3):
+      T2VPIPE + T2RED give -0.7 / +0.6 / -0.8% vect_mul and 0.0 / -0.15 /
+      -0.6% KEM (K3, 5 rounds), threshold 27 at HQC-256 nothing; not
+      promoted (notes.md "Promotion check", data/k3/summary-promo.md).
+      2026-12-11: Tier 2 polymul closed. The Comba leaves are 64-75% of the
+      cycles and stay scalar without Zvbc; the non-algorithmic steps do not
+      carry over to the shipped build, and Karatsuba inside the leaf is slower
+      (EXP-comba-karaleaf). The only remaining gain is the Toom-3 layer (FIN,
+      about -10% vect_mul at HQC-128/192), which was not taken for the thesis.
+      vector_rvv stays T2LRv. FIN is kept here, bit-exact and reproducible.
     path: experiments/EXP-rvv-t2-opt
     hardware_class: standard_vector_rvv_only
     target_levels: [HQC-128, HQC-192, HQC-256]
@@ -1123,3 +1132,33 @@ experiments:
           vector_rvv: {hqc128: {SHIPPED: 851821, RMB: 850536}, hqc192: {SHIPPED: 1997449, RMB: 1993866}, hqc256: {SHIPPED: 4720798, RMB: 4713429}}
           vector_zvk: {hqc128: {SHIPPED: 669541, RMB: 668256}, hqc192: {SHIPPED: 1477311, RMB: 1473728}, hqc256: {SHIPPED: 2387331, RMB: 2379962}}
         kat: {vector_rvv: 3/3 levels, vector_zvk: 3/3 levels}
+  - id: EXP-comba-karaleaf
+    date: 2026-12-11
+    hypothesis: >
+      The Comba leaf shared by Tier 1 and Tier 2 is 64-75% of Tier 2 polymul
+      cycles and instruction-bound. One Karatsuba step per word pair inside the
+      leaf (Weimerskirch-Paar: n(n+1)/2 products instead of n^2, D terms as
+      contiguous prefix/suffix sums) should cut leaf instructions by ~14%.
+      Gate: >= 8-10% fewer leaf cycles at a tree leaf size (8/9, 14/15).
+    status: deprecated
+    verdict: >
+      Gate failed, tree integration not started. K3 X100 leaf probe (best of
+      sched1 on/off per leaf): best KWP variant vs Comba 0.957 / 1.040 /
+      1.079 / 1.077 at n = 8 / 9 / 14 / 15. The leaf is not clmul-bound (1.35
+      clmul/cycle vs ~2.8 peak); the operand XORs and register pressure (28-117
+      spilled words per leaf, 31 GPRs) raise instructions. The 2-word-digit
+      variant needs more live words and was not built. Bit-exact (host
+      eqcheck 54,000 cases + on-target check).
+    path: experiments/dropped/EXP-comba-karaleaf
+    hardware_class: scalar_zbc
+    target_levels: [HQC-128, HQC-192, HQC-256]
+    target_variant: scalar_zb, vector_rvv
+    metrics:
+      k3:
+        measured: 2026-12-11
+        tool: SpacemiT X100 (K3), GCC 15.2 -O3 rv64gc_zbc, leafprobe.c, core 7, 3 rounds x 31 x 64 calls, median
+        leaf_cycles:
+          n8: {comba: 99.3, kwp: 107.0, kwpr: 95.0}
+          n9: {comba: 120.2, kwp: 137.8, kwpr: 125.0}
+          n14: {comba: 270.2, kwp: 291.6, kwpr: 295.3}
+          n15: {comba: 314.0, kwp: 338.3, kwpr: 344.4}
