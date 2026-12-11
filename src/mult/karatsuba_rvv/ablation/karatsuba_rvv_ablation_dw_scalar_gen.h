@@ -18,8 +18,8 @@ static void kmul_17(uint64_t * __restrict__ r,
     uint64_t *child_buf = tb + 9u;
 
     /* Direct-write: z0 → r[0..17], z2 → r[18..33] */
-    clmul_leaf_n9(r, a, b);
-    clmul_leaf_n8(r + 18u, a + 9u, b + 9u);
+    clmul_leaf_comba_n9(r, a, b);
+    clmul_leaf_comba_n8(r + 18u, a + 9u, b + 9u);
 
     /* ta/tb preparation: scalar XOR (n1=8) */
     {
@@ -31,44 +31,10 @@ static void kmul_17(uint64_t * __restrict__ r,
         tb[8u] = b[8u];
     }
 
-    clmul_leaf_n9(zmid, ta, tb);
+    clmul_leaf_comba_n9(zmid, ta, tb);
 
-    /* Save overlap region r[n0..2*n0-1] to ta — scalar copy */
-    {
-        const uint64_t *cp_src = r + 9u;
-        uint64_t *cp_dst = ta;
-        for (size_t i = 0; i < 9u; i++)
-            cp_dst[i] = cp_src[i];
-    }
-
-    /* Loop 3A first half: i in [0, n0) — scalar XOR3 */
-    {
-        uint64_t *dst = r + 9u;
-        const uint64_t *zm_p = zmid;
-        const uint64_t *z0_p = r;
-        const uint64_t *z2_p = r + 18u;
-        for (size_t i = 0; i < 9u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
-
-    /* Loop 3A second half: i in [n0, 2*n1) — z0[i]=ta[i-n0] (saved copy) */
-    {
-        uint64_t *dst = r + 18u;
-        const uint64_t *zm_p = zmid + 9u;
-        const uint64_t *z0_p = ta;
-        const uint64_t *z2_p = r + 27u;
-        for (size_t i = 0; i < 7u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
-
-    /* Loop 3B: odd-n tail where z2 is absent, z0 from saved ta */
-    {
-        uint64_t *dst = r + 25u;
-        const uint64_t *zm_p = zmid + 16u;
-        const uint64_t *z0_p = ta + 7u;
-        for (size_t i = 0; i < 2u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i];
-    }
+    /* Refined one-pass combine (in place, no overlap save) */
+    scalar_combine_refined(r, zmid, 9u, 8u);
 }
 
 static void kmul_18(uint64_t * __restrict__ r,
@@ -82,8 +48,8 @@ static void kmul_18(uint64_t * __restrict__ r,
     uint64_t *child_buf = tb + 9u;
 
     /* Direct-write: z0 → r[0..17], z2 → r[18..35] */
-    clmul_leaf_n9(r, a, b);
-    clmul_leaf_n9(r + 18u, a + 9u, b + 9u);
+    clmul_leaf_comba_n9(r, a, b);
+    clmul_leaf_comba_n9(r + 18u, a + 9u, b + 9u);
 
     /* ta/tb preparation: scalar XOR (n1=9) */
     {
@@ -93,35 +59,10 @@ static void kmul_18(uint64_t * __restrict__ r,
         }
     }
 
-    clmul_leaf_n9(zmid, ta, tb);
+    clmul_leaf_comba_n9(zmid, ta, tb);
 
-    /* Save overlap region r[n0..2*n0-1] to ta — scalar copy */
-    {
-        const uint64_t *cp_src = r + 9u;
-        uint64_t *cp_dst = ta;
-        for (size_t i = 0; i < 9u; i++)
-            cp_dst[i] = cp_src[i];
-    }
-
-    /* Loop 3A first half: i in [0, n0) — scalar XOR3 */
-    {
-        uint64_t *dst = r + 9u;
-        const uint64_t *zm_p = zmid;
-        const uint64_t *z0_p = r;
-        const uint64_t *z2_p = r + 18u;
-        for (size_t i = 0; i < 9u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
-
-    /* Loop 3A second half: i in [n0, 2*n1) — z0[i]=ta[i-n0] (saved copy) */
-    {
-        uint64_t *dst = r + 18u;
-        const uint64_t *zm_p = zmid + 9u;
-        const uint64_t *z0_p = ta;
-        const uint64_t *z2_p = r + 27u;
-        for (size_t i = 0; i < 9u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
+    /* Refined one-pass combine (in place, no overlap save) */
+    scalar_combine_refined(r, zmid, 9u, 9u);
 }
 
 static void kmul_28(uint64_t * __restrict__ r,
@@ -135,8 +76,8 @@ static void kmul_28(uint64_t * __restrict__ r,
     uint64_t *child_buf = tb + 14u;
 
     /* Direct-write: z0 → r[0..27], z2 → r[28..55] */
-    clmul_leaf_n14(r, a, b);
-    clmul_leaf_n14(r + 28u, a + 14u, b + 14u);
+    clmul_leaf_comba_n14(r, a, b);
+    clmul_leaf_comba_n14(r + 28u, a + 14u, b + 14u);
 
     /* ta/tb preparation: scalar XOR (n1=14) */
     {
@@ -146,35 +87,10 @@ static void kmul_28(uint64_t * __restrict__ r,
         }
     }
 
-    clmul_leaf_n14(zmid, ta, tb);
+    clmul_leaf_comba_n14(zmid, ta, tb);
 
-    /* Save overlap region r[n0..2*n0-1] to ta — scalar copy */
-    {
-        const uint64_t *cp_src = r + 14u;
-        uint64_t *cp_dst = ta;
-        for (size_t i = 0; i < 14u; i++)
-            cp_dst[i] = cp_src[i];
-    }
-
-    /* Loop 3A first half: i in [0, n0) — scalar XOR3 */
-    {
-        uint64_t *dst = r + 14u;
-        const uint64_t *zm_p = zmid;
-        const uint64_t *z0_p = r;
-        const uint64_t *z2_p = r + 28u;
-        for (size_t i = 0; i < 14u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
-
-    /* Loop 3A second half: i in [n0, 2*n1) — z0[i]=ta[i-n0] (saved copy) */
-    {
-        uint64_t *dst = r + 28u;
-        const uint64_t *zm_p = zmid + 14u;
-        const uint64_t *z0_p = ta;
-        const uint64_t *z2_p = r + 42u;
-        for (size_t i = 0; i < 14u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
+    /* Refined one-pass combine (in place, no overlap save) */
+    scalar_combine_refined(r, zmid, 14u, 14u);
 }
 
 static void kmul_29(uint64_t * __restrict__ r,
@@ -188,8 +104,8 @@ static void kmul_29(uint64_t * __restrict__ r,
     uint64_t *child_buf = tb + 15u;
 
     /* Direct-write: z0 → r[0..29], z2 → r[30..57] */
-    clmul_leaf_n15(r, a, b);
-    clmul_leaf_n14(r + 30u, a + 15u, b + 15u);
+    clmul_leaf_comba_n15(r, a, b);
+    clmul_leaf_comba_n14(r + 30u, a + 15u, b + 15u);
 
     /* ta/tb preparation: scalar XOR (n1=14) */
     {
@@ -201,44 +117,10 @@ static void kmul_29(uint64_t * __restrict__ r,
         tb[14u] = b[14u];
     }
 
-    clmul_leaf_n15(zmid, ta, tb);
+    clmul_leaf_comba_n15(zmid, ta, tb);
 
-    /* Save overlap region r[n0..2*n0-1] to ta — scalar copy */
-    {
-        const uint64_t *cp_src = r + 15u;
-        uint64_t *cp_dst = ta;
-        for (size_t i = 0; i < 15u; i++)
-            cp_dst[i] = cp_src[i];
-    }
-
-    /* Loop 3A first half: i in [0, n0) — scalar XOR3 */
-    {
-        uint64_t *dst = r + 15u;
-        const uint64_t *zm_p = zmid;
-        const uint64_t *z0_p = r;
-        const uint64_t *z2_p = r + 30u;
-        for (size_t i = 0; i < 15u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
-
-    /* Loop 3A second half: i in [n0, 2*n1) — z0[i]=ta[i-n0] (saved copy) */
-    {
-        uint64_t *dst = r + 30u;
-        const uint64_t *zm_p = zmid + 15u;
-        const uint64_t *z0_p = ta;
-        const uint64_t *z2_p = r + 45u;
-        for (size_t i = 0; i < 13u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
-
-    /* Loop 3B: odd-n tail where z2 is absent, z0 from saved ta */
-    {
-        uint64_t *dst = r + 43u;
-        const uint64_t *zm_p = zmid + 28u;
-        const uint64_t *z0_p = ta + 13u;
-        for (size_t i = 0; i < 2u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i];
-    }
+    /* Refined one-pass combine (in place, no overlap save) */
+    scalar_combine_refined(r, zmid, 15u, 14u);
 }
 
 static void kmul_34(uint64_t * __restrict__ r,
@@ -265,33 +147,8 @@ static void kmul_34(uint64_t * __restrict__ r,
 
     kmul_17(zmid, ta, tb, child_buf);
 
-    /* Save overlap region r[n0..2*n0-1] to ta — scalar copy */
-    {
-        const uint64_t *cp_src = r + 17u;
-        uint64_t *cp_dst = ta;
-        for (size_t i = 0; i < 17u; i++)
-            cp_dst[i] = cp_src[i];
-    }
-
-    /* Loop 3A first half: i in [0, n0) — scalar XOR3 */
-    {
-        uint64_t *dst = r + 17u;
-        const uint64_t *zm_p = zmid;
-        const uint64_t *z0_p = r;
-        const uint64_t *z2_p = r + 34u;
-        for (size_t i = 0; i < 17u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
-
-    /* Loop 3A second half: i in [n0, 2*n1) — z0[i]=ta[i-n0] (saved copy) */
-    {
-        uint64_t *dst = r + 34u;
-        const uint64_t *zm_p = zmid + 17u;
-        const uint64_t *z0_p = ta;
-        const uint64_t *z2_p = r + 51u;
-        for (size_t i = 0; i < 17u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
+    /* Refined one-pass combine (in place, no overlap save) */
+    scalar_combine_refined(r, zmid, 17u, 17u);
 }
 
 static void kmul_35(uint64_t * __restrict__ r,
@@ -320,42 +177,8 @@ static void kmul_35(uint64_t * __restrict__ r,
 
     kmul_18(zmid, ta, tb, child_buf);
 
-    /* Save overlap region r[n0..2*n0-1] to ta — scalar copy */
-    {
-        const uint64_t *cp_src = r + 18u;
-        uint64_t *cp_dst = ta;
-        for (size_t i = 0; i < 18u; i++)
-            cp_dst[i] = cp_src[i];
-    }
-
-    /* Loop 3A first half: i in [0, n0) — scalar XOR3 */
-    {
-        uint64_t *dst = r + 18u;
-        const uint64_t *zm_p = zmid;
-        const uint64_t *z0_p = r;
-        const uint64_t *z2_p = r + 36u;
-        for (size_t i = 0; i < 18u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
-
-    /* Loop 3A second half: i in [n0, 2*n1) — z0[i]=ta[i-n0] (saved copy) */
-    {
-        uint64_t *dst = r + 36u;
-        const uint64_t *zm_p = zmid + 18u;
-        const uint64_t *z0_p = ta;
-        const uint64_t *z2_p = r + 54u;
-        for (size_t i = 0; i < 16u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
-
-    /* Loop 3B: odd-n tail where z2 is absent, z0 from saved ta */
-    {
-        uint64_t *dst = r + 52u;
-        const uint64_t *zm_p = zmid + 34u;
-        const uint64_t *z0_p = ta + 16u;
-        for (size_t i = 0; i < 2u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i];
-    }
+    /* Refined one-pass combine (in place, no overlap save) */
+    scalar_combine_refined(r, zmid, 18u, 17u);
 }
 
 static void kmul_36(uint64_t * __restrict__ r,
@@ -382,33 +205,8 @@ static void kmul_36(uint64_t * __restrict__ r,
 
     kmul_18(zmid, ta, tb, child_buf);
 
-    /* Save overlap region r[n0..2*n0-1] to ta — scalar copy */
-    {
-        const uint64_t *cp_src = r + 18u;
-        uint64_t *cp_dst = ta;
-        for (size_t i = 0; i < 18u; i++)
-            cp_dst[i] = cp_src[i];
-    }
-
-    /* Loop 3A first half: i in [0, n0) — scalar XOR3 */
-    {
-        uint64_t *dst = r + 18u;
-        const uint64_t *zm_p = zmid;
-        const uint64_t *z0_p = r;
-        const uint64_t *z2_p = r + 36u;
-        for (size_t i = 0; i < 18u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
-
-    /* Loop 3A second half: i in [n0, 2*n1) — z0[i]=ta[i-n0] (saved copy) */
-    {
-        uint64_t *dst = r + 36u;
-        const uint64_t *zm_p = zmid + 18u;
-        const uint64_t *z0_p = ta;
-        const uint64_t *z2_p = r + 54u;
-        for (size_t i = 0; i < 18u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
+    /* Refined one-pass combine (in place, no overlap save) */
+    scalar_combine_refined(r, zmid, 18u, 18u);
 }
 
 static void kmul_56(uint64_t * __restrict__ r,
@@ -435,33 +233,8 @@ static void kmul_56(uint64_t * __restrict__ r,
 
     kmul_28(zmid, ta, tb, child_buf);
 
-    /* Save overlap region r[n0..2*n0-1] to ta — scalar copy */
-    {
-        const uint64_t *cp_src = r + 28u;
-        uint64_t *cp_dst = ta;
-        for (size_t i = 0; i < 28u; i++)
-            cp_dst[i] = cp_src[i];
-    }
-
-    /* Loop 3A first half: i in [0, n0) — scalar XOR3 */
-    {
-        uint64_t *dst = r + 28u;
-        const uint64_t *zm_p = zmid;
-        const uint64_t *z0_p = r;
-        const uint64_t *z2_p = r + 56u;
-        for (size_t i = 0; i < 28u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
-
-    /* Loop 3A second half: i in [n0, 2*n1) — z0[i]=ta[i-n0] (saved copy) */
-    {
-        uint64_t *dst = r + 56u;
-        const uint64_t *zm_p = zmid + 28u;
-        const uint64_t *z0_p = ta;
-        const uint64_t *z2_p = r + 84u;
-        for (size_t i = 0; i < 28u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
+    /* Refined one-pass combine (in place, no overlap save) */
+    scalar_combine_refined(r, zmid, 28u, 28u);
 }
 
 static void kmul_57(uint64_t * __restrict__ r,
@@ -490,42 +263,8 @@ static void kmul_57(uint64_t * __restrict__ r,
 
     kmul_29(zmid, ta, tb, child_buf);
 
-    /* Save overlap region r[n0..2*n0-1] to ta — scalar copy */
-    {
-        const uint64_t *cp_src = r + 29u;
-        uint64_t *cp_dst = ta;
-        for (size_t i = 0; i < 29u; i++)
-            cp_dst[i] = cp_src[i];
-    }
-
-    /* Loop 3A first half: i in [0, n0) — scalar XOR3 */
-    {
-        uint64_t *dst = r + 29u;
-        const uint64_t *zm_p = zmid;
-        const uint64_t *z0_p = r;
-        const uint64_t *z2_p = r + 58u;
-        for (size_t i = 0; i < 29u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
-
-    /* Loop 3A second half: i in [n0, 2*n1) — z0[i]=ta[i-n0] (saved copy) */
-    {
-        uint64_t *dst = r + 58u;
-        const uint64_t *zm_p = zmid + 29u;
-        const uint64_t *z0_p = ta;
-        const uint64_t *z2_p = r + 87u;
-        for (size_t i = 0; i < 27u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
-
-    /* Loop 3B: odd-n tail where z2 is absent, z0 from saved ta */
-    {
-        uint64_t *dst = r + 85u;
-        const uint64_t *zm_p = zmid + 56u;
-        const uint64_t *z0_p = ta + 27u;
-        for (size_t i = 0; i < 2u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i];
-    }
+    /* Refined one-pass combine (in place, no overlap save) */
+    scalar_combine_refined(r, zmid, 29u, 28u);
 }
 
 static void kmul_69(uint64_t * __restrict__ r,
@@ -554,42 +293,8 @@ static void kmul_69(uint64_t * __restrict__ r,
 
     kmul_35(zmid, ta, tb, child_buf);
 
-    /* Save overlap region r[n0..2*n0-1] to ta — scalar copy */
-    {
-        const uint64_t *cp_src = r + 35u;
-        uint64_t *cp_dst = ta;
-        for (size_t i = 0; i < 35u; i++)
-            cp_dst[i] = cp_src[i];
-    }
-
-    /* Loop 3A first half: i in [0, n0) — scalar XOR3 */
-    {
-        uint64_t *dst = r + 35u;
-        const uint64_t *zm_p = zmid;
-        const uint64_t *z0_p = r;
-        const uint64_t *z2_p = r + 70u;
-        for (size_t i = 0; i < 35u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
-
-    /* Loop 3A second half: i in [n0, 2*n1) — z0[i]=ta[i-n0] (saved copy) */
-    {
-        uint64_t *dst = r + 70u;
-        const uint64_t *zm_p = zmid + 35u;
-        const uint64_t *z0_p = ta;
-        const uint64_t *z2_p = r + 105u;
-        for (size_t i = 0; i < 33u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
-
-    /* Loop 3B: odd-n tail where z2 is absent, z0 from saved ta */
-    {
-        uint64_t *dst = r + 103u;
-        const uint64_t *zm_p = zmid + 68u;
-        const uint64_t *z0_p = ta + 33u;
-        for (size_t i = 0; i < 2u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i];
-    }
+    /* Refined one-pass combine (in place, no overlap save) */
+    scalar_combine_refined(r, zmid, 35u, 34u);
 }
 
 static void kmul_70(uint64_t * __restrict__ r,
@@ -616,33 +321,8 @@ static void kmul_70(uint64_t * __restrict__ r,
 
     kmul_35(zmid, ta, tb, child_buf);
 
-    /* Save overlap region r[n0..2*n0-1] to ta — scalar copy */
-    {
-        const uint64_t *cp_src = r + 35u;
-        uint64_t *cp_dst = ta;
-        for (size_t i = 0; i < 35u; i++)
-            cp_dst[i] = cp_src[i];
-    }
-
-    /* Loop 3A first half: i in [0, n0) — scalar XOR3 */
-    {
-        uint64_t *dst = r + 35u;
-        const uint64_t *zm_p = zmid;
-        const uint64_t *z0_p = r;
-        const uint64_t *z2_p = r + 70u;
-        for (size_t i = 0; i < 35u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
-
-    /* Loop 3A second half: i in [n0, 2*n1) — z0[i]=ta[i-n0] (saved copy) */
-    {
-        uint64_t *dst = r + 70u;
-        const uint64_t *zm_p = zmid + 35u;
-        const uint64_t *z0_p = ta;
-        const uint64_t *z2_p = r + 105u;
-        for (size_t i = 0; i < 35u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
+    /* Refined one-pass combine (in place, no overlap save) */
+    scalar_combine_refined(r, zmid, 35u, 35u);
 }
 
 static void kmul_71(uint64_t * __restrict__ r,
@@ -671,42 +351,8 @@ static void kmul_71(uint64_t * __restrict__ r,
 
     kmul_36(zmid, ta, tb, child_buf);
 
-    /* Save overlap region r[n0..2*n0-1] to ta — scalar copy */
-    {
-        const uint64_t *cp_src = r + 36u;
-        uint64_t *cp_dst = ta;
-        for (size_t i = 0; i < 36u; i++)
-            cp_dst[i] = cp_src[i];
-    }
-
-    /* Loop 3A first half: i in [0, n0) — scalar XOR3 */
-    {
-        uint64_t *dst = r + 36u;
-        const uint64_t *zm_p = zmid;
-        const uint64_t *z0_p = r;
-        const uint64_t *z2_p = r + 72u;
-        for (size_t i = 0; i < 36u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
-
-    /* Loop 3A second half: i in [n0, 2*n1) — z0[i]=ta[i-n0] (saved copy) */
-    {
-        uint64_t *dst = r + 72u;
-        const uint64_t *zm_p = zmid + 36u;
-        const uint64_t *z0_p = ta;
-        const uint64_t *z2_p = r + 108u;
-        for (size_t i = 0; i < 34u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
-
-    /* Loop 3B: odd-n tail where z2 is absent, z0 from saved ta */
-    {
-        uint64_t *dst = r + 106u;
-        const uint64_t *zm_p = zmid + 70u;
-        const uint64_t *z0_p = ta + 34u;
-        for (size_t i = 0; i < 2u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i];
-    }
+    /* Refined one-pass combine (in place, no overlap save) */
+    scalar_combine_refined(r, zmid, 36u, 35u);
 }
 
 static void kmul_112(uint64_t * __restrict__ r,
@@ -733,33 +379,8 @@ static void kmul_112(uint64_t * __restrict__ r,
 
     kmul_56(zmid, ta, tb, child_buf);
 
-    /* Save overlap region r[n0..2*n0-1] to ta — scalar copy */
-    {
-        const uint64_t *cp_src = r + 56u;
-        uint64_t *cp_dst = ta;
-        for (size_t i = 0; i < 56u; i++)
-            cp_dst[i] = cp_src[i];
-    }
-
-    /* Loop 3A first half: i in [0, n0) — scalar XOR3 */
-    {
-        uint64_t *dst = r + 56u;
-        const uint64_t *zm_p = zmid;
-        const uint64_t *z0_p = r;
-        const uint64_t *z2_p = r + 112u;
-        for (size_t i = 0; i < 56u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
-
-    /* Loop 3A second half: i in [n0, 2*n1) — z0[i]=ta[i-n0] (saved copy) */
-    {
-        uint64_t *dst = r + 112u;
-        const uint64_t *zm_p = zmid + 56u;
-        const uint64_t *z0_p = ta;
-        const uint64_t *z2_p = r + 168u;
-        for (size_t i = 0; i < 56u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
+    /* Refined one-pass combine (in place, no overlap save) */
+    scalar_combine_refined(r, zmid, 56u, 56u);
 }
 
 static void kmul_113(uint64_t * __restrict__ r,
@@ -788,42 +409,8 @@ static void kmul_113(uint64_t * __restrict__ r,
 
     kmul_57(zmid, ta, tb, child_buf);
 
-    /* Save overlap region r[n0..2*n0-1] to ta — scalar copy */
-    {
-        const uint64_t *cp_src = r + 57u;
-        uint64_t *cp_dst = ta;
-        for (size_t i = 0; i < 57u; i++)
-            cp_dst[i] = cp_src[i];
-    }
-
-    /* Loop 3A first half: i in [0, n0) — scalar XOR3 */
-    {
-        uint64_t *dst = r + 57u;
-        const uint64_t *zm_p = zmid;
-        const uint64_t *z0_p = r;
-        const uint64_t *z2_p = r + 114u;
-        for (size_t i = 0; i < 57u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
-
-    /* Loop 3A second half: i in [n0, 2*n1) — z0[i]=ta[i-n0] (saved copy) */
-    {
-        uint64_t *dst = r + 114u;
-        const uint64_t *zm_p = zmid + 57u;
-        const uint64_t *z0_p = ta;
-        const uint64_t *z2_p = r + 171u;
-        for (size_t i = 0; i < 55u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
-
-    /* Loop 3B: odd-n tail where z2 is absent, z0 from saved ta */
-    {
-        uint64_t *dst = r + 169u;
-        const uint64_t *zm_p = zmid + 112u;
-        const uint64_t *z0_p = ta + 55u;
-        for (size_t i = 0; i < 2u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i];
-    }
+    /* Refined one-pass combine (in place, no overlap save) */
+    scalar_combine_refined(r, zmid, 57u, 56u);
 }
 
 static void kmul_138(uint64_t * __restrict__ r,
@@ -850,33 +437,8 @@ static void kmul_138(uint64_t * __restrict__ r,
 
     kmul_69(zmid, ta, tb, child_buf);
 
-    /* Save overlap region r[n0..2*n0-1] to ta — scalar copy */
-    {
-        const uint64_t *cp_src = r + 69u;
-        uint64_t *cp_dst = ta;
-        for (size_t i = 0; i < 69u; i++)
-            cp_dst[i] = cp_src[i];
-    }
-
-    /* Loop 3A first half: i in [0, n0) — scalar XOR3 */
-    {
-        uint64_t *dst = r + 69u;
-        const uint64_t *zm_p = zmid;
-        const uint64_t *z0_p = r;
-        const uint64_t *z2_p = r + 138u;
-        for (size_t i = 0; i < 69u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
-
-    /* Loop 3A second half: i in [n0, 2*n1) — z0[i]=ta[i-n0] (saved copy) */
-    {
-        uint64_t *dst = r + 138u;
-        const uint64_t *zm_p = zmid + 69u;
-        const uint64_t *z0_p = ta;
-        const uint64_t *z2_p = r + 207u;
-        for (size_t i = 0; i < 69u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
+    /* Refined one-pass combine (in place, no overlap save) */
+    scalar_combine_refined(r, zmid, 69u, 69u);
 }
 
 static void kmul_139(uint64_t * __restrict__ r,
@@ -905,42 +467,8 @@ static void kmul_139(uint64_t * __restrict__ r,
 
     kmul_70(zmid, ta, tb, child_buf);
 
-    /* Save overlap region r[n0..2*n0-1] to ta — scalar copy */
-    {
-        const uint64_t *cp_src = r + 70u;
-        uint64_t *cp_dst = ta;
-        for (size_t i = 0; i < 70u; i++)
-            cp_dst[i] = cp_src[i];
-    }
-
-    /* Loop 3A first half: i in [0, n0) — scalar XOR3 */
-    {
-        uint64_t *dst = r + 70u;
-        const uint64_t *zm_p = zmid;
-        const uint64_t *z0_p = r;
-        const uint64_t *z2_p = r + 140u;
-        for (size_t i = 0; i < 70u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
-
-    /* Loop 3A second half: i in [n0, 2*n1) — z0[i]=ta[i-n0] (saved copy) */
-    {
-        uint64_t *dst = r + 140u;
-        const uint64_t *zm_p = zmid + 70u;
-        const uint64_t *z0_p = ta;
-        const uint64_t *z2_p = r + 210u;
-        for (size_t i = 0; i < 68u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
-
-    /* Loop 3B: odd-n tail where z2 is absent, z0 from saved ta */
-    {
-        uint64_t *dst = r + 208u;
-        const uint64_t *zm_p = zmid + 138u;
-        const uint64_t *z0_p = ta + 68u;
-        for (size_t i = 0; i < 2u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i];
-    }
+    /* Refined one-pass combine (in place, no overlap save) */
+    scalar_combine_refined(r, zmid, 70u, 69u);
 }
 
 static void kmul_140(uint64_t * __restrict__ r,
@@ -967,33 +495,8 @@ static void kmul_140(uint64_t * __restrict__ r,
 
     kmul_70(zmid, ta, tb, child_buf);
 
-    /* Save overlap region r[n0..2*n0-1] to ta — scalar copy */
-    {
-        const uint64_t *cp_src = r + 70u;
-        uint64_t *cp_dst = ta;
-        for (size_t i = 0; i < 70u; i++)
-            cp_dst[i] = cp_src[i];
-    }
-
-    /* Loop 3A first half: i in [0, n0) — scalar XOR3 */
-    {
-        uint64_t *dst = r + 70u;
-        const uint64_t *zm_p = zmid;
-        const uint64_t *z0_p = r;
-        const uint64_t *z2_p = r + 140u;
-        for (size_t i = 0; i < 70u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
-
-    /* Loop 3A second half: i in [n0, 2*n1) — z0[i]=ta[i-n0] (saved copy) */
-    {
-        uint64_t *dst = r + 140u;
-        const uint64_t *zm_p = zmid + 70u;
-        const uint64_t *z0_p = ta;
-        const uint64_t *z2_p = r + 210u;
-        for (size_t i = 0; i < 70u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
+    /* Refined one-pass combine (in place, no overlap save) */
+    scalar_combine_refined(r, zmid, 70u, 70u);
 }
 
 static void kmul_141(uint64_t * __restrict__ r,
@@ -1022,42 +525,8 @@ static void kmul_141(uint64_t * __restrict__ r,
 
     kmul_71(zmid, ta, tb, child_buf);
 
-    /* Save overlap region r[n0..2*n0-1] to ta — scalar copy */
-    {
-        const uint64_t *cp_src = r + 71u;
-        uint64_t *cp_dst = ta;
-        for (size_t i = 0; i < 71u; i++)
-            cp_dst[i] = cp_src[i];
-    }
-
-    /* Loop 3A first half: i in [0, n0) — scalar XOR3 */
-    {
-        uint64_t *dst = r + 71u;
-        const uint64_t *zm_p = zmid;
-        const uint64_t *z0_p = r;
-        const uint64_t *z2_p = r + 142u;
-        for (size_t i = 0; i < 71u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
-
-    /* Loop 3A second half: i in [n0, 2*n1) — z0[i]=ta[i-n0] (saved copy) */
-    {
-        uint64_t *dst = r + 142u;
-        const uint64_t *zm_p = zmid + 71u;
-        const uint64_t *z0_p = ta;
-        const uint64_t *z2_p = r + 213u;
-        for (size_t i = 0; i < 69u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
-
-    /* Loop 3B: odd-n tail where z2 is absent, z0 from saved ta */
-    {
-        uint64_t *dst = r + 211u;
-        const uint64_t *zm_p = zmid + 140u;
-        const uint64_t *z0_p = ta + 69u;
-        for (size_t i = 0; i < 2u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i];
-    }
+    /* Refined one-pass combine (in place, no overlap save) */
+    scalar_combine_refined(r, zmid, 71u, 70u);
 }
 
 static void kmul_225(uint64_t * __restrict__ r,
@@ -1086,42 +555,8 @@ static void kmul_225(uint64_t * __restrict__ r,
 
     kmul_113(zmid, ta, tb, child_buf);
 
-    /* Save overlap region r[n0..2*n0-1] to ta — scalar copy */
-    {
-        const uint64_t *cp_src = r + 113u;
-        uint64_t *cp_dst = ta;
-        for (size_t i = 0; i < 113u; i++)
-            cp_dst[i] = cp_src[i];
-    }
-
-    /* Loop 3A first half: i in [0, n0) — scalar XOR3 */
-    {
-        uint64_t *dst = r + 113u;
-        const uint64_t *zm_p = zmid;
-        const uint64_t *z0_p = r;
-        const uint64_t *z2_p = r + 226u;
-        for (size_t i = 0; i < 113u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
-
-    /* Loop 3A second half: i in [n0, 2*n1) — z0[i]=ta[i-n0] (saved copy) */
-    {
-        uint64_t *dst = r + 226u;
-        const uint64_t *zm_p = zmid + 113u;
-        const uint64_t *z0_p = ta;
-        const uint64_t *z2_p = r + 339u;
-        for (size_t i = 0; i < 111u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
-
-    /* Loop 3B: odd-n tail where z2 is absent, z0 from saved ta */
-    {
-        uint64_t *dst = r + 337u;
-        const uint64_t *zm_p = zmid + 224u;
-        const uint64_t *z0_p = ta + 111u;
-        for (size_t i = 0; i < 2u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i];
-    }
+    /* Refined one-pass combine (in place, no overlap save) */
+    scalar_combine_refined(r, zmid, 113u, 112u);
 }
 
 static void kmul_226(uint64_t * __restrict__ r,
@@ -1148,33 +583,8 @@ static void kmul_226(uint64_t * __restrict__ r,
 
     kmul_113(zmid, ta, tb, child_buf);
 
-    /* Save overlap region r[n0..2*n0-1] to ta — scalar copy */
-    {
-        const uint64_t *cp_src = r + 113u;
-        uint64_t *cp_dst = ta;
-        for (size_t i = 0; i < 113u; i++)
-            cp_dst[i] = cp_src[i];
-    }
-
-    /* Loop 3A first half: i in [0, n0) — scalar XOR3 */
-    {
-        uint64_t *dst = r + 113u;
-        const uint64_t *zm_p = zmid;
-        const uint64_t *z0_p = r;
-        const uint64_t *z2_p = r + 226u;
-        for (size_t i = 0; i < 113u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
-
-    /* Loop 3A second half: i in [n0, 2*n1) — z0[i]=ta[i-n0] (saved copy) */
-    {
-        uint64_t *dst = r + 226u;
-        const uint64_t *zm_p = zmid + 113u;
-        const uint64_t *z0_p = ta;
-        const uint64_t *z2_p = r + 339u;
-        for (size_t i = 0; i < 113u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
+    /* Refined one-pass combine (in place, no overlap save) */
+    scalar_combine_refined(r, zmid, 113u, 113u);
 }
 
 static void kmul_277(uint64_t * __restrict__ r,
@@ -1203,42 +613,8 @@ static void kmul_277(uint64_t * __restrict__ r,
 
     kmul_139(zmid, ta, tb, child_buf);
 
-    /* Save overlap region r[n0..2*n0-1] to ta — scalar copy */
-    {
-        const uint64_t *cp_src = r + 139u;
-        uint64_t *cp_dst = ta;
-        for (size_t i = 0; i < 139u; i++)
-            cp_dst[i] = cp_src[i];
-    }
-
-    /* Loop 3A first half: i in [0, n0) — scalar XOR3 */
-    {
-        uint64_t *dst = r + 139u;
-        const uint64_t *zm_p = zmid;
-        const uint64_t *z0_p = r;
-        const uint64_t *z2_p = r + 278u;
-        for (size_t i = 0; i < 139u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
-
-    /* Loop 3A second half: i in [n0, 2*n1) — z0[i]=ta[i-n0] (saved copy) */
-    {
-        uint64_t *dst = r + 278u;
-        const uint64_t *zm_p = zmid + 139u;
-        const uint64_t *z0_p = ta;
-        const uint64_t *z2_p = r + 417u;
-        for (size_t i = 0; i < 137u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
-
-    /* Loop 3B: odd-n tail where z2 is absent, z0 from saved ta */
-    {
-        uint64_t *dst = r + 415u;
-        const uint64_t *zm_p = zmid + 276u;
-        const uint64_t *z0_p = ta + 137u;
-        for (size_t i = 0; i < 2u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i];
-    }
+    /* Refined one-pass combine (in place, no overlap save) */
+    scalar_combine_refined(r, zmid, 139u, 138u);
 }
 
 static void kmul_280(uint64_t * __restrict__ r,
@@ -1265,33 +641,8 @@ static void kmul_280(uint64_t * __restrict__ r,
 
     kmul_140(zmid, ta, tb, child_buf);
 
-    /* Save overlap region r[n0..2*n0-1] to ta — scalar copy */
-    {
-        const uint64_t *cp_src = r + 140u;
-        uint64_t *cp_dst = ta;
-        for (size_t i = 0; i < 140u; i++)
-            cp_dst[i] = cp_src[i];
-    }
-
-    /* Loop 3A first half: i in [0, n0) — scalar XOR3 */
-    {
-        uint64_t *dst = r + 140u;
-        const uint64_t *zm_p = zmid;
-        const uint64_t *z0_p = r;
-        const uint64_t *z2_p = r + 280u;
-        for (size_t i = 0; i < 140u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
-
-    /* Loop 3A second half: i in [n0, 2*n1) — z0[i]=ta[i-n0] (saved copy) */
-    {
-        uint64_t *dst = r + 280u;
-        const uint64_t *zm_p = zmid + 140u;
-        const uint64_t *z0_p = ta;
-        const uint64_t *z2_p = r + 420u;
-        for (size_t i = 0; i < 140u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
+    /* Refined one-pass combine (in place, no overlap save) */
+    scalar_combine_refined(r, zmid, 140u, 140u);
 }
 
 static void kmul_281(uint64_t * __restrict__ r,
@@ -1320,42 +671,8 @@ static void kmul_281(uint64_t * __restrict__ r,
 
     kmul_141(zmid, ta, tb, child_buf);
 
-    /* Save overlap region r[n0..2*n0-1] to ta — scalar copy */
-    {
-        const uint64_t *cp_src = r + 141u;
-        uint64_t *cp_dst = ta;
-        for (size_t i = 0; i < 141u; i++)
-            cp_dst[i] = cp_src[i];
-    }
-
-    /* Loop 3A first half: i in [0, n0) — scalar XOR3 */
-    {
-        uint64_t *dst = r + 141u;
-        const uint64_t *zm_p = zmid;
-        const uint64_t *z0_p = r;
-        const uint64_t *z2_p = r + 282u;
-        for (size_t i = 0; i < 141u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
-
-    /* Loop 3A second half: i in [n0, 2*n1) — z0[i]=ta[i-n0] (saved copy) */
-    {
-        uint64_t *dst = r + 282u;
-        const uint64_t *zm_p = zmid + 141u;
-        const uint64_t *z0_p = ta;
-        const uint64_t *z2_p = r + 423u;
-        for (size_t i = 0; i < 139u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
-
-    /* Loop 3B: odd-n tail where z2 is absent, z0 from saved ta */
-    {
-        uint64_t *dst = r + 421u;
-        const uint64_t *zm_p = zmid + 280u;
-        const uint64_t *z0_p = ta + 139u;
-        for (size_t i = 0; i < 2u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i];
-    }
+    /* Refined one-pass combine (in place, no overlap save) */
+    scalar_combine_refined(r, zmid, 141u, 140u);
 }
 
 static void kmul_450(uint64_t * __restrict__ r,
@@ -1382,33 +699,8 @@ static void kmul_450(uint64_t * __restrict__ r,
 
     kmul_225(zmid, ta, tb, child_buf);
 
-    /* Save overlap region r[n0..2*n0-1] to ta — scalar copy */
-    {
-        const uint64_t *cp_src = r + 225u;
-        uint64_t *cp_dst = ta;
-        for (size_t i = 0; i < 225u; i++)
-            cp_dst[i] = cp_src[i];
-    }
-
-    /* Loop 3A first half: i in [0, n0) — scalar XOR3 */
-    {
-        uint64_t *dst = r + 225u;
-        const uint64_t *zm_p = zmid;
-        const uint64_t *z0_p = r;
-        const uint64_t *z2_p = r + 450u;
-        for (size_t i = 0; i < 225u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
-
-    /* Loop 3A second half: i in [n0, 2*n1) — z0[i]=ta[i-n0] (saved copy) */
-    {
-        uint64_t *dst = r + 450u;
-        const uint64_t *zm_p = zmid + 225u;
-        const uint64_t *z0_p = ta;
-        const uint64_t *z2_p = r + 675u;
-        for (size_t i = 0; i < 225u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
+    /* Refined one-pass combine (in place, no overlap save) */
+    scalar_combine_refined(r, zmid, 225u, 225u);
 }
 
 static void kmul_451(uint64_t * __restrict__ r,
@@ -1437,42 +729,8 @@ static void kmul_451(uint64_t * __restrict__ r,
 
     kmul_226(zmid, ta, tb, child_buf);
 
-    /* Save overlap region r[n0..2*n0-1] to ta — scalar copy */
-    {
-        const uint64_t *cp_src = r + 226u;
-        uint64_t *cp_dst = ta;
-        for (size_t i = 0; i < 226u; i++)
-            cp_dst[i] = cp_src[i];
-    }
-
-    /* Loop 3A first half: i in [0, n0) — scalar XOR3 */
-    {
-        uint64_t *dst = r + 226u;
-        const uint64_t *zm_p = zmid;
-        const uint64_t *z0_p = r;
-        const uint64_t *z2_p = r + 452u;
-        for (size_t i = 0; i < 226u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
-
-    /* Loop 3A second half: i in [n0, 2*n1) — z0[i]=ta[i-n0] (saved copy) */
-    {
-        uint64_t *dst = r + 452u;
-        const uint64_t *zm_p = zmid + 226u;
-        const uint64_t *z0_p = ta;
-        const uint64_t *z2_p = r + 678u;
-        for (size_t i = 0; i < 224u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
-
-    /* Loop 3B: odd-n tail where z2 is absent, z0 from saved ta */
-    {
-        uint64_t *dst = r + 676u;
-        const uint64_t *zm_p = zmid + 450u;
-        const uint64_t *z0_p = ta + 224u;
-        for (size_t i = 0; i < 2u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i];
-    }
+    /* Refined one-pass combine (in place, no overlap save) */
+    scalar_combine_refined(r, zmid, 226u, 225u);
 }
 
 static void kmul_561(uint64_t * __restrict__ r,
@@ -1501,42 +759,8 @@ static void kmul_561(uint64_t * __restrict__ r,
 
     kmul_281(zmid, ta, tb, child_buf);
 
-    /* Save overlap region r[n0..2*n0-1] to ta — scalar copy */
-    {
-        const uint64_t *cp_src = r + 281u;
-        uint64_t *cp_dst = ta;
-        for (size_t i = 0; i < 281u; i++)
-            cp_dst[i] = cp_src[i];
-    }
-
-    /* Loop 3A first half: i in [0, n0) — scalar XOR3 */
-    {
-        uint64_t *dst = r + 281u;
-        const uint64_t *zm_p = zmid;
-        const uint64_t *z0_p = r;
-        const uint64_t *z2_p = r + 562u;
-        for (size_t i = 0; i < 281u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
-
-    /* Loop 3A second half: i in [n0, 2*n1) — z0[i]=ta[i-n0] (saved copy) */
-    {
-        uint64_t *dst = r + 562u;
-        const uint64_t *zm_p = zmid + 281u;
-        const uint64_t *z0_p = ta;
-        const uint64_t *z2_p = r + 843u;
-        for (size_t i = 0; i < 279u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
-
-    /* Loop 3B: odd-n tail where z2 is absent, z0 from saved ta */
-    {
-        uint64_t *dst = r + 841u;
-        const uint64_t *zm_p = zmid + 560u;
-        const uint64_t *z0_p = ta + 279u;
-        for (size_t i = 0; i < 2u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i];
-    }
+    /* Refined one-pass combine (in place, no overlap save) */
+    scalar_combine_refined(r, zmid, 281u, 280u);
 }
 
 static void kmul_901(uint64_t * __restrict__ r,
@@ -1565,42 +789,8 @@ static void kmul_901(uint64_t * __restrict__ r,
 
     kmul_451(zmid, ta, tb, child_buf);
 
-    /* Save overlap region r[n0..2*n0-1] to ta — scalar copy */
-    {
-        const uint64_t *cp_src = r + 451u;
-        uint64_t *cp_dst = ta;
-        for (size_t i = 0; i < 451u; i++)
-            cp_dst[i] = cp_src[i];
-    }
-
-    /* Loop 3A first half: i in [0, n0) — scalar XOR3 */
-    {
-        uint64_t *dst = r + 451u;
-        const uint64_t *zm_p = zmid;
-        const uint64_t *z0_p = r;
-        const uint64_t *z2_p = r + 902u;
-        for (size_t i = 0; i < 451u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
-
-    /* Loop 3A second half: i in [n0, 2*n1) — z0[i]=ta[i-n0] (saved copy) */
-    {
-        uint64_t *dst = r + 902u;
-        const uint64_t *zm_p = zmid + 451u;
-        const uint64_t *z0_p = ta;
-        const uint64_t *z2_p = r + 1353u;
-        for (size_t i = 0; i < 449u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-    }
-
-    /* Loop 3B: odd-n tail where z2 is absent, z0 from saved ta */
-    {
-        uint64_t *dst = r + 1351u;
-        const uint64_t *zm_p = zmid + 900u;
-        const uint64_t *z0_p = ta + 449u;
-        for (size_t i = 0; i < 2u; i++)
-            dst[i] ^= zm_p[i] ^ z0_p[i];
-    }
+    /* Refined one-pass combine (in place, no overlap save) */
+    scalar_combine_refined(r, zmid, 451u, 450u);
 }
 
 #endif

@@ -645,7 +645,14 @@ experiments:
       GCC sched1 off) promoted to src/ scalar_zb 2026-12-09, with ablation
       variant scalar_zb_ACBL (paper Tier 1 step 4 = ACB -> ACBL). GCC binary
       identical to T1LRni at all levels; eqcheck T1/T1R vs new shipped 1000/1000.
-      Tier 2 (T2LRv) not promoted (vector_rvv keeps the row-wise leaf).
+      Tier 2 (T2LRv) promoted to src/ vector_rvv 2026-12-11: shared Comba
+      leaves + scalar_combine_refined at n <= 29 + rvv_combine_refined above,
+      GCC sched1 off TU-wide except the n >= 10 leaves (HQC_RVV_LEAF_SCHED=3,
+      fastest of 4 settings at every level). K3 vs old vector_rvv: vect_mul
+      -25.1 / -23.6 / -25.4%, KEM -9.3 / -11.2 / -12.7%; Tier 2 is 5.1 / 7.0 /
+      10.1% faster than Tier 1. Tier 1 and Tier 3 code unchanged (identical
+      objects / byte-identical headers). eqcheck 1000/1000, Spike KAT + CT
+      trace + Zvkt ok, dudect dev polymul and fixed-sk KEM no leakage.
     path: experiments/EXP-zbc-regleaf
     hardware_class: scalar_zbc
     target_levels: [HQC-128, HQC-192, HQC-256]
@@ -678,6 +685,15 @@ experiments:
           hqc128: {T2: 918437, T2LRv_x: 854968, T2LRv_ni: 857585}
           hqc192: {T2: 2164929, T2LRv_x: 1956207, T2LRv_ni: 2023053}
           hqc256: {T2: 4156347, T2LRv_x: 3719899, T2LRv_ni: 3659751}
+        vect_mul_cycles_promo_t2_session:
+          hqc128: {T2PRE: 57855, T2S0: 45844, T2S1: 43975, T2S2: 43327, T2S3: 43327, T2LRv_x: 43870, T2LRv_ni: 45917, SHIPPED: 45679}
+          hqc192: {T2PRE: 170300, T2S0: 137776, T2S1: 132297, T2S2: 130105, T2S3: 130105, T2LRv_x: 132475, T2LRv_ni: 137711, SHIPPED: 139830}
+          hqc256: {T2PRE: 354579, T2S0: 267318, T2S2: 275352, T2S3: 264495, T2LRv_x: 277563, T2LRv_ni: 267193, SHIPPED: 294052}
+        kem_cycles_promo_t2_session:
+          hqc128: {T2PRE: 959562, T2S0: 885824, T2S1: 879931, T2S2: 870616, SHIPPED: 957965}
+          hqc192: {T2PRE: 2205177, T2S0: 1999556, T2S1: 1968401, T2S2: 1957529, SHIPPED: 2381399}
+          hqc256: {T2PRE: 4126192, T2S0: 3607720, T2S2: 3661374, T2S3: 3600429, SHIPPED: 4869496}
+        dudect_t2_shipped: {polymul_hqc128: "no leakage, n=100000, t1=-0.294 t2=-0.596", polymul_hqc192: "no leakage, n=100000, t1=0.190 t2=1.216", polymul_hqc256: "no leakage, n=100000, t1=-1.369 t2=-0.073", kemfsk_hqc128: "no leakage, n=100000, t1=0.240 t2=-1.442", kemfsk_hqc192: "no leakage, n=100000, t1=3.778 t2=3.278 (repeat 0.662 / -0.243)", kemfsk_hqc256: "no leakage, n=100000, t1=0.364 t2=-1.158"}
         dudect_polymul: {T2LRv_x_hqc128: "no leakage, n=100000, t1=0.495 t2=0.657", T2LRv_ni_hqc256: "no leakage, n=100000, t1=-0.269 t2=-0.907", T2Lni_hqc128: "no leakage, n=100000, t1=1.625 t2=1.836", T2Lni_hqc256: "no leakage, n=100000, t1=0.115 t2=0.998", T1LRni_hqc128: "no leakage, n=100000, t1=1.627 t2=0.995", T1LRni_hqc256: "no leakage, n=100000, t1=0.545 t2=1.437", TC3LR16x_hqc128: "no leakage, n=100000, t1=0.681 t2=1.696", TC3LR16x_hqc256: "no leakage, n=100000, t1=-0.535 t2=-0.469"}
   - id: EXP-rvv-t2-opt
     date: 2026-12-09
