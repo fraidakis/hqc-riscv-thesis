@@ -1074,6 +1074,43 @@ experiments:
           hqc256: {T1_SHIPPED: 754003, T1_RMSP: 406298, T1_MO: 677651, T1_MORMSP: 326291, T2_SHIPPED: 401180, T2_MOV: 289007, T3_SHIPPED: 352157, T3_MOV: 265938}
         dudect_rs: {result: "no leakage in 18/18 (T1_SHIPPED, T1_MO, T2_SHIPPED, T2_MOV, T3_SHIPPED, T3_MOV x 128/192/256)", n: 100000, max_abs_t: {T1_MO: 0.960, T2_MOV: 1.416, T3_MOV: 2.159, shipped: 1.255}}
         dudect_kem_fixed_sk: {result: "no leakage in 18/18 (T1_SHIPPED, T1_MORMSP, T2_SHIPPED, T2_MOV, T3_SHIPPED, T3_MOV x 128/192/256)", n: 100000, max_abs_t: {T1_MORMSP: 3.097, T2_MOV: 1.687, T3_MOV: 1.166, shipped: 1.996}}
+  - id: EXP-keccak-rvv-x100
+    date: 2026-12-11
+    hypothesis: >
+      Earlier vector Keccaks were judged on the in-order X60 or by Spike
+      instret, and never fed 2+ real states. HQC has balanced independent
+      streams (encaps: hash_h(ek) || h expansion; decaps: hash_j, hash_h, h
+      expansion, dk->y), and the X100 is out of order, so a base-RVV SoA
+      (Tier 2 march, no Zvbb) or hybrid scalar+vector permutation over two
+      states may beat two scalar calls. Gate: <= 0.85x of two scalar calls.
+    status: deprecated
+    verdict: >
+      Gate failed in the probe, Phase 2 not started. K3 X100: base-RVV SoA
+      permutation 6213 cycles for 1-4 states (vl does not matter at VLEN 256)
+      vs 1111 for the shipped scalar one; two states 2.80x slower (V2), hybrid
+      3.02x (H1), four states 1.40x per state. The vector unit issues one
+      logic op per cycle and shifts take 2 cycles; a base-RVV round is ~212
+      vector ops vs ~130 scalar ops at IPC 3.4. Even single-cycle shifts would
+      give >= 1275 cycles/state at vl=4. Tier 3 (Zvbb vror/vandn, T3 march):
+      3559 cycles for 1-4 states; two states 1.60x slower (V2), hybrid 1.66x
+      (H1); only a 4-state lockstep wins (0.80x), which HQC's unbalanced
+      streams (decaps ~33/17/17/3 permutations) can't use. vror costs 2 cycles
+      like the shifts. All kernels bit-exact (1000 states).
+    path: experiments/dropped/EXP-keccak-rvv-x100
+    hardware_class: standard_vector_rvv_only
+    target_levels: [HQC-128, HQC-192, HQC-256]
+    target_variant: vector_rvv, vector_zvk
+    metrics:
+      k3:
+        measured: 2026-12-11
+        tool: SpacemiT X100 (K3), GCC 15.2, -O3 -march=rv64gcv_zbc_zba, core 7, best of 9 x 4000 calls, median of 3 rounds (session p1)
+        permutation_cycles_per_call: {S1: 1111, S2: 2222, V1: 6213, V2: 6213, V4: 6213, Vn2: 6513, H1: 6711, H2: 6711}
+        cycles_per_op_lmul1: {vxor: 1.0, vand: 1.0, vnot: 1.0, vsll: 2.0, rotate_3op: 4.75, scalar_xor: 0.36}
+      k3_t3:
+        measured: 2026-12-11
+        tool: SpacemiT X100 (K3), GCC 15.2, -O3 -march=rv64gcv_zbc_zba_zvbc_zvbb -DT3, core 7, best of 9 x 4000 calls, median of 3 rounds (session p2, T2 and T3 interleaved)
+        permutation_cycles_per_call: {S1: 1110, S2: 2222, V1: 3559, V2: 3559, V4: 3560, Vn2: 3639, H1: 3681, H2: 3681}
+        cycles_per_op_lmul1: {vandn: 1.0, vror: 2.0}
   - id: EXP-rm-rvv-batch
     date: 2026-12-11
     hypothesis: >
