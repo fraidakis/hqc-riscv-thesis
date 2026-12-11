@@ -54,6 +54,49 @@ T1 − T2 KEM gap by component, cycles (T1 write/gen from perf, rest from the T1
   Tier 1's Comba polymul at every level (−73k / −178k / −357k).
 - T3 has the same write/gen cost as T2 (same RVV code); its gap to T1 is the polymul.
 
+## Session s2: component breakdown of the shipped tree (2026-12-11, `data/k3/summary-s2.md`)
+
+Re-run on HEAD 39340ce8 (KWS Keccak, Zkt-safe marches, message-only RS + SWAR RM on T1,
+Comba leaf in T2). It was built from a clean `git archive` in `~/hqc-head-s2` on cloudv,
+because the shared `~/hqc-tier1-opt` copy held another session's uncommitted T2 polymul.
+3 interleaved rounds, kinds `kem split`, 17:44:52–17:45:15 Greek time, no other job on the
+host. T1 = shipped (LTO); T1's shares come from the T1nl split (no LTO, KEM within 1%).
+The instrumented split totals are within 0.6% of the plain KEM.
+
+The message-only RS decoders link no `fft.c`, so `build_extra.sh` now drops the FFT wraps,
+and `kem_split.c` compiles its FFT wrappers out with `-DSPLIT_NO_FFT` (fft column = 0).
+
+Share of KEM cycles (keypair + encaps + decaps), from the split:
+
+| L | Tier | KEM cycles | polymul | Keccak | RM | RS | sample | support write | encode | other |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 128 | T1 | 956,472 | 28.3% | 18.3% | 8.8% | 4.9% | 6.4% | 28.3% | 1.7% | 3.2% |
+| 128 | T2 | 866,182 | 29.6% | 20.0% | 10.7% | 2.9% | 18.4% | 13.3% | 1.8% | 3.2% |
+| 128 | T3 | 1,292,562 | 53.1% | 13.4% | 7.1% | 1.5% | 12.4% | 8.9% | 1.3% | 2.2% |
+| 192 | T1 | 2,377,559 | 35.4% | 13.7% | 4.6% | 2.6% | 5.5% | 34.3% | 1.1% | 2.8% |
+| 192 | T2 | 1,962,297 | 39.9% | 16.8% | 6.9% | 1.5% | 12.8% | 17.6% | 1.4% | 2.9% |
+| 192 | T3 | 3,284,973 | 64.4% | 10.1% | 4.1% | 0.7% | 7.7% | 10.6% | 0.8% | 1.7% |
+| 256 | T1 | 4,784,658 | 37.8% | 10.7% | 3.8% | 3.5% | 4.6% | 36.4% | 1.3% | 2.0% |
+| 256 | T2 | 3,594,202 | 44.5% | 13.9% | 6.0% | 2.0% | 9.4% | 20.1% | 1.5% | 2.5% |
+| 256 | T3 | 5,320,757 | 62.9% | 9.4% | 4.1% | 0.9% | 6.3% | 13.6% | 1.0% | 1.7% |
+
+Findings:
+- **T2/T3 sampling is 2.6x slower than T1's** (L128: 160.5k vs 61.1k cycles, while executing 3x
+  fewer instructions; L192 251k vs 133k, L256 337k vs 217k). `sample` is rejection sampling
+  minus Keccak minus the support write, and T2/T3 run the RVV branch of
+  `support_contains_value` (`src/vector.c`): an LMUL=8 `vmseq`/`vor`, a `vslidedown`
+  OR-reduction and a vector store, then a scalar load, for every candidate. T1 runs the
+  scalar branch of the same function. Using it in T2/T3 would save ~100k cycles at L128 (~11%
+  of the T2 KEM), ~118k at L192 and ~120k at L256. This is the largest cheap opportunity left;
+  it needs KAT, a CT trace and dudect.
+- **The T2 RVV RM decoder is slower than T1's SWAR scalar RM:** 93k vs 83k, 135k vs 111k and
+  217k vs 178k cycles at L128/192/256 (measured before EXP-rm-rvv-batch was promoted in 60be7762).
+- The support write is the biggest non-polymul item at L192/L256 for T2 (17.6–20.1%); RVV
+  already makes it 2.3x faster than T1's scalar write.
+- Keccak: 13.9–20.0% of T2. Vector Keccak is ruled out (EXP-keccak-rvv-x100).
+- T3's polymul is 2.7x T2's at L128 (688k vs 258k; Zvbc `vclmul` on the X100, see
+  EXP-t3t2-attrib). It is 53–64% of T3, which is why T3 is the slowest tier on the K3.
+
 ## Files
 
 | file | purpose |
@@ -79,6 +122,10 @@ tar xzf ~/Thesis/archive/t1t2-support-raw-2026-12-10.tar.gz -C experiments
 python3 experiments/EXP-t1t2-support/analyze.py experiments/EXP-t1t2-support/data/k3/raw-s1 \
   experiments/EXP-t1t2-support/data/k3/perf_attr.csv
 ```
+
+Session s2: `data/k3/summary-s2.md` is tracked. The 63 per-round CSVs and the campaign log
+(`raw-s2/`, 65 files with the summary) are in `~/Thesis/archive/t1t2-support-raw-s2-2026-12-11.tar.gz`
+(`tar xzf … -C experiments`, then `analyze.py experiments/EXP-t1t2-support/data/k3/raw-s2`).
 
 The perf pass (21:16:45-21:19:19 host time) shared core 7 with an EXP-rm-swar
 timing run of another session. Shares are per-process user cycles and agree with
