@@ -1,7 +1,8 @@
 /* experiments/EXP-zbc-regleaf/gf2x_rvv_regleaf.c
  *
  * Tier 2 (vector_rvv) with the Comba leaf. The shipped Tier 2 tree
- * (src/mult/karatsuba_rvv/karatsuba_rvv_specialized_gen.h) calls
+ * (src/mult/karatsuba_rvv/karatsuba_rvv_specialized_gen.h, now kept in
+ * experiments/dropped/snapshots/karatsuba_rvv_pre_comba/) calls
  * clmul_leaf_n8/9/14/15 directly, so this wrapper:
  *   1. defines the Comba leaves (regleaf_leaves_gen.h),
  *   2. suppresses the shipped row-wise leaf header and renames its four
@@ -43,8 +44,9 @@
 #endif
 
 #if T2TREE
-/* Resolved relative to src/mult/karatsuba_rvv/ (the including file). */
-#define RVV_ABLATION_HEADER "../../../experiments/EXP-zbc-regleaf/t2_tree_hooks.h"
+/* Resolved relative to the directory of TIER2_SRC (the including file):
+ * <snapshot>/karatsuba_rvv/ -> experiments/EXP-zbc-regleaf/. */
+#define RVV_ABLATION_HEADER "../../../../EXP-zbc-regleaf/t2_tree_hooks.h"
 #endif
 
 #if REGLEAF
@@ -55,8 +57,10 @@
 #define clmul_leaf_n15 clmul_leaf_comba_n15
 #endif
 
-/* TIER2_SRC: overridable so run_sim.sh can point at a renamed copy. */
+/* TIER2_SRC: the Tier 2 source as it was before the T2LRv promotion
+ * (2026-12-11), so the T2* tags keep measuring what they measured before.
+ * The shipped src/mult/karatsuba_rvv/gf2x_clmul.c is now T2LRv itself. */
 #ifndef TIER2_SRC
-#define TIER2_SRC "../../src/mult/karatsuba_rvv/gf2x_clmul.c"
+#define TIER2_SRC "../dropped/snapshots/karatsuba_rvv_pre_comba/karatsuba_rvv/gf2x_clmul.c"
 #endif
 #include TIER2_SRC

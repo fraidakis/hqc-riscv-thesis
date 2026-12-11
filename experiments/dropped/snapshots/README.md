@@ -14,6 +14,7 @@ each promoted step can be traced back to the code it replaced.
 | `karatsuba_zbc_pre_ap2` | `gf2x_clmul.c` | AP-2 fixed-tree specialization |
 | `karatsuba_zbc_pre_comba` | `gf2x_clmul.c` (row-wise leaf + refined combine, EXP-zbc-regleaf T1R) | product-scanning (Comba) leaf, EXP-zbc-regleaf T1LRni |
 | `karatsuba_zbc_pre_leafmerge` | `src/mult/karatsuba_zbc/clmul_leaf_specialized.h` (four hand-written row-wise leaves, last row peeled) | one generic row-wise leaf with the last row folded into the loop (changes `vector_rvv` and `scalar_zb_ACB` codegen; Spike instret within +0.9%/−0.4%) |
+| `karatsuba_rvv_pre_comba` | `src/mult/karatsuba_rvv/gf2x_clmul.c` + `karatsuba_rvv_specialized_gen.h`, with the row-wise `karatsuba_zbc/clmul_leaf_specialized.h` they include (kept in the `src/mult` layout so the relative includes resolve; EXP-zbc-regleaf's `gf2x_rvv_regleaf.c` builds its T2* tags from it) | Comba leaf + refined combine in `vector_rvv`, EXP-zbc-regleaf T2LRv |
 | `karatsuba_zvbc_pre_ap2` | `src/mult/karatsuba_zvbc/gf2x_vclmul.c` | AP-2 fixed-tree specialization (see `notes.md`) |
 | `fips202_zbb_pre_kws` | `src/common/fips202_zbb.c` (wrapper around the vendor `fips202.c`) | word-wise absorb/squeeze + permutation flags, EXP-keccak-scalar-opt KWS |
 | `reed_solomon_pre_msgonly` | `src/decode/reed_solomon_{scalar,rvv,zvbc}.c` and `src/decode/fft_zvbc.c` (additive FFT root finding + Forney over all n1 positions) | message-only correction, EXP-rs-msg-only (MO on `scalar_zb`, MOV on `vector_rvv`/`vector_zvk`); `fft_zvbc.c` was removed from `src/` |

@@ -12,9 +12,17 @@
 #define COMBA_CLMULH(x, y) __riscv_clmulh_64((x), (y))
 /* Zero-instruction ordering barrier between columns (see emit_comba_leaf). */
 #define COMBA_COLUMN_BARRIER(...) __asm__ volatile("" : __VA_ARGS__)
+/* Function attributes for leaves n <= 9 (SMALL) and larger (LARGE).
+ * Default: out of line. vector_rvv overrides SMALL (see its gf2x_clmul.c). */
+#ifndef COMBA_LEAF_ATTR_SMALL
+#define COMBA_LEAF_ATTR_SMALL __attribute__((noinline))
+#endif
+#ifndef COMBA_LEAF_ATTR_LARGE
+#define COMBA_LEAF_ATTR_LARGE __attribute__((noinline))
+#endif
 
 /* n=8: 64 clmul + 64 clmulh, row blocks [(0, 8)]. */
-static __attribute__((noinline))
+static COMBA_LEAF_ATTR_SMALL
 void clmul_leaf_comba_n8(uint64_t * __restrict__ r,
                           const uint64_t * __restrict__ a,
                           const uint64_t * __restrict__ b)
@@ -234,7 +242,7 @@ void clmul_leaf_comba_n8(uint64_t * __restrict__ r,
 }
 
 /* n=9: 81 clmul + 81 clmulh, row blocks [(0, 9)]. */
-static __attribute__((noinline))
+static COMBA_LEAF_ATTR_SMALL
 void clmul_leaf_comba_n9(uint64_t * __restrict__ r,
                           const uint64_t * __restrict__ a,
                           const uint64_t * __restrict__ b)
@@ -498,7 +506,7 @@ void clmul_leaf_comba_n9(uint64_t * __restrict__ r,
 }
 
 /* n=14: 196 clmul + 196 clmulh, row blocks [(0, 5), (5, 10), (10, 14)]. */
-static __attribute__((noinline))
+static COMBA_LEAF_ATTR_LARGE
 void clmul_leaf_comba_n14(uint64_t * __restrict__ r,
                           const uint64_t * __restrict__ a,
                           const uint64_t * __restrict__ b)
@@ -1188,7 +1196,7 @@ void clmul_leaf_comba_n14(uint64_t * __restrict__ r,
 }
 
 /* n=15: 225 clmul + 225 clmulh, row blocks [(0, 4), (4, 8), (8, 12), (12, 15)]. */
-static __attribute__((noinline))
+static COMBA_LEAF_ATTR_LARGE
 void clmul_leaf_comba_n15(uint64_t * __restrict__ r,
                           const uint64_t * __restrict__ a,
                           const uint64_t * __restrict__ b)

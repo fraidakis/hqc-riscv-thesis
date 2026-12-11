@@ -6,7 +6,10 @@ Supports backends via --mode:
                   or memset recomposition. noinit also writes
                   clmul_leaf_comba_gen.h (product-scanning leaves, selected in
                   the tree's leaf dispatch by HQC_COMBA_LEAF=1)
-  --mode rvv      RVV: direct-write z0/z2 to r, inline RVV intrinsics, tuned LMUL
+  --mode rvv      RVV (vector_rvv): the zbc tree with the Comba leaves of
+                  clmul_leaf_comba_gen.h and the refined one-pass combine;
+                  nodes above RVV_HYBRID_THRESHOLD do the ta/tb prep and the
+                  combine with RVV (rvv_xor_u64 / rvv_combine_refined)
   --mode rvv_noD  RVV vectorized recomposition without direct-write (ablation)
   --mode rvv_D    RVV direct-write tree with all-scalar ta/tb prep + recomposition
                   (ablation vector_rvv_D: D without V; hybrid threshold forced
@@ -112,6 +115,10 @@ def collect_leaf_sizes(roots: list[int], threshold: int) -> list[int]:
 # Operands held in GPRs at once: 28 allocatable minus r and the lo/hi chains.
 COMBA_MAX_PINNED = 19
 COMBA_LEAF_FILE = "clmul_leaf_comba_gen.h"
+# Leaves n <= this get COMBA_LEAF_ATTR_SMALL, the rest COMBA_LEAF_ATTR_LARGE.
+# Both default to noinline; an includer can override them per size class
+# (vector_rvv: GCC sched1 helps n <= 9 and hurts n >= 10, EXP-rvv-t2-opt t2probe).
+COMBA_SMALL_MAX = 9
 
 
 def _comba_chain(var: str, terms: list[str]) -> list[str]:
@@ -137,7 +144,7 @@ def emit_comba_leaf(n: int) -> str:
     blocks = [(i0, min(n, i0 + h)) for i0 in range(0, n, h)]
     L = []
     L.append(f"/* n={n}: {n * n} clmul + {n * n} clmulh, row blocks {blocks}. */")
-    L.append("static __attribute__((noinline))")
+    L.append("static " + ("COMBA_LEAF_ATTR_SMALL" if n <= COMBA_SMALL_MAX else "COMBA_LEAF_ATTR_LARGE"))
     L.append(f"void clmul_leaf_comba_n{n}(uint64_t * __restrict__ r,")
     L.append("                          const uint64_t * __restrict__ a,")
     L.append("                          const uint64_t * __restrict__ b)")
@@ -193,6 +200,14 @@ def generate_comba_leaves(sizes: list[int], threshold: int) -> str:
         "#define COMBA_CLMULH(x, y) __riscv_clmulh_64((x), (y))",
         "/* Zero-instruction ordering barrier between columns (see emit_comba_leaf). */",
         "#define COMBA_COLUMN_BARRIER(...) __asm__ volatile(\"\" : __VA_ARGS__)",
+        f"/* Function attributes for leaves n <= {COMBA_SMALL_MAX} (SMALL) and larger (LARGE).",
+        " * Default: out of line. vector_rvv overrides SMALL (see its gf2x_clmul.c). */",
+        "#ifndef COMBA_LEAF_ATTR_SMALL",
+        "#define COMBA_LEAF_ATTR_SMALL __attribute__((noinline))",
+        "#endif",
+        "#ifndef COMBA_LEAF_ATTR_LARGE",
+        "#define COMBA_LEAF_ATTR_LARGE __attribute__((noinline))",
+        "#endif",
         "",
     ]
     for n in sizes:
@@ -208,15 +223,9 @@ def child_call(dst: str, xa: str, xb: str, n: int, leaf_fn: str, threshold: int,
         if leaf_fn == "zvbc":
             return f"vclmul_leaf({dst}, {xa}, {xb}, {n}u);"
         # scalar / rvv
-        if leaf_style == "noinit" and mode == "rvv":
-            if n == 8:
-                return f"clmul_leaf_n8({dst}, {xa}, {xb});"
-            if n == 9:
-                return f"clmul_leaf_n9({dst}, {xa}, {xb});"
-            if n == 14:
-                return f"clmul_leaf_n14({dst}, {xa}, {xb});"
-            if n == 15:
-                return f"clmul_leaf_n15({dst}, {xa}, {xb});"
+        # rvv: the product-scanning leaves shared with scalar_zb
+        if leaf_style == "noinit" and mode == "rvv" and n in (8, 9, 14, 15):
+            return f"clmul_leaf_comba_n{n}({dst}, {xa}, {xb});"
         # rvv_noD uses same specialized leaves as rvv
         if leaf_style == "noinit" and mode == "rvv_noD":
             if n == 8:
@@ -689,6 +698,17 @@ def _helper_recomposition_directwrite(lines: list[str], n0: int, n1: int) -> Non
         lines.append(f"    rvv_xor3_u64(r + {rm_off}u, zmid + {two_n1}u, ta + {ta_off}u, (const uint64_t *)0, {rem}u);")
 
 
+def _rvv_helper_recomposition_refined(lines: list[str], n0: int, n1: int) -> None:
+    """Emit the refined one-pass combine in RVV (rvv mode, n > RVV_HYBRID_THRESHOLD).
+
+    Same formula as _scalar_helper_recomposition_directwrite, computed in place by
+    rvv_combine_refined (karatsuba_rvv/gf2x_clmul.c): 6 vector loads + 2 stores
+    per strip, no overlap save.
+    """
+    lines.append(f"    /* Refined one-pass combine in RVV (in place, no overlap save) */")
+    lines.append(f"    rvv_combine_refined(r, zmid, {n0}u, {n1}u);")
+
+
 def _scalar_helper_recomposition_directwrite(lines: list[str], n0: int, n1: int) -> None:
     """Emit the one-pass refined Karatsuba combine for the pure-scalar (zbc) variant.
 
@@ -853,7 +873,13 @@ def emit_function(n: int, mode: str, threshold: int, leaf_style: str = "noinit")
     lines.append(f"    {child_call('zmid', 'ta', 'tb', n0, leaf_fn, threshold, leaf_style, mode)}")
     lines.append("")
 
-    if mode in ("rvv", "zvbc"):
+    if mode == "rvv":
+        # Refined one-pass combine: scalar at the bottom levels, RVV above
+        if n <= RVV_HYBRID_THRESHOLD:
+            _scalar_helper_recomposition_directwrite(lines, n0, n1)
+        else:
+            _rvv_helper_recomposition_refined(lines, n0, n1)
+    elif mode == "zvbc":
         # Hybrid: use scalar recomposition at bottom levels, helper calls at upper
         if n <= RVV_HYBRID_THRESHOLD:
             _scalar_recomposition_directwrite(lines, n0, n1)

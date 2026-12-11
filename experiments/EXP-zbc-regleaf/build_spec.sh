@@ -18,6 +18,7 @@ spec_make() {
                  "EXTRA_CFLAGS=-fno-tree-vectorize -DABLATION_WORDLEVEL=1 -DABLATION_NOINIT=1 -DABLATION_AP2=1") ;;
     ACBL)    MK=(POLYMUL=scalar_zb DECODE=ref POLYMUL_SRC=src/mult/karatsuba_zbc/ablation/gf2x_clmul_ablation.c
                  "EXTRA_CFLAGS=-fno-tree-vectorize -DABLATION_WORDLEVEL=1 -DABLATION_NOINIT=1 -DABLATION_AP2=1 -DABLATION_REGLEAF=1") ;;
+    T2S*)    MK=(POLYMUL=vector_rvv DECODE=rvv "EXTRA_CFLAGS=-fno-tree-vectorize ${CFG[$1]}") ;;
     T2*)     MK=(POLYMUL=vector_rvv DECODE=rvv POLYMUL_SRC=$E/gf2x_rvv_regleaf.c
                  "EXTRA_CFLAGS=-fno-tree-vectorize ${CFG[$1]}") ;;
     *)       MK=(POLYMUL=scalar_zb DECODE=ref POLYMUL_SRC=$E/gf2x_clmul_regleaf.c
@@ -32,7 +33,9 @@ spec_post() {  # T L O: eqcheck vs shipped scalar_zb (not for the SHIPPED / T2 /
   local F="-O2 -march=rv64gc_zbc_zbb_zbs -Wno-stringop-overflow -DSECURITY_LEVEL=$L -DHQC_$L
     -Ivendor/hqc-ref/src/common/hqc-$P -Ivendor/hqc-ref/src/ref/hqc-$P
     -Ivendor/hqc-ref/src/common -Ivendor/hqc-ref/src/ref -Isrc/common -Iinclude"
-  if [[ $T == T2* ]]; then
+  if [[ $T == T2S* ]]; then
+    gcc ${F/rv64gc_/rv64gcv_} -fno-tree-vectorize ${CFG[$T]} -Dvect_mul=vm_x -c src/mult/karatsuba_rvv/gf2x_clmul.c -o $O/x_$L.o
+  elif [[ $T == T2* ]]; then
     gcc ${F/rv64gc_/rv64gcv_} -fno-tree-vectorize ${CFG[$T]} -Dvect_mul=vm_x -c $E/gf2x_rvv_regleaf.c -o $O/x_$L.o
   else
     gcc $F ${CFG[$T]} -Dvect_mul=vm_x -c $E/gf2x_clmul_regleaf.c -o $O/x_$L.o

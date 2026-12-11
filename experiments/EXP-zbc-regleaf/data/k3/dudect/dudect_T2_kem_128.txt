@@ -1,0 +1,16 @@
+taskset -c 7 ./build-hw/dudect_kem_hqc128_vector_rvv
+[dudect] target=crypto_kem_dec variant=vector_rvv level=128
+[dudect] N_MAX=100000 BATCH_SIZE=5000 T_THRESHOLD=4.5 PERCENTILE=95
+[dudect] WARNING: CPU governor is 'userspace', not 'performance'.
+  Run: echo performance | sudo tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor
+[dudect] perf counters validated (test: 7867 cycles)
+[dudect] PRNG seed: 263cdafff07e02d0 64540788da121ae6 b728fd302a8ff9dc 0760eb4645496937
+[dudect] Class A: fixed (sk, pk, ct) generated
+[dudect] Class B: fresh keypair + encaps
+[dudect] input buffers: sk=11 MB, ct=21 MB
+[dudect] CSV output: results/ct_verify/dudect/dudect_kem_hqc128_vector_rvv.csv
+[dudect] warm-up batch completed (discarded)
+[dudect] batch   1: n=   5000  t1= -7.709  t2= -5.893
+
+[dudect] RESULT: LEAKAGE DETECTED (target=crypto_kem_dec variant=vector_rvv level=128 n=5000 t1=-7.709 t2=-5.893)
+make: *** [Makefile.hw:648: run] Error 1

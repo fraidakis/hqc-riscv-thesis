@@ -391,7 +391,7 @@ ablation file uses the same helper, so `scalar_zb_ACB` is T1R as well. The Comba
 `scalar_zb` is now T1LRni: Comba leaves out of line, refined combine, and GCC's pre-RA
 scheduler off for the whole TU (GCC-guarded pragma at the top of `gf2x_clmul.c`). Tier 2
 (`vector_rvv`) is not part of this promotion. It keeps the row-wise leaves of
-`clmul_leaf_specialized.h`, which also stay for `scalar_zb_ACB`. T2LRv is a separate later step.
+`clmul_leaf_specialized.h`, which also stay for `scalar_zb_ACB`. T2LRv is a separate later step (done 2026-12-11, see "Promotion of T2LRv to `src/`").
 
 - **Code:**
   - `scripts/gen/gen_karatsuba_specialized.py --mode zbc` now also writes
@@ -485,12 +485,100 @@ products. It leaves out the per-column loop overhead.
   which reorders the products, and n=9 then has 80 ld / 71 sd instead of 39 / 39. The layout was
   dropped; the shipped header is unchanged.
 
+## Promotion of T2LRv to `src/` (2026-12-11)
+
+`vector_rvv` (Tier 2) is now T2LRv: Tier 1's algorithm, with the vector unit doing the linear loops of
+the upper nodes. It has the same Comba leaves (with the column barrier) and the same refined one-pass
+combine as `scalar_zb`, and RVV prep and combine at nodes n > 29.
+
+**Code:**
+- `scripts/gen/gen_karatsuba_specialized.py --mode rvv`:
+  - The leaves call `clmul_leaf_comba_n*`.
+  - Nodes n ≤ 29 emit `scalar_combine_refined`, and nodes above emit `rvv_combine_refined`. The prep
+    is unchanged (scalar below 29, `rvv_xor_u64` above).
+  - `zbc`, the zbc memset header and `zvbc` (including the build-time per-VLEN headers) regenerate
+    byte-identically. `rvv_D` (ablation `vector_rvv_D`) follows the rvv tree, so it is now Tier 1's
+    algorithm, all-scalar, in the RVV TU.
+- `src/mult/karatsuba_rvv/gf2x_clmul.c`:
+  - Includes `../karatsuba_zbc/clmul_leaf_comba_gen.h` and the new shared
+    `../karatsuba_zbc/karatsuba_combine_refined.h`.
+  - `rvv_combine_refined` is `t2_comb_v_refined` from `t2_tree_hooks.h` (m2, in place).
+  - `rvv_copy_u64`, `rvv_xor3_u64` and the row-wise leaf include are gone.
+- The Comba header's leaves now carry `COMBA_LEAF_ATTR_SMALL` (n ≤ 9) / `COMBA_LEAF_ATTR_LARGE`
+  (n ≥ 10). Both default to `noinline`, so Tier 1 is unchanged: GCC 15.2 (cross and K3 native)
+  emits an identical polymul object at all levels, for `scalar_zb` and `scalar_zb_ACBL`.
+- The pre-change Tier 2 is in `experiments/dropped/snapshots/karatsuba_rvv_pre_comba/`.
+  `gf2x_rvv_regleaf.c` now builds its T2* tags from that snapshot, so they keep their meaning, and the
+  new tag `T2PRE` is the old shipped Tier 2 (GCC: same code as `HEAD`'s file).
+
+**sched1 setting** (`HQC_RVV_LEAF_SCHED`). Sessions promo-t2 and promo-t2s3, 5 rounds, load
+2.2–4.7; tables in `data/k3/summary-promo-t2.md`. Same binary: S1 = S0 at L256, and S3 = S2 at L128/192.
+
+| vect_mul cycles | HQC-128 | HQC-192 | HQC-256 |
+|---|---|---|---|
+| T2PRE (old `vector_rvv`) | 57,855 | 170,300 | 354,579 |
+| S0: sched1 on | 45,844 | 137,776 | 267,318 / 266,996 |
+| S1: off in the n ≤ 9 leaves (= LEAF_MIX) | 43,975 | 132,297 | (= S0) |
+| S2: off TU-wide (as Tier 1) | **43,327** | **130,105** | 275,352 / 275,452 |
+| **S3: off TU-wide, on for the n ≥ 10 leaves** | (= S2) | (= S2) | **264,495** |
+| T2LRv_x / T2LRv_ni (wrapper, continuity) | 43,870 / 45,917 | 132,475 / 137,711 | 277,563 / 267,193 |
+| Tier 1 (`scalar_zb`) | 45,679 | 139,830 | 294,052 |
+
+At L256 the two values are from session promo-t2 / promo-t2s3, and S3 only ran in promo-t2s3.
+
+- **S3 is the fastest at every level and is the default.**
+  - At L128/192 it is 1.5% / 1.7% faster than S1. Turning sched1 off for the tree and the RVV code
+    helps too, not only the n ≤ 9 leaves.
+  - At L256 it is 0.9% faster than S0 (non-overlapping ranges) and 4.0% faster than S2. sched1 helps
+    the n = 14/15 leaves: S2 brings them down from 1,316 / 1,490 to 981 / 1,103 instructions, but
+    they run slower.
+- The wrapper tags reproduce their earlier sessions: T2LRv_x 43.9k vs 44.3k, T2LRv_ni 267.2k vs 266.8k.
+
+**Shipped (S3) vs the old Tier 2:**
+
+| | HQC-128 | HQC-192 | HQC-256 |
+|---|---|---|---|
+| vect_mul cycles | −25.1% (1.34x) | −23.6% (1.31x) | −25.4% (1.34x) |
+| KEM cycles (rvv decoder) | 870,616 (−9.3%) | 1,957,529 (−11.2%) | 3,600,429 (−12.7%) |
+| vect_mul vs Tier 1 | 0.949x (Tier 2 5.1% faster) | 0.930x | 0.899x |
+| K3 GCC vect_mul instret | 123,688 (−18%) | 371,816 (−18%) | 823,801 (−21%) |
+
+The HQC-256 rows compare S3 (session promo-t2s3) with T2PRE (session promo-t2). S0 is 0.1% apart
+between the two sessions. Tier 2 is ahead of Tier 1 at every level again.
+
+**Correctness and constant time:**
+- **Bit-exact:** K3 eqcheck 1000/1000 vs `src/` `scalar_zb` for every T2* tag at every level.
+  `hw_build_fast.sh` lists `T2` (`src/` as-is) and `T2S3` as the same binary at every level (mul
+  and kem), so the timings and the dudect runs cover the shipped code.
+- **Spike** (CMake, clang):
+  - ctest 33/33. `run_kat.sh --variant vector_rvv` 100/100 at all levels.
+  - `run_ct_trace.sh --variant vector_rvv --level all` 12/12.
+  - `check_zvkt.py --scalar` ok.
+  - Spike vect_mul instret 123,927 / 372,696 / 1,116,826 vs T2PRE 149,127 / 449,802 / 1,039,817.
+    clang ignores the GCC attributes and spills the Comba leaves (see Caveats), so L256 rises in
+    Spike instret while it falls 21% in K3 GCC instret.
+- **dudect** (dev, 100k, core 7), `data/k3/dudect/dudect_T2*_*.txt`:
+  - polymul passes at L128 / 192 / 256: t1/t2 −0.29/−0.60, 0.19/1.22, −1.37/−0.07.
+  - KEM with a fixed sk (`-DDUDECT_KEM_FIXED_SK=1`, `kemfsk`) passes at L128 / 192 / 256:
+    0.24/−1.44, 3.78/3.28 (repeat 0.66/−0.24), 0.36/−1.16.
+  - The stock KEM harness flags L128 (t1 −7.7) and L256 (−8.7) after 5k samples. It flags T2PRE the
+    same way (L128 t1 −7.2). This is the per-key sampler timing that EXP-rm-swar found, not this change.
+
+**Now stale, not refreshed here** (same as for Tier 1):
+- the `vector_rvv*` `*_latest.csv` files (sim, k3, ablation);
+- the thesis ch06/ch08 Tier 2 numbers, figures and prose, and the deck;
+- the paper's Tier 2 paragraph. It cites T2LRv_ni (46,187 / 137,897 / 266,815), which is now
+  43,327 / 130,105 / 264,495, and it still has the gem5 O3 4-wide + Spike TODO;
+- the `run_ablation.sh` Tier 2 step "scalar_zb → vector_rvv_V". It now measures the RVV prep and
+  combine on top of Tier 1's algorithm.
+
 ## Data
 
 Tracked: `data/k3/summary.md`, `summary-t2.md`, `summary-t2r.md` (tables from
 `scripts/experiments/summarize_k3.py`), `data/k3/dudect/*.txt`, `data/spike_kat_instret.txt`, `data/k3/summary-abl22.md` (2x2 ablation),
 `data/k3/summary-promo.md` (T1R promotion check), `data/k3/summary-promo-comba.md` and
-`data/k3/perf_stat_promo_comba.md` (T1LRni promotion check).
+`data/k3/perf_stat_promo_comba.md` (T1LRni promotion check), `data/k3/summary-promo-t2.md` (T2LRv
+promotion and Tier 2 sched1 setting).
 
 Not tracked: the raw per-round timing CSVs of the three sessions (`data/k3/raw/`,
 `raw-t2/`, `raw-t2r/`, 960 files). They are archived outside the repo, with the full
@@ -519,6 +607,14 @@ table `data/k3/perf_stat_promo_comba.md`) are archived with the `data/` tree as 
 (191 files) in `~/Thesis/archive/zbc-regleaf-raw-promo-comba-2026-12-09.tar.gz`. Regenerate with
 `tar xzf <archive> -C experiments` and
 `python3 scripts/experiments/summarize_k3.py experiments/EXP-zbc-regleaf/data/k3/raw-promo-comba --base T1R`.
+
+The 231 raw files of the T2LRv promotion sessions (`raw-promo-t2/`, 200 CSVs + `campaign.log`;
+`raw-promo-t2s3/`, 30 CSVs; tracked summary `data/k3/summary-promo-t2.md`, dudect logs
+`data/k3/dudect/dudect_T2*_*.txt`) are archived with the `data/` tree as of that session (266 files) in
+`~/Thesis/archive/zbc-regleaf-raw-promo-t2-2026-12-11.tar.gz`. Regenerate with
+`tar xzf <archive> -C experiments` and
+`python3 scripts/experiments/summarize_k3.py experiments/EXP-zbc-regleaf/data/k3/raw-promo-t2 --base T2PRE`
+(and `raw-promo-t2s3 --base T2S0`).
 
 ## Reproduce
 

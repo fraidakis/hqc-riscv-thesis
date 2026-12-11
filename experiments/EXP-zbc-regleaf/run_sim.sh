@@ -12,13 +12,17 @@ source "$REPO/$E/cfg.sh"
 TAG=$1; LEVELS=${2:-"128 192 256"}
 WORK="${WORK:-${TMPDIR:-/tmp}/exp-zbc-regleaf}"
 TREE=$(exp_sim_tree "$TAG")
-if [[ $TAG == T2* ]]; then   # Tier 2 through the wrapper; shipped source kept as a renamed copy
+if [[ $TAG == T2 || $TAG == T2S* ]]; then   # shipped Tier 2 (T2LRv) from src/, CFG macros on top
   VAR=vector_rvv DEC=rvv D=src/mult/karatsuba_rvv
-  cp "$TREE/$D/gf2x_clmul.c" "$TREE/$D/gf2x_clmul_orig.c"
-  SRCF=gf2x_rvv_regleaf.c; PRE='#define TIER2_SRC "../../src/mult/karatsuba_rvv/gf2x_clmul_orig.c"'
+  cp "$TREE/$D/gf2x_clmul.c" "$TREE/$D/gf2x_clmul_src.c"
+  { exp_cfg_defines "$TAG"; echo '#include "gf2x_clmul_src.c"'; } >"$TREE/$D/gf2x_clmul.c"
 else
-  VAR=scalar_zb DEC=ref D=src/mult/karatsuba_zbc; SRCF=gf2x_clmul_regleaf.c; PRE=""
+  if [[ $TAG == T2* ]]; then   # Tier 2 through the wrapper (pre-T2LRv snapshot, see gf2x_rvv_regleaf.c)
+    VAR=vector_rvv DEC=rvv D=src/mult/karatsuba_rvv SRCF=gf2x_rvv_regleaf.c
+  else
+    VAR=scalar_zb DEC=ref D=src/mult/karatsuba_zbc SRCF=gf2x_clmul_regleaf.c
+  fi
+  { exp_cfg_defines "$TAG"
+    echo "#include \"../../../$E/$SRCF\""; } >"$TREE/$D/gf2x_clmul.c"
 fi
-{ echo "$PRE"; exp_cfg_defines "$TAG"
-  echo "#include \"../../../$E/$SRCF\""; } >"$TREE/$D/gf2x_clmul.c"
 exp_spike_run "$TREE" "$DEC" "$VAR" "$TAG" "$LEVELS"
