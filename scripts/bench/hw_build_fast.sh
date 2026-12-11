@@ -26,17 +26,18 @@
 #      shared across tags. Same principle as ccache's preprocessor mode.
 #   3. Identity check: the VERIFY tags are rebuilt with the original make -B
 #      into SPEC_OUT_ROOT/.verify/ and compared with cmp. Any mismatch fails.
-#   4. Never runs while a timing job is active; builds stay off TIMING_CORE.
+#   4. Never runs while a timing job is active; builds stay off the timing cores.
 #
 # Env: KINDS, N_ITER, N_WARMUP override the SPEC defaults.
 #   J           parallel jobs (default: number of build CPUs)
-#   BUILD_CPUS  taskset CPU list (default: this process's allowed CPUs minus TIMING_CORE)
-#   TIMING_CORE core the timing scripts pin to (7)
+#   BUILD_CPUS  taskset CPU list (default: this process's allowed CPUs minus TIMING_CORES)
+#   TIMING_CORES cores the timing scripts pin to (default: CORES, else "3 7", as
+#               scripts/experiments/lib_exp.sh; the old TIMING_CORE=7 still works)
 #   VERIFY      auto (default: first tag + first LTO tag) | all | none | "TAG ..."
 #   FRESH=1     empty the object cache first (it persists across runs; keys
 #               include the compiler identity, so a toolchain change misses)
 #   FORCE=1     build even though a timing job seems active
-#   BUSY_RE     pgrep -f regex for timing jobs (default k3_run|k3_probe|k3_campaign|k3_dudect|run_cfg.sh)
+#   BUSY_RE     pgrep -f regex for timing jobs (default k3_run|k3_probe|k3_campaign|k3_dudect|k3_screen|run_cfg.sh)
 set -uo pipefail
 [[ $# -ge 1 && -f $1 ]] || { sed -n '2,42p' "$0"; exit 2; }
 SPEC=$(realpath "$1")
@@ -45,7 +46,7 @@ source "$SPEC"
 TAGS=${2:-$SPEC_TAGS}; LEVELS=${3:-"128 192 256"}
 KINDS=${KINDS:-$SPEC_KINDS}
 export N_ITER=${N_ITER:-$SPEC_N_ITER} N_WARMUP=${N_WARMUP:-$SPEC_N_WARMUP}
-TIMING_CORE=${TIMING_CORE:-7}
+TIMING_CORES=${TIMING_CORES:-${TIMING_CORE:-${CORES:-3 7}}}
 VERIFY=${VERIFY:-auto}
 R=$SPEC_OUT_ROOT
 ST=$R/.fast; CACHE=$R/.objcache
@@ -61,15 +62,17 @@ for k in $KINDS; do [[ $k =~ ^(kem|mul|decode|keccak)$ ]] || die "unknown kind $
 for T in $TAGS; do spec_tag_ok "$T" || die "unknown tag $T"; done
 re='[^A-Za-z0-9_ ]'; [[ $TAGS =~ $re ]] && die "tag names must be [A-Za-z0-9_]"
 
-# ── 0. Never build while timing; pin off the timing core ────────────────────
+# ── 0. Never build while timing; pin off the timing cores ───────────────────
 anc=" "; p=$$; while (( p > 1 )); do anc+="$p "; p=$(awk '{print $4}' /proc/$p/stat); done
-busy=""   # timing scripts by name, or any of my processes pinned to the timing core alone
-for q in $( { pgrep -f "${BUSY_RE:-k3_run|k3_probe|k3_campaign|k3_dudect|run_cfg.sh}"
-              for q in $(pgrep -u "$(id -u)"); do
-                [[ $(awk '/^Cpus_allowed_list/{print $2}' /proc/$q/status 2>/dev/null) == "$TIMING_CORE" ]] && echo $q
-              done; } | sort -un); do
+busy=""   # timing scripts by name, or any user process pinned to a single CPU (a measurement)
+for q in $( { pgrep -f "${BUSY_RE:-k3_run|k3_probe|k3_campaign|k3_dudect|k3_screen|run_cfg.sh}"
+              grep -H '^Cpus_allowed_list:' /proc/[0-9]*/status 2>/dev/null |
+                awk -F'[/:\t ]+' '$NF ~ /^[0-9]+$/ {print $3}' |
+                while read -r q; do [[ -n $(tr -d '\0' 2>/dev/null <"/proc/$q/cmdline") ]] && echo "$q"; done
+            } | sort -un); do
   [[ $anc == *" $q "* ]] && continue
-  busy+=" $q($(tr '\0' ' ' </proc/$q/cmdline 2>/dev/null | cut -c1-60))"
+  cmd=$(tr '\0' ' ' 2>/dev/null </proc/$q/cmdline) && [[ -n $cmd ]] || continue   # already gone
+  busy+=" $q(${cmd:0:60})"
 done
 if [[ -n $busy && ${FORCE:-0} != 1 ]]; then
   die "timing job(s) active on this host:$busy -- FORCE=1 to build anyway"
@@ -77,7 +80,7 @@ fi
 if [[ -z ${BUILD_CPUS:-} ]]; then
   BUILD_CPUS=$(awk '/^Cpus_allowed_list/{print $2}' /proc/self/status | tr ',' '\n' |
                while IFS=- read -r a b; do seq "$a" "${b:-$a}"; done |
-               while read -r c; do [[ $c == "$TIMING_CORE" ]] || echo "$c"; done | paste -sd,)
+               while read -r c; do [[ " $TIMING_CORES " == *" $c "* ]] || echo "$c"; done | paste -sd,)
 fi
 taskset -pc "$BUILD_CPUS" $$ >/dev/null || die "taskset $BUILD_CPUS failed"
 J=${J:-$(tr ',' '\n' <<<"$BUILD_CPUS" | wc -l)}
