@@ -31,9 +31,9 @@ xof_get_bytes                 zext.w   # requested output length (public)
 prng_get_bytes                zext.w   # requested output length (public)
 
 # Zba address arithmetic in the decoder (RS, RM): indices are public loop counters.
-# (The additive FFT entries went with the message-only RS promotion, EXP-rs-msg-only.)
+# (The additive FFT entries went with the message-only RS promotion, EXP-rs-msg-only; the
+# reed_muller_decode entry went with the batched RVV RM decoder, EXP-rm-rvv-batch, which emits no Zba.)
 reed_solomon_decode           sh?add*  # stack arrays indexed by public loop counters (reed_solomon_*.c)
-reed_muller_decode            sh?add   # vector spill slots (sp + k*vlenb) and strip-mined row pointers (reed_muller_rvv.c)
 gf_generate                   sh1add   # builds the public gf_exp/gf_log tables from the field polynomial: &log[elt] (gf.c)
 gf_generate                   zext.w   # loop bound 2^m - 1 (gf.c)
 

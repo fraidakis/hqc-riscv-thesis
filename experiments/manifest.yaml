@@ -1065,3 +1065,61 @@ experiments:
           hqc256: {T1_SHIPPED: 754003, T1_RMSP: 406298, T1_MO: 677651, T1_MORMSP: 326291, T2_SHIPPED: 401180, T2_MOV: 289007, T3_SHIPPED: 352157, T3_MOV: 265938}
         dudect_rs: {result: "no leakage in 18/18 (T1_SHIPPED, T1_MO, T2_SHIPPED, T2_MOV, T3_SHIPPED, T3_MOV x 128/192/256)", n: 100000, max_abs_t: {T1_MO: 0.960, T2_MOV: 1.416, T3_MOV: 2.159, shipped: 1.255}}
         dudect_kem_fixed_sk: {result: "no leakage in 18/18 (T1_SHIPPED, T1_MORMSP, T2_SHIPPED, T2_MOV, T3_SHIPPED, T3_MOV x 128/192/256)", n: 100000, max_abs_t: {T1_MORMSP: 3.097, T2_MOV: 1.687, T3_MOV: 1.166, shipped: 1.996}}
+  - id: EXP-rm-rvv-batch
+    date: 2026-12-11
+    hypothesis: >
+      After the RS/RM promotions the Tier 2 decoder is no faster than Tier 1 on
+      the K3 (L192 decode 164.6k vs 164.4k cycles) while retiring 5x fewer
+      instructions: it is latency-bound. The RVV RM decoder vectorizes inside
+      one codeword (seven Hadamard passes of strided loads through memory, a
+      peak search ending in a vslidedown tree); measured IPC 0.16, ~78% of the
+      Tier 2 decode. Vectorizing across codewords (one lane = one codeword, one
+      register = one coefficient) turns the transform into register add/sub and
+      the peak search into an element-wise compare + vmerge scan, with no
+      cross-lane operation, so it should run several times faster.
+    status: promoted_to_stable
+    verdict: >
+      Promoted 2026-12-11 into src/decode/reed_muller_rvv.c (vector_rvv and
+      vector_zvk); the per-codeword decoder is in
+      experiments/dropped/snapshots/reed_muller_rvv_pre_batch/. Strips of
+      VLMAX(e16, m1) codewords: strided e16 loads + nibble-wise copy sums,
+      WHT index bits 0..3 in 16 registers, bits 4..6 in 8, then an in-order
+      per-lane peak scan (strict >, vendor tie-break). Zvkt-only, no spills,
+      VLEN-agnostic. K3 split (perf_event, 3 rounds): RM 93.5k/134.7k/218.9k ->
+      13.9k/19.8k/29.6k cycles (6.7/6.8/7.4x, IPC 0.16 -> 0.77). K3 session r1
+      (5 rounds), decode bench T2 3.01/3.37/2.84x, T3 3.38/3.75/3.38x; KEM T2
+      -9.2/-5.9/-5.2%, T3 -5.9/-3.5/-3.5%. Tier 2 decode is now 3.1-3.4x
+      faster than Tier 1 (was level at L192). Spike instret barely moves
+      (decaps -0.2%). eqcheck vs the per-codeword decoder 6002/6002 per level
+      (K3, GCC 15.2, run twice); hw_build_fast T2_SHIPPED/T2_RMB/T3_RMB
+      byte-identical to make -B. Promoted tree on Spike: KAT 6/6, check_zvkt.py --scalar 6/6, CT trace 6/6; the now-unused reed_muller_decode sh?add allowlist entry was removed.
+      dudect dev (100k), K3: no leakage in 15/15 (RM decoder alone, fixed vs random received word: T2_RMB, T3_RMB, T2_SHIPPED; decaps with a fixed sk: T2_RMB, T3_RMB; all levels; max |t| 2.29). Plain Makefile.hw builds of the promoted tree have the same reed_muller_decode code as the timed binaries (only two PC-relative ld offsets differ). Not yet done: dudect publish mode, VLEN 128/512 checks. Next steps (notes.md): RS is now 65-71% of the Tier 2
+      decode; measure its stages on the K3, then inversion-free BM (all
+      tiers) and vectorized BM updates on Tier 2.
+    path: experiments/EXP-rm-rvv-batch
+    promoted_to: src/decode/reed_muller_rvv.c
+    target_levels: [HQC-128, HQC-192, HQC-256]
+    target_variant: vector_rvv, vector_zvk
+    metrics:
+      k3:
+        measured: 2026-12-11
+        tool: SpacemiT X100 (K3), GCC 15.2, Makefile.hw via hw_build_fast.sh, core 7, 5 interleaved rounds x N_ITER=1000 (session r1), median of per-run medians
+        rm_split_cycles: {hqc128: {shipped: 93508, batched: 13945}, hqc192: {shipped: 134657, batched: 19784}, hqc256: {shipped: 218898, batched: 29641}}
+        rs_split_cycles: {rvv: {hqc128: 25804, hqc192: 29245, hqc256: 72501}, zvbc: {hqc128: 19365, hqc192: 22087, hqc256: 49817}}
+        decode_cycles:
+          hqc128: {T1_SHIPPED: 123567, T2_SHIPPED: 118593, T2_RMB: 39458, T3_SHIPPED: 112128, T3_RMB: 33148}
+          hqc192: {T1_SHIPPED: 164401, T2_SHIPPED: 164583, T2_RMB: 48891, T3_SHIPPED: 156558, T3_RMB: 41744}
+          hqc256: {T1_SHIPPED: 334450, T2_SHIPPED: 289518, T2_RMB: 101770, T3_SHIPPED: 266982, T3_RMB: 78942}
+        dudect_rm: {result: "no leakage in 9/9 (T2_RMB, T3_RMB, T2_SHIPPED x 128/192/256)", n: 100000, max_abs_t: 2.292}
+        dudect_kem_fixed_sk: {result: "no leakage in 6/6 (T2_RMB, T3_RMB x 128/192/256)", n: 100000, max_abs_t: 1.740}
+        kem_cycles:
+          hqc128: {T1_SHIPPED: 954951, T2_SHIPPED: 872258, T2_RMB: 791824, T3_SHIPPED: 1296290, T3_RMB: 1219840}
+          hqc192: {T1_SHIPPED: 2379430, T2_SHIPPED: 1956695, T2_RMB: 1840328, T3_SHIPPED: 3267466, T3_RMB: 3152263}
+          hqc256: {T1_SHIPPED: 4860693, T2_SHIPPED: 3600200, T2_RMB: 3412343, T3_SHIPPED: 5332258, T3_RMB: 5143316}
+      spike:
+        measured: 2026-12-11
+        tool: spike (run_sim.sh, GCC toolchain, N_ITER=1)
+        decaps_instret:
+          vector_rvv: {hqc128: {SHIPPED: 851821, RMB: 850536}, hqc192: {SHIPPED: 1997449, RMB: 1993866}, hqc256: {SHIPPED: 4720798, RMB: 4713429}}
+          vector_zvk: {hqc128: {SHIPPED: 669541, RMB: 668256}, hqc192: {SHIPPED: 1477311, RMB: 1473728}, hqc256: {SHIPPED: 2387331, RMB: 2379962}}
+        kat: {vector_rvv: 3/3 levels, vector_zvk: 3/3 levels}

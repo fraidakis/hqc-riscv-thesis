@@ -153,7 +153,7 @@ set(SCALAR_CT_DECODE_SOURCES
 # the message positions only and need no FFT (EXP-rs-msg-only); the vendor
 # reed_solomon.c paths (scalar_ref, rm_rvv_* ablations) still link fft.c.
 if(HQC_DECODE_IMPL STREQUAL "rvv")
-    # Phase 3a: RVV RM FHT decoder (reed_muller_rvv.c).
+    # RVV RM decoder batched across codewords (reed_muller_rvv.c, EXP-rm-rvv-batch).
     # Phase 3b baseline: RVV RS path with Axis A syndrome vectorisation only
     #                   (reed_solomon_rvv.c).
     set(DECODE_SOURCES
