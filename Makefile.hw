@@ -58,9 +58,9 @@ KECCAK_LABEL ?= ref
 
 # DECODE: decode implementation for the decode micro-benchmark
 #   ref       — vendor scalar reed_muller + reed_solomon WITHOUT Zbc (baseline)
-#   scalar_zb — vendor scalar RM/RS with CT value barriers (src/decode/*_scalar.c), WITH Zbc clmul gf_mul
-#   rvv       — RVV vectorized reed_muller + reed_solomon
-#   zvbc      — Zvbc vectorized RS + iterative FFT
+#   scalar_zb — scalar RM (SWAR) + message-only RS with CT value barriers (src/decode/*_scalar.c), WITH Zbc clmul gf_mul
+#   rvv       — RVV vectorized reed_muller + reed_solomon (message-only)
+#   zvbc      — RVV RM + Zvbc vectorized RS (message-only)
 #   rm_rvv_E  — ablation: RVV expand_and_sum only (hadamard+peaks scalar) + Zbc RS
 #   rm_rvv_EH — ablation: RVV expand_and_sum + hadamard (peaks scalar) + Zbc RS
 #   rm_rvv_EHP — ablation: full RVV RM (E+H+P) + Zbc RS (isolates RM from RS)
@@ -220,7 +220,8 @@ endif
 
 # ── KEM decode source selection (controlled by DECODE variable) ───────────────
 # ref/scalar_zb: scalar_ref keeps the unmodified vendor RM/RS (baseline); the
-# other variants get the copies with value barriers (src/decode/*_scalar.c).
+# other variants get src/decode/*_scalar.c. The src/decode RS decoders are
+# message-only and need no FFT; only the vendor reed_solomon.c links fft.c.
 ifneq ($(filter ref scalar_zb,$(DECODE)),)
   ifeq ($(POLYMUL),scalar_ref)
     KEM_DECODE_SOURCES := $(VENDOR)/src/ref/reed_muller.c \
@@ -228,17 +229,14 @@ ifneq ($(filter ref scalar_zb,$(DECODE)),)
                           $(VENDOR)/src/common/fft.c
   else
     KEM_DECODE_SOURCES := $(SRC)/decode/reed_muller_scalar.c \
-                          $(SRC)/decode/reed_solomon_scalar.c \
-                          $(VENDOR)/src/common/fft.c
+                          $(SRC)/decode/reed_solomon_scalar.c
   endif
 else ifeq ($(DECODE),rvv)
   KEM_DECODE_SOURCES := $(SRC)/decode/reed_muller_rvv.c \
-                        $(SRC)/decode/reed_solomon_rvv.c \
-                        $(VENDOR)/src/common/fft.c
+                        $(SRC)/decode/reed_solomon_rvv.c
 else ifeq ($(DECODE),zvbc)
   KEM_DECODE_SOURCES := $(SRC)/decode/reed_muller_rvv.c \
-                        $(SRC)/decode/reed_solomon_zvbc.c \
-                        $(SRC)/decode/fft_zvbc.c
+                        $(SRC)/decode/reed_solomon_zvbc.c
 else ifeq ($(DECODE),rm_rvv_E)
   KEM_DECODE_SOURCES := $(SRC)/decode/reed_muller_rvv_ablation.c \
                         $(VENDOR)/src/ref/reed_solomon.c \
@@ -325,25 +323,22 @@ DECODE_SOURCES := $(BENCH_DIR)/bench_decode.c \
 
 ifeq ($(DECODE),rvv)
   DECODE_SOURCES += $(SRC)/decode/reed_muller_rvv.c \
-                    $(SRC)/decode/reed_solomon_rvv.c \
-                    $(VENDOR)/src/common/fft.c
+                    $(SRC)/decode/reed_solomon_rvv.c
   # Same Zkt-safe march and no auto-vectorization, as in the vector_rvv KEM.
   DECODE_MARCH := rv64gcv_zbc_zba
   DECODE_EXTRA_CFLAGS := -fno-tree-vectorize
 else ifeq ($(DECODE),zvbc)
   DECODE_SOURCES += $(SRC)/decode/reed_muller_rvv.c \
-                    $(SRC)/decode/reed_solomon_zvbc.c \
-                    $(SRC)/decode/fft_zvbc.c
+                    $(SRC)/decode/reed_solomon_zvbc.c
   # Same Zkt-safe march and no auto-vectorization, as in the vector_zvk KEM.
   DECODE_MARCH := rv64gcv_zbc_zba_zvbc_zvbb
   DECODE_EXTRA_CFLAGS := -fno-tree-vectorize
 else ifeq ($(DECODE),scalar_zb)
   # Scalar decode with Zbc injection: gf_mul uses clmul intrinsic.
-  # Vendor scalar sources with value barriers (src/decode/*_scalar.c), the
-  # decoder scalar_zb ships; compiled with Zbc (no Zbb/Zbs) in -march, as in the KEM.
+  # src/decode/*_scalar.c, the decoder scalar_zb ships; compiled with Zbc
+  # (no Zbb/Zbs) in -march, as in the KEM.
   DECODE_SOURCES += $(SRC)/decode/reed_muller_scalar.c \
-                    $(SRC)/decode/reed_solomon_scalar.c \
-                    $(VENDOR)/src/common/fft.c
+                    $(SRC)/decode/reed_solomon_scalar.c
   DECODE_MARCH := rv64gc_zbc
 # ── RM RVV ablation variants ────────────────────────────────────────────────
 # These use reed_muller_rvv_ablation.c with compile-time flags to selectively

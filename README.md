@@ -18,13 +18,16 @@ is in `scripts/implemented_variants.txt`.
 | Variant | Polymul | Decoder | Default `-march` |
 |---|---|---|---|
 | `scalar_ref` | vendor `gf2x.c` (auto-vectorization off) | vendor | `rv64gc_zbc_zbb_zbs` |
-| `scalar_zb` | Karatsuba + Zbc `clmul`, product-scanning (Comba) leaves (`src/mult/karatsuba_zbc/`) | vendor, with constant-time barriers (`src/decode/*_scalar.c`) | `rv64gc_zbc` |
-| `vector_rvv` | Karatsuba, RVV hybrid (`src/mult/karatsuba_rvv/`) | RVV (`src/decode/*_rvv.c`) | `rv64gcv_zbc_zba` |
-| `vector_zvk` | Karatsuba + Zvbc `vclmul` (`src/mult/karatsuba_zvbc/`) | Zvbc (`src/decode/*_zvbc.c`) | `rv64gcv_zbc_zba_zvbc_zvbb` |
+| `scalar_zb` | Karatsuba + Zbc `clmul`, product-scanning (Comba) leaves (`src/mult/karatsuba_zbc/`) | scalar: SWAR Hadamard RM, message-only RS, constant-time barriers (`src/decode/*_scalar.c`) | `rv64gc_zbc` |
+| `vector_rvv` | Karatsuba, RVV hybrid (`src/mult/karatsuba_rvv/`) | RVV, message-only RS (`src/decode/*_rvv.c`) | `rv64gcv_zbc_zba` |
+| `vector_zvk` | Karatsuba + Zvbc `vclmul` (`src/mult/karatsuba_zvbc/`) | RVV RM, Zvbc RS, message-only (`src/decode/reed_*_{rvv,zvbc}.c`) | `rv64gcv_zbc_zba_zvbc_zvbb` |
 
 Ablation variants (`scalar_zb_A`, `_AC`, `_ACB`, `_ACBL`; `vector_rvv_D`,
 `_V`, `_VD`) build the intermediate optimization steps (`scalar_zb_ACBL` is the same
-code as `scalar_zb`). Keccak is scalar. `scalar_ref`
+code as `scalar_zb`). The optimized RS decoders correct only the message
+positions (error locations and values at the k message symbols, one batch
+inversion), so they need no additive FFT; outputs equal the vendor decoder's for
+every decodable word. Keccak is scalar. `scalar_ref`
 uses the vendor `fips202.c`; the optimized variants use `src/common/fips202_zbb.c`,
 the vendor code with word-wise incremental absorb/squeeze and Zbb (`rori`,
 `andn`) for the Keccak permutation only. The optimized variants leave Zbb and Zbs out of `-march` so that

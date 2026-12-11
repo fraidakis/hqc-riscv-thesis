@@ -164,6 +164,21 @@ Dev mode (N_MAX 100k, batch 5k, |t| > 4.5 = leakage), core 7, `k3_dudect.sh`. Lo
   through `dudect_rm_shim.c` (`-Dvect_mul=rm_dudect_target`).
 - **Not done:** publish mode (10M samples).
 
+## Promotion (2026-12-11)
+
+RMSP is now `src/decode/reed_muller_scalar.c` (`scalar_zb`), promoted together with
+EXP-rs-msg-only's message-only RS; the checks are in that experiment's notes (K3 `.text` of the
+promoted KEM binaries identical to the timed `T1_MORMSP`, Spike KAT/CT/`check_zvkt.py`, native
+eqcheck 6002/6002 vs the snapshot). The vendor `expand_and_sum` / `hadamard` / barriered
+`find_peaks` are gone from `src/`; the pre-change file is in
+`experiments/dropped/snapshots/reed_muller_scalar_pre_swar/`.
+
+- **Harness from this date.** `reed_muller_swar.c` includes the snapshot by default, and
+  `build_spec.sh` / `k3_dudect.sh` take the RM and RS sources of every tag (SHIPPED included)
+  from the snapshots, so tags keep their rm1b meaning. `run_sim.sh` refuses non-SHIPPED tags on
+  the promoted tree (run it from a worktree of the commit before the promotion).
+- With MO, the K3 KEM gain on Tier 1 is −11.6 / −9.1 / −6.6% (EXP-rs-msg-only r1).
+
 ## Not done
 
 - Fusing the peak search into the unpack (skips 128 `int16` stores and loads per codeword) and a
@@ -185,7 +200,7 @@ also reads the `decode` kind). Not tracked, archived outside the repo:
 ## Reproduce
 
 ```bash
-# local (Spike)
+# local (Spike; non-SHIPPED tags need a pre-promotion worktree, see run_sim.sh)
 WORK=/tmp/x CT=1 ./experiments/EXP-rm-swar/run_sim.sh RMSP
 # native eqcheck, e.g. L128
 gcc -O2 -DSECURITY_LEVEL=128 -DHQC_128 -Ivendor/hqc-ref/src/common/hqc-1 -Ivendor/hqc-ref/src/ref/hqc-1 \

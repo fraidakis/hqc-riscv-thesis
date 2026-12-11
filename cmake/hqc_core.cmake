@@ -73,7 +73,8 @@ function(_hqc_add_core_lib LEVEL TGT EXTRA_OPTS)
         #   gf2x.c (+ strategy file) ← polymul variant   (Phase 1)
         #   reed_muller.c            ← HQC_DECODE_IMPL   (Phase 3)
         #   reed_solomon.c           ← HQC_DECODE_IMPL   (Phase 3)
-        #   code.c / fft.c           ← per-target always (call RM/RS by symbol)
+        #   code.c                   ← per-target always (calls RM/RS by symbol)
+        #   fft.c                    ← only with the vendor reed_solomon.c
         #   hqc.c                    ← per-target always (calls gf2x by symbol)
         #   vector.c                 ← per-target always (see VECTOR_SOURCES):
         #                               src/vector.c — promoted O(weight) scatter

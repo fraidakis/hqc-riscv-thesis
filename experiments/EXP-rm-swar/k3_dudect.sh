@@ -10,13 +10,15 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 E=experiments/EXP-rm-swar; source $E/cfg.sh
+# Pre-promotion RM/RS sources (src/decode/ holds RMSP + message-only RS since 2026-12-11).
+SNAP=experiments/dropped/snapshots
 TGT=${TGT:-kem}; FIXSK=${FIXSK:-0}; LBL=$TGT; [[ $TGT == kem && $FIXSK == 1 ]] && LBL=kemfsk
 O=${OUT:-data-rm-dudect}; B=${BUILD_ROOT:-build-rm-dudect-$LBL}; MODE=${2:-dev}; mkdir -p "$O"
 jobs=()
 for TL in $1; do for L in $(echo "${TL#*:}" | tr , ' '); do jobs+=("${TL%%:*} $L"); done; done
 for j in "${jobs[@]}"; do
   set -- $j
-  RM=$E/reed_muller_swar.c; [[ $1 == SHIPPED ]] && RM=src/decode/reed_muller_scalar.c
+  RM=$E/reed_muller_swar.c; [[ $1 == SHIPPED ]] && RM=$SNAP/reed_muller_scalar_pre_swar/reed_muller_scalar.c
   if [[ $TGT == rm ]]; then
     a=(SUITE=dudect TARGET=polymul LEVEL=$2 POLYMUL=scalar_zb MODE=$MODE OUTDIR=$B/$1 CC=gcc
        "DUDECT_POLYMUL_SOURCES=tests/ct/dudect/dudect_polymul.c $E/dudect_rm_shim.c $RM"
@@ -24,7 +26,7 @@ for j in "${jobs[@]}"; do
   else
     X=""; [[ $FIXSK == 1 ]] && X=-DDUDECT_KEM_FIXED_SK=1
     a=(SUITE=dudect TARGET=kem LEVEL=$2 POLYMUL=scalar_zb DECODE=scalar_zb MODE=$MODE OUTDIR=$B/$1 CC=gcc
-       "KEM_DECODE_SOURCES=$RM src/decode/reed_solomon_scalar.c vendor/hqc-ref/src/common/fft.c"
+       "KEM_DECODE_SOURCES=$RM $SNAP/reed_solomon_pre_msgonly/reed_solomon_scalar.c vendor/hqc-ref/src/common/fft.c"
        "EXTRA_CFLAGS=-fno-tree-vectorize ${CFG[$1]} $X")
   fi
   taskset -c 0-6 make -B -s -f Makefile.hw "${a[@]}" >/dev/null

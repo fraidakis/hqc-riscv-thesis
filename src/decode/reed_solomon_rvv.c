@@ -1,26 +1,29 @@
 /* src/decode/reed_solomon_rvv.c
  *
- * Phase 3b — RVV-accelerated Reed-Solomon decoder for HQC.
+ * RVV Reed-Solomon decoder for HQC (vector_rvv track).
  *
- * Status:
- *   Axis A — compute_syndromes: vectorised, constant-time (Horner over all
+ *   compute_syndromes_rvv: vectorised, constant-time (Horner over all
  *            syndromes at once, bit-sliced GF(2^8) multiply; see below).
  *            Pure RVV (no Zvbc/Zvbb dependency). Compiled with rv64gcv_zbc
- *            (scalar Zbc for gf_mul in fallback axes).
- *   Axis B — compute_elp (Berlekamp-Massey): scalar fallback (sequential by design).
- *   Axis C — compute_roots / fft_rec: scalar fallback.
- *   Axis D — compute_error_values (Forney): scalar fallback.
+ *            (scalar Zbc for gf_mul in the scalar parts).
+ *   compute_elp (Berlekamp-Massey), compute_z_poly: scalar, from the vendor
+ *            reference.
+ *   compute_msg_evals / correct_msg_errors: message-only correction
+ *            (EXP-rs-msg-only): sigma, its odd part and z(x) are evaluated at
+ *            the PARAM_K message positions only, one position per lane with
+ *            the same bit-sliced multiply as the syndromes, and the error
+ *            values come from one batch inversion. This replaces the vendor
+ *            additive FFT root finding over all field elements and the
+ *            Forney step over all PARAM_N1 positions. Pre-change copy:
+ *            experiments/dropped/snapshots/reed_solomon_pre_msgonly/.
  *
- * History: Axis A originally used gf_log/gf_exp gathers (vluxei16) indexed by
- * codeword symbols, i.e. secret-dependent memory addresses during
+ * History: the syndromes originally used gf_log/gf_exp gathers (vluxei16)
+ * indexed by codeword symbols, i.e. secret-dependent memory addresses during
  * decapsulation.  Replaced by the table-free formulation below.
- *
- * All remaining sub-functions (ELP, roots, z-poly, error values, correction)
- * are copied verbatim from vendor/hqc-ref/src/ref/reed_solomon.c.  Once Axis B
- * and Axis C are implemented they will replace these copies.
  *
  * Interface (unchanged from the scalar reference):
  *   void reed_solomon_decode(uint64_t *msg, uint64_t *cdw);
+ *   void reed_solomon_encode(uint64_t *cdw, const uint64_t *msg);
  */
 
 #include <stdint.h>
@@ -29,7 +32,6 @@
 
 #include "reed_solomon.h"   /* alpha_ij_pow (level-specific) */
 #include "gf.h"             /* gf_mul, gf_inverse, gf_exp, gf_log */
-#include "fft.h"            /* fft, fft_retrieve_error_poly */
 #include "parameters.h"     /* PARAM_DELTA, PARAM_N1, PARAM_M, PARAM_FFT, PARAM_K, PARAM_G */
 #include "crypto_memset.h"  /* memset_zero */
 #include "ct_barrier.h"     /* ct_mask_nonzero_u32 */
@@ -109,10 +111,9 @@ static void compute_syndromes_rvv(uint16_t *syndromes, const uint8_t *cdw)
 #undef RS_MASK_AND
 #undef RS_XTIME
 
-/* ── Scalar fallback sub-functions ──────────────────────────────────────────
+/* ── Scalar sub-functions ───────────────────────────────────────────────────
  *
  * Copied verbatim from vendor/hqc-ref/src/ref/reed_solomon.c.
- * These will be replaced incrementally as Axes B, C, D are implemented.
  */
 
 static uint16_t compute_elp(uint16_t *sigma, const uint16_t *syndromes)
@@ -164,13 +165,6 @@ static uint16_t compute_elp(uint16_t *sigma, const uint16_t *syndromes)
     return deg_sigma;
 }
 
-static void compute_roots(uint8_t *error, uint16_t *sigma)
-{
-    uint16_t w[1 << PARAM_M] = {0};
-    fft(w, sigma, PARAM_DELTA + 1);
-    fft_retrieve_error_poly(error, w);
-}
-
 static void compute_z_poly(uint16_t *z, const uint16_t *sigma,
                            const uint16_t degree, const uint16_t *syndromes)
 {
@@ -189,100 +183,6 @@ static void compute_z_poly(uint16_t *z, const uint16_t *sigma,
         for (j = 1; j < i; ++j)
             z[i] ^= mask & gf_mul(sigma[j], syndromes[i - j - 1]);
     }
-}
-
-static void compute_error_values(uint16_t *error_values,
-                                 const uint16_t *z, const uint8_t *error)
-{
-    uint16_t beta_j[PARAM_DELTA]     = {0};
-    uint16_t e_j[PARAM_DELTA]        = {0};
-    uint16_t delta_counter, delta_real_value, found;
-    uint16_t mask1, mask2, tmp1, tmp2, inverse, inverse_power_j;
-
-    delta_counter = 0;
-    for (size_t i = 0; i < PARAM_N1; i++) {
-        found = 0;
-        mask1 = (uint16_t)ct_mask_nonzero_u32(error[i]);
-        for (size_t j = 0; j < PARAM_DELTA; j++) {
-            mask2 = (uint16_t)~ct_mask_nonzero_u32((uint32_t)j ^ delta_counter);
-            beta_j[j] += mask1 & mask2 & gf_exp[i];
-            found      += mask1 & mask2 & 1u;
-        }
-        delta_counter += found;
-    }
-    delta_real_value = delta_counter;
-
-    for (size_t i = 0; i < PARAM_DELTA; ++i) {
-        tmp1 = 1; tmp2 = 1;
-        inverse        = gf_inverse(beta_j[i]);
-        inverse_power_j = 1;
-        for (size_t j = 1; j <= PARAM_DELTA; ++j) {
-            inverse_power_j = gf_mul(inverse_power_j, inverse);
-            tmp1 ^= gf_mul(inverse_power_j, z[j]);
-        }
-        for (size_t k = 1; k < PARAM_DELTA; ++k) {
-            // (i + k) % PARAM_DELTA without a division (div/rem is not on the
-            // Zkt list): i, k < PARAM_DELTA, so one subtraction suffices.
-            size_t ik = i + k;
-            ik -= (ik >= PARAM_DELTA) ? PARAM_DELTA : 0;
-            tmp2 = gf_mul(tmp2, 1u ^ gf_mul(inverse, beta_j[ik]));
-        }
-        mask1  = (uint16_t)(((int16_t)i - delta_real_value) >> 15);
-        e_j[i] = mask1 & gf_mul(tmp1, gf_inverse(tmp2));
-    }
-
-    delta_counter = 0;
-    for (size_t i = 0; i < PARAM_N1; ++i) {
-        found = 0;
-        mask1 = (uint16_t)ct_mask_nonzero_u32(error[i]);
-        for (size_t j = 0; j < PARAM_DELTA; j++) {
-            mask2 = (uint16_t)~ct_mask_nonzero_u32((uint32_t)j ^ delta_counter);
-            error_values[i] += mask1 & mask2 & e_j[j];
-            found            += mask1 & mask2 & 1u;
-        }
-        delta_counter += found;
-    }
-}
-
-static void correct_errors(uint8_t *cdw, const uint16_t *error_values)
-{
-    for (size_t i = 0; i < PARAM_N1; ++i)
-        cdw[i] ^= (uint8_t)error_values[i];
-}
-
-/* ── Public entry point ──────────────────────────────────────────────────────
- *
- * Drop-in replacement for reed_solomon_decode() in reed_solomon.c.
- * Axis A (syndromes) is vectorised; all other axes remain scalar for now.
- */
-void reed_solomon_decode(uint64_t *msg, uint64_t *cdw)
-{
-    uint8_t  cdw_bytes[PARAM_N1]         = {0};
-    uint16_t syndromes[2 * PARAM_DELTA]  = {0};
-    uint16_t sigma[1 << PARAM_FFT]       = {0};
-    uint8_t  error[1 << PARAM_M]         = {0};
-    uint16_t z[PARAM_N1]                 = {0};
-    uint16_t error_values[PARAM_N1]      = {0};
-    uint16_t deg;
-
-    memcpy(cdw_bytes, cdw, PARAM_N1);
-
-    /* Axis A — vectorised syndrome computation */
-    compute_syndromes_rvv(syndromes, cdw_bytes);
-
-    /* Axis B (scalar fallback) — error locator polynomial via Berlekamp-Massey */
-    deg = compute_elp(sigma, syndromes);
-
-    /* Axis C (scalar fallback) — root finding via additive FFT */
-    compute_roots(error, sigma);
-
-    /* Axis D (scalar fallback) — Forney formula */
-    compute_z_poly(z, sigma, deg, syndromes);
-    compute_error_values(error_values, z, error);
-    correct_errors(cdw_bytes, error_values);
-
-    memcpy(msg, cdw_bytes + (PARAM_G - 1), PARAM_K);
-    memset_zero(cdw_bytes, sizeof cdw_bytes);
 }
 
 /* ── Encoder (scalar, unchanged from reference) ─────────────────────────────
@@ -316,4 +216,189 @@ void reed_solomon_encode(uint64_t *cdw, const uint64_t *msg)
 
     memcpy(cdw_bytes + PARAM_N1 - PARAM_K, msg_bytes, PARAM_K);
     memcpy(cdw, cdw_bytes, PARAM_N1);
+}
+
+/* ── Message-only correction ──────────────────────────────────────────────── */
+/* Message-only correction (EXP-rs-msg-only, after the HQC v5.1 reference).
+ * The decoder returns only the PARAM_K message bytes, at codeword positions
+ * p = PARAM_N1 - PARAM_K .. PARAM_N1 - 1. At x_p = alpha^{-p} for those
+ * positions only, evaluate sigma_even(x), sigma_odd(x) (error at p iff their
+ * XOR is 0, i.e. sigma(x_p) = 0) and z(x), and take e_p = z(x_p) / sigma_odd(x_p)
+ * with one shared field inversion (batch inversion).
+ * With sigma(x) = prod_k (1 + X_k x), sigma_odd(x) = x sigma'(x), so at
+ * x = X_j^{-1}: sigma_odd(X_j^{-1}) = prod_{k != j} (1 + X_k X_j^{-1}), the
+ * vendor Forney denominator. The output equals the vendor decoder's whenever
+ * decoding succeeds (at most PARAM_DELTA errors). */
+
+/* Highest even / odd coefficient index of sigma (degree <= PARAM_DELTA). */
+#define RS_EVEN_TOP (PARAM_DELTA & ~1)
+#define RS_ODD_TOP  ((PARAM_DELTA - 1) | 1)
+/* First message position in the codeword (= PARAM_G - 1). */
+#define RS_MSG_P0   (PARAM_N1 - PARAM_K)
+
+/* acc * P per lane, P public: XOR_k bit_k(acc) & (P * alpha^k), with the
+ * eight per-lane constants P##0..P##7. Same Zvkt-only instructions as
+ * compute_syndromes_rvv (vsll/vsra by immediates, vand, vxor). */
+#define RS_MSG_BIT(acc, k, Pk, vl)                                            \
+    __riscv_vand_vv_u8m1(                                                     \
+        __riscv_vreinterpret_v_i8m1_u8m1(__riscv_vsra_vx_i8m1(                \
+            __riscv_vreinterpret_v_u8m1_i8m1(                                 \
+                __riscv_vsll_vx_u8m1((acc), 7 - (k), (vl))), 7, (vl))),       \
+        (Pk), (vl))
+#define RS_MSG_X2(a, b, vl) __riscv_vxor_vv_u8m1((a), (b), (vl))
+#define RS_MSG_MUL(acc, P, vl)                                                \
+    RS_MSG_X2(RS_MSG_X2(RS_MSG_X2(RS_MSG_BIT(acc, 0, P##0, vl), RS_MSG_BIT(acc, 1, P##1, vl), vl), \
+                        RS_MSG_X2(RS_MSG_BIT(acc, 2, P##2, vl), RS_MSG_BIT(acc, 3, P##3, vl), vl), vl), \
+              RS_MSG_X2(RS_MSG_X2(RS_MSG_BIT(acc, 4, P##4, vl), RS_MSG_BIT(acc, 5, P##5, vl), vl), \
+                        RS_MSG_X2(RS_MSG_BIT(acc, 6, P##6, vl), RS_MSG_BIT(acc, 7, P##7, vl), vl), vl), vl)
+/* xtime on PUBLIC data: P * alpha mod PARAM_GF_POLY */
+#define RS_MSG_XTIME(P, vl)                                                   \
+    __riscv_vxor_vv_u8m1(__riscv_vsll_vx_u8m1((P), 1, (vl)),                  \
+        __riscv_vmul_vx_u8m1(__riscv_vsrl_vx_u8m1((P), 7, (vl)),              \
+                             (uint8_t)(PARAM_GF_POLY & 0xFFu), (vl)), (vl))
+#define RS_MSG_POWERS(P, vl)                                                  \
+    vuint8m1_t P##1 = RS_MSG_XTIME(P##0, vl), P##2 = RS_MSG_XTIME(P##1, vl),  \
+               P##3 = RS_MSG_XTIME(P##2, vl), P##4 = RS_MSG_XTIME(P##3, vl),  \
+               P##5 = RS_MSG_XTIME(P##4, vl), P##6 = RS_MSG_XTIME(P##5, vl),  \
+               P##7 = RS_MSG_XTIME(P##6, vl)
+
+/**
+ * @brief Evaluates sigma and z(x) at the message positions (RVV)
+ *
+ * For i < PARAM_K and x = alpha^{-(RS_MSG_P0 + i)}: s_all[i] = sigma(x),
+ * s_odd[i] = sigma_odd(x) (the odd-degree terms) and z_val[i] = z(x), by
+ * Horner in y = x^2 for the even and odd parts, one message position per
+ * lane. Each product by a public per-lane point is bit-sliced against the
+ * point's eight multiples x * alpha^k (built with xtime), as in
+ * compute_syndromes_rvv. The secret coefficients only enter through
+ * vmv.v.x / vxor.vx and the bit-slice masks.
+ *
+ * @param[out] s_all Array of PARAM_K elements receiving sigma(x)
+ * @param[out] s_odd Array of PARAM_K elements receiving sigma_odd(x)
+ * @param[out] z_val Array of PARAM_K elements receiving z(x)
+ * @param[in] sigma Array of 2^PARAM_FFT elements storing the error locator polynomial
+ * @param[in] z Array of PARAM_DELTA + 1 elements storing the polynomial z(x)
+ */
+static void compute_msg_evals(uint8_t *s_all, uint8_t *s_odd, uint8_t *z_val,
+                              const uint16_t *sigma, const uint16_t *z) {
+    uint8_t xs[PARAM_K], ys[PARAM_K];
+    for (size_t i = 0; i < PARAM_K; ++i) {   /* public evaluation points */
+        xs[i] = (uint8_t)gf_exp[PARAM_GF_MUL_ORDER - (RS_MSG_P0 + i)];
+        ys[i] = (uint8_t)gf_mul(xs[i], xs[i]);
+    }
+    for (size_t i = 0, vl; i < PARAM_K; i += vl) {
+        vl = __riscv_vsetvl_e8m1(PARAM_K - i);
+        vuint8m1_t X0 = __riscv_vle8_v_u8m1(xs + i, vl);
+        vuint8m1_t Y0 = __riscv_vle8_v_u8m1(ys + i, vl);
+        RS_MSG_POWERS(X, vl);
+        RS_MSG_POWERS(Y, vl);
+        vuint8m1_t e = __riscv_vmv_v_x_u8m1((uint8_t)sigma[RS_EVEN_TOP], vl);
+        for (int j = RS_EVEN_TOP - 2; j >= 0; j -= 2)
+            e = __riscv_vxor_vx_u8m1(RS_MSG_MUL(e, Y, vl), (uint8_t)sigma[j], vl);
+        vuint8m1_t o = __riscv_vmv_v_x_u8m1((uint8_t)sigma[RS_ODD_TOP], vl);
+        for (int j = RS_ODD_TOP - 2; j >= 1; j -= 2)
+            o = __riscv_vxor_vx_u8m1(RS_MSG_MUL(o, Y, vl), (uint8_t)sigma[j], vl);
+        o = RS_MSG_MUL(o, X, vl);
+        vuint8m1_t zz = __riscv_vmv_v_x_u8m1((uint8_t)z[PARAM_DELTA], vl);
+        for (int j = PARAM_DELTA - 1; j >= 0; --j)
+            zz = __riscv_vxor_vx_u8m1(RS_MSG_MUL(zz, X, vl), (uint8_t)z[j], vl);
+        __riscv_vse8_v_u8m1(s_all + i, __riscv_vxor_vv_u8m1(e, o, vl), vl);
+        __riscv_vse8_v_u8m1(s_odd + i, o, vl);
+        __riscv_vse8_v_u8m1(z_val + i, zz, vl);
+    }
+}
+
+#undef RS_MSG_BIT
+#undef RS_MSG_X2
+#undef RS_MSG_MUL
+#undef RS_MSG_XTIME
+#undef RS_MSG_POWERS
+
+/**
+ * @brief Corrects the message bytes
+ *
+ * out[i] = cdw[RS_MSG_P0 + i] ^ z(x) / sigma_odd(x) where sigma(x) = 0 and
+ * sigma_odd(x) != 0, else cdw[RS_MSG_P0 + i]. The PARAM_K denominators are
+ * inverted together (prefix/suffix products, one gf_inverse; zeros replaced
+ * by 1). Masks only, no secret-dependent branches or addresses.
+ *
+ * @param[out] out Array of PARAM_K elements receiving the corrected message
+ * @param[in] cdw_bytes Array of PARAM_N1 elements storing the received word
+ * @param[in] s_all Array of PARAM_K elements storing sigma(x)
+ * @param[in] s_odd Array of PARAM_K elements storing sigma_odd(x)
+ * @param[in] z_val Array of PARAM_K elements storing z(x)
+ */
+static void correct_msg_errors(uint8_t *out, const uint8_t *cdw_bytes, const uint8_t *s_all,
+                               const uint8_t *s_odd, const uint8_t *z_val) {
+    uint8_t prefix[PARAM_K];
+    uint16_t acc = 1;
+    for (size_t i = 0; i < PARAM_K; ++i) {
+        uint16_t nz = (uint16_t)ct_mask_nonzero_u32(s_odd[i]);
+        uint16_t safe = (uint16_t)(s_odd[i] | (~nz & 1u));
+        prefix[i] = (uint8_t)acc;
+        acc = gf_mul(acc, safe);
+    }
+    const uint16_t inv_all = gf_inverse(acc);
+    uint16_t suffix = 1;
+    for (size_t i = PARAM_K; i-- > 0;) {
+        uint16_t nz = (uint16_t)ct_mask_nonzero_u32(s_odd[i]);
+        uint16_t safe = (uint16_t)(s_odd[i] | (~nz & 1u));
+        uint16_t inv = gf_mul(gf_mul(prefix[i], suffix), inv_all);
+        suffix = gf_mul(suffix, safe);
+        uint16_t root = (uint16_t)~ct_mask_nonzero_u32(s_all[i]);
+        uint16_t mag = gf_mul(z_val[i], inv);
+        out[i] = cdw_bytes[RS_MSG_P0 + i] ^ (uint8_t)(root & nz & mag);
+    }
+}
+
+/**
+ * @brief Decodes the received word
+ *
+ * This function relies on five steps:
+ * -# Compute the 2·PARAM_DELTA syndromes.
+ * -# Compute the error-locator polynomial σ(x).
+ * -# Compute the error-evaluator polynomial z(x).
+ * -# Evaluate σ(x), its odd part σ_odd(x) and z(x) at x = α^{-p} for the PARAM_K message positions p.
+ * -# Correct the message bytes: position p is in error iff σ(α^{-p}) = 0, with value z(α^{-p}) / σ_odd(α^{-p}).
+ *
+ * For a more complete picture on Reed-Solomon decoding, see Shu. Lin and Daniel J. Costello in Error Control Coding:
+ * Fundamentals and Applications @cite lin1983error
+ *
+ * @param[out] msg Array of size VEC_K_SIZE_64 receiving the decoded message
+ * @param[in] cdw Array of size VEC_N1_SIZE_64 storing the received word
+ */
+void reed_solomon_decode(uint64_t *msg, uint64_t *cdw) {
+    uint8_t cdw_bytes[PARAM_N1] = {0};
+    uint16_t syndromes[2 * PARAM_DELTA] = {0};
+    uint16_t sigma[1 << PARAM_FFT] = {0};
+    uint16_t z[PARAM_DELTA + 1] = {0};
+    uint8_t s_all[PARAM_K], s_odd[PARAM_K], z_val[PARAM_K], out[PARAM_K];
+    uint16_t deg;
+
+    // Copy the vector in an array of bytes
+    memcpy(cdw_bytes, cdw, PARAM_N1);
+
+    // Calculate the 2*PARAM_DELTA syndromes
+    compute_syndromes_rvv(syndromes, cdw_bytes);
+
+    // Compute the error locator polynomial sigma
+    // (degree at most PARAM_DELTA; sigma keeps the vendor 2^PARAM_FFT size)
+    deg = compute_elp(sigma, syndromes);
+
+    // Compute the polynomial z(x)
+    compute_z_poly(z, sigma, deg, syndromes);
+
+    // Evaluate sigma, sigma_odd and z(x) at the message positions
+    compute_msg_evals(s_all, s_odd, z_val, sigma, z);
+
+    // Correct the message bytes
+    correct_msg_errors(out, cdw_bytes, s_all, s_odd, z_val);
+
+    // Retrieve the message
+    memcpy(msg, out, PARAM_K);
+
+
+    // Zeroize sensitive data
+    memset_zero(cdw_bytes, sizeof cdw_bytes);
+    memset_zero(out, sizeof out);
 }

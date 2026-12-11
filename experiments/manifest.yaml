@@ -780,9 +780,11 @@ experiments:
       |coefficient| < 2^15), and the expansion is one shift + AND per word and
       copy. With the Tier 2 one-key peak search in scalar form, the RM decoder
       should drop ~3x in instructions, the decoder ~2x, and decaps ~8-12%.
-    status: active
+    status: promoted_to_stable
     verdict: >
-      K3 X100 decode bench (RM + RS), RMSP (packed transform + key search) vs
+      Promoted 2026-12-11 as RMSP into src/decode/reed_muller_scalar.c,
+      together with EXP-rs-msg-only (MO) on scalar_zb; the combined K3 numbers
+      are in that entry (KEM -11.6/-9.1/-6.6%). K3 X100 decode bench (RM + RS), RMSP (packed transform + key search) vs
       shipped scalar_zb: 1.60x / 1.84x / 1.60x cycles; KEM -8.5 / -6.6 / -4.6%.
       Packed transform alone (RMS) 1.34x / 1.60x / 1.42x; the key search adds
       1.13-1.19x on top. Spike decode instret 1.87x / 2.05x / 1.81x, decaps
@@ -794,8 +796,9 @@ experiments:
       (DUDECT_KEM_FIXED_SK). The stock KEM harness (fixed vs random sk) flags
       shipped and RMSP alike (|t| 5-33): decaps re-expands sk with the keygen
       rejection sampler, whose iteration count is per-key. Not yet done:
-      dudect publish mode, promotion.
+      dudect publish mode.
     path: experiments/EXP-rm-swar
+    promoted_to: src/decode/reed_muller_scalar.c
     hardware_class: scalar_zbb
     target_levels: [HQC-128, HQC-192, HQC-256]
     target_variant: scalar_zb
@@ -974,3 +977,75 @@ experiments:
           hqc128: {T1B: 45397, T1N: 45665, T2B: 58123, T2N: 57956, T3B: 128407, T3N: 114946}
           hqc192: {T1B: 138843, T1N: 140011, T2B: 169928, T2N: 169422, T3B: 391895, T3N: 349593}
           hqc256: {T1B: 297804, T1N: 294289, T2B: 348708, T2N: 354272, T3B: 593586, T3N: 557591}
+  - id: EXP-rs-msg-only
+    date: 2026-12-11
+    hypothesis: >
+      The v5.0 RS decoder finds error locations with an additive FFT over all
+      2^8 field elements and computes Forney values over all n1 positions, but
+      returns only the k message bytes. The v5.1.0 reference (and liboqs)
+      replaces this with Chien search and Forney at the k message positions
+      only, with one batch inversion. The same restructuring applies to v5.0
+      without changing any output of a successful decode (sigma_odd(X^-1) is
+      the v5.0 product denominator), so it should cut decode instructions on
+      every track, most where the FFT and Forney are a large share (Tiers 2/3).
+    status: promoted_to_stable
+    verdict: >
+      Promoted 2026-12-11: MO (scalar evaluation) into
+      src/decode/reed_solomon_scalar.c for scalar_zb, with EXP-rm-swar RMSP;
+      MOV (RVV bit-sliced evaluation) into src/decode/reed_solomon_{rvv,zvbc}.c
+      for vector_rvv/vector_zvk; src/decode/fft_zvbc.c removed, no optimized
+      track links an FFT. Promoted Makefile.hw builds on the K3 have .text
+      identical to the timed T1_MORMSP/T2_MOV/T3_MOV binaries (all 9 KEM, T2/T3
+      decode bench; T1 decode bench differs only by the wrapper's unused old RM
+      functions). Spike on the promoted tree: KAT 9/9, CT trace 9/9,
+      check_zvkt.py --scalar 9/9; decaps within 0.2% of the experiment's Spike
+      runs (their wrapper kept the old decoder linked, which changes inlining).
+      Spike session s1. Decaps instret vs shipped, L128/192/256:
+      Tier 1 MO -4.0/-2.4/-2.4%; Tier 2 MO -7.0/-3.7/-4.1%, MOV (RVV bit-sliced
+      evaluation) -8.5/-4.8/-5.3%; Tier 3 MO -5.2/-2.4/-4.4%, MOV
+      -7.2/-4.0/-6.7%. KEM -1.3 to -4.8%. Decode bench MOV 2.3-3.0x on Tiers
+      2/3. KAT 100/100 all tags/tracks/levels, CT trace PASS, check_zvkt.py
+      --scalar PASS, eqcheck (Spike all tracks, native scalar) equal and
+      correct for 0..delta errors; beyond capacity 87-95% equal outputs and no
+      case where exactly one decoder recovers the message. Combined with
+      EXP-rm-swar RMSP on Tier 1 (session s2): decaps -18.5/-12.4/-10.7%, KEM
+      -11.0/-6.8/-5.8%; the savings add exactly. K3 X100 (session r1, 5
+      rounds), KEM cycles vs the tier's shipped: T1 MO+RMSP -11.6/-9.1/-6.6%
+      (RMSP alone -9.4/-7.8/-5.1%, MO alone -1.9/-2.1/-2.3%), T2 MOV
+      -3.8/-2.3/-2.7%, T3 MOV -2.5/-1.1/-1.6%; decode bench T1 MO+RMSP
+      2.09-2.31x, T2 MOV 1.31-1.39x, T3 MOV 1.22-1.32x (vector tiers gain less
+      in cycles than in instret). Native K3 eqchecks OK. dudect dev (100k), K3:
+      no leakage in 36/36 runs: RS decoder alone with a varying error pattern
+      (T1 MO, T2/T3 MOV and the shipped decoders, max |t| 2.16) and decaps
+      with a fixed sk (T1 MO+RMSP, T2/T3 MOV and shipped, max |t| 3.10). Not
+      yet done: dudect publish mode.
+    path: experiments/EXP-rs-msg-only
+    promoted_to: src/decode/reed_solomon_scalar.c, src/decode/reed_solomon_rvv.c, src/decode/reed_solomon_zvbc.c (with src/decode/reed_muller_scalar.c from EXP-rm-swar)
+    target_levels: [HQC-128, HQC-192, HQC-256]
+    target_variant: scalar_zb, vector_rvv, vector_zvk
+    metrics:
+      spike:
+        measured: 2026-12-11
+        tool: spike (run_sim.sh, GCC toolchain, N_ITER=1), tree 5b65cde3 + uncommitted KWS
+        decaps_instret_promoted: {scalar_zb: {hqc128: 1769638, hqc192: 4188761, hqc256: 8310746}, vector_rvv: {hqc128: 935719, hqc192: 2245666, hqc256: 4662664}, vector_zvk: {hqc128: 669541, hqc192: 1477311, hqc256: 2387331}}
+        decaps_instret:
+          scalar_zb: {hqc128: {SHIPPED: 2171692, MO: 2084306, RMSP: 1857222, MO_RMSP: 1769836}, hqc192: {SHIPPED: 4775580, MO: 4662391, RMSP: 4298042, MO_RMSP: 4184853}, hqc256: {SHIPPED: 9302382, MO: 9077861, RMSP: 8534892, MO_RMSP: 8310371}}
+          vector_rvv: {hqc128: {SHIPPED: 1022971, MO: 950896, MOV: 935953}, hqc192: {SHIPPED: 2354966, MO: 2266816, MOV: 2241913}, hqc256: {SHIPPED: 4921275, MO: 4721550, MOV: 4661716}}
+          vector_zvk: {hqc128: {SHIPPED: 721700, MO: 684476, MOV: 669532}, hqc192: {SHIPPED: 1539193, MO: 1502248, MOV: 1477344}, hqc256: {SHIPPED: 2558719, MO: 2447101, MOV: 2387266}}
+        decode_instret:
+          vector_rvv: {hqc128: {SHIPPED: 149270, MO: 77195, MOV: 62253}, hqc192: {SHIPPED: 189214, MO: 101064, MOV: 76162}, hqc256: {SHIPPED: 452779, MO: 253054, MOV: 193221}}
+          vector_zvk: {hqc128: {SHIPPED: 86739, MO: 49515, MOV: 34571}, hqc192: {SHIPPED: 106257, MO: 69312, MOV: 44408}, hqc256: {SHIPPED: 255473, MO: 143855, MOV: 84020}}
+        kat: {hqc128: 100/100, hqc192: 100/100, hqc256: 100/100}
+      k3:
+        measured: 2026-12-11
+        tool: SpacemiT X100 (K3), GCC 15.2, Makefile.hw via hw_build_fast.sh, core 7, 5 interleaved rounds x N_ITER=1000 (session r1), median of per-run medians
+        kem_cycles:
+          hqc128: {T1_SHIPPED: 1083498, T1_RMSP: 982045, T1_MO: 1063099, T1_MORMSP: 958105, T2_SHIPPED: 996203, T2_MOV: 958087, T3_SHIPPED: 1326906, T3_MOV: 1294073}
+          hqc192: {T1_SHIPPED: 2621350, T1_RMSP: 2416542, T1_MO: 2567553, T1_MORMSP: 2383641, T2_SHIPPED: 2257832, T2_MOV: 2204980, T3_SHIPPED: 3305468, T3_MOV: 3269141}
+          hqc256: {T1_SHIPPED: 5195462, T1_RMSP: 4931670, T1_MO: 5077081, T1_MORMSP: 4854910, T2_SHIPPED: 4242878, T2_MOV: 4127552, T3_SHIPPED: 5417984, T3_MOV: 5331687}
+        decode_cycles:
+          hqc128: {T1_SHIPPED: 265555, T1_RMSP: 154146, T1_MO: 236534, T1_MORMSP: 126791, T2_SHIPPED: 156294, T2_MOV: 119086, T3_SHIPPED: 141503, T3_MOV: 111917}
+          hqc192: {T1_SHIPPED: 349304, T1_RMSP: 205276, T1_MO: 315538, T1_MORMSP: 163234, T2_SHIPPED: 216429, T2_MOV: 164099, T3_SHIPPED: 192357, T3_MOV: 157502}
+          hqc256: {T1_SHIPPED: 754003, T1_RMSP: 406298, T1_MO: 677651, T1_MORMSP: 326291, T2_SHIPPED: 401180, T2_MOV: 289007, T3_SHIPPED: 352157, T3_MOV: 265938}
+        dudect_rs: {result: "no leakage in 18/18 (T1_SHIPPED, T1_MO, T2_SHIPPED, T2_MOV, T3_SHIPPED, T3_MOV x 128/192/256)", n: 100000, max_abs_t: {T1_MO: 0.960, T2_MOV: 1.416, T3_MOV: 2.159, shipped: 1.255}}
+        dudect_kem_fixed_sk: {result: "no leakage in 18/18 (T1_SHIPPED, T1_MORMSP, T2_SHIPPED, T2_MOV, T3_SHIPPED, T3_MOV x 128/192/256)", n: 100000, max_abs_t: {T1_MORMSP: 3.097, T2_MOV: 1.687, T3_MOV: 1.166, shipped: 1.996}}
