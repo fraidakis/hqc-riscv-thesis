@@ -4,12 +4,28 @@
 # Source it from an experiment script. It defines functions only: it does not
 # cd, exit or change shell options.
 #
-#   K3 timing (on cloudv, from the repo-copy root):
+#   K3 (on cloudv, from the repo-copy root). Timing cores: CORES, default "3 7"
+#   (one X100 per 4-core L2 cluster; running both at once is within run-to-run
+#   noise of core 7 alone, docs/hardware/K3_TIMING_CORES.md). CORES=7 (or the
+#   old CORE=7) gives the single-core behaviour. Never build while timing.
+#     exp_cores                      print the timing cores
+#     exp_build_cpus                 print this process's CPUs minus the timing
+#                                    cores, as a taskset list (e.g. 0,1,2,4,5,6)
+#     exp_busy                       print other people's timing / dudect / perf /
+#                                    build / gem5 jobs, by name or by single-CPU
+#                                    affinity (own process tree and ancestors
+#                                    excluded); empty when the host is free
 #     exp_k3_time ROUNDS "TAGS" "KINDS" OUT
 #       The caller defines  exp_bin TAG KIND LEVEL  printing the benchmark
 #       binary's path (relative to the repo-copy root, or absolute), or nothing
-#       when that TAG has no binary for KIND/LEVEL.
-#       Env: LEVELS (default "128 192 256"), CORE (default 7).
+#       when that TAG has no binary for KIND/LEVEL. ROUNDS is the total: with n
+#       cores, core i runs rounds i, i+n, ... in parallel (each core its own
+#       shuffled order of every tag), so the wall time drops n-fold. Each core
+#       must time the base tags too: summarize_k3.py takes ratios within a core.
+#       Env: LEVELS (default "128 192 256"), CORES.
+#     exp_par_cores FN JOB...
+#       Runs "FN CORE JOB" for every JOB, one worker per timing core, each worker
+#       taking the next job when it finishes (dudect, probes). Returns when all are done.
 #
 #   Spike overlay runs (local, on a scratch copy of the tree):
 #     exp_sim_tree NAME              copy the repo to $WORK/tree_NAME, print its path
@@ -23,30 +39,103 @@
 #       Returns 1 if any KAT or check fails.
 #       Logs go to $WORK/kat_<LABEL>_<L>.log and $WORK/zvkt_<LABEL>_<L>.log.
 #
-# Output CSVs of exp_k3_time are <TAG>_L<L>_r<R>_<KIND>.csv, the format read by
+# Output CSVs of exp_k3_time are <TAG>_L<L>_r<R>_<KIND>.csv on one core and
+# <TAG>_L<L>_r<R>c<CORE>_<KIND>.csv on several, the format read by
 # scripts/experiments/summarize_k3.py.
 
 EXP_REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
-exp_k3_time() {
-    local rounds=$1 tags=$2 kinds=$3 out=$4
-    local core=${CORE:-7} r k L T B f
-    mkdir -p "$out"
-    for r in $(seq 1 "$rounds"); do
+exp_cores() {
+    echo "${CORES:-${CORE:-3 7}}"
+}
+
+exp_build_cpus() {
+    local tc=" $(exp_cores) "
+    awk '/^Cpus_allowed_list/{print $2}' /proc/self/status | tr ',' '\n' |
+        while IFS=- read -r a b; do seq "$a" "${b:-$a}"; done |
+        while read -r c; do [[ $tc == *" $c "* ]] || echo "$c"; done | paste -sd,
+}
+
+_exp_pinned() {  # pids of user processes (not kernel threads) with one-CPU affinity
+    local pid
+    grep -H '^Cpus_allowed_list:' /proc/[0-9]*/status 2>/dev/null |
+        awk -F'[/:\t ]+' '$NF ~ /^[0-9]+$/ {print $3}' |
+        while read -r pid; do
+            [[ -n $(tr -d '\0' 2>/dev/null <"/proc/$pid/cmdline") ]] && echo "$pid"
+        done
+}
+
+exp_busy() {
+    local re=${EXP_BUSY_RE:-"k3_run|k3_campaign|k3_probe|k3_dudect|k3_screen|run_cfg|dudect|perf_attr|perf (stat|record)|gem5|hw_build_fast"}
+    local anc=" " p=$$ q mine cmd
+    while (( p > 1 )); do anc+="$p "; p=$(awk '{print $4}' /proc/$p/stat 2>/dev/null) || break; done
+    # by name, plus any user process pinned to a single CPU (a measurement under
+    # whatever script name: nothing else on the host runs with one-CPU affinity)
+    for q in $( { pgrep -f "$re"; _exp_pinned; } | sort -un); do
+        [[ $anc == *" $q "* ]] && continue
+        mine=0; p=$q
+        while (( p > 1 )); do
+            [[ $p == "$$" ]] && { mine=1; break; }
+            p=$(awk '{print $4}' /proc/$p/stat 2>/dev/null) || break
+        done
+        (( mine )) && continue
+        # already gone: a short-lived process (often this check's own pipeline), not a job
+        cmd=$(tr '\0' ' ' 2>/dev/null </proc/$q/cmdline) && [[ -n $cmd ]] || continue
+        echo "  $q ${cmd:0:90}"
+    done
+}
+
+_exp_k3_rounds() {  # CORE "ROUNDS" TAGS KINDS OUT SUFFIX(0|1)
+    local core=$1 rs=$2 tags=$3 kinds=$4 out=$5 cs="" r k L T B f
+    [[ $6 == 1 ]] && cs=c$core
+    for r in $rs; do
         for k in $kinds; do
             for L in ${LEVELS:-128 192 256}; do
                 for T in $(printf '%s\n' $tags | shuf); do
                     B=$(exp_bin "$T" "$k" "$L")
                     [[ -n $B && -x $B ]] || { echo "missing $T $k L$L${B:+ ($B)}" >&2; continue; }
                     [[ $B == /* ]] || B=./$B
-                    f=$out/${T}_L${L}_r${r}_$k.csv
+                    f=$out/${T}_L${L}_r${r}${cs}_$k.csv
                     { echo "# $(date '+%F %T') core=$core load=$(cut -d' ' -f1 /proc/loadavg)"
                       taskset -c "$core" "$B"; } >"$f" 2>&1
                 done
             done
         done
-        echo "round $r done $(TZ=Europe/Athens date '+%T') Athens"
+        echo "round $r done on core $core $(TZ=Europe/Athens date '+%T') Athens"
     done
+}
+
+exp_k3_time() {
+    local rounds=$1 tags=$2 kinds=$3 out=$4
+    local cores=($(exp_cores)) n i r rs pids=()
+    n=${#cores[@]}
+    mkdir -p "$out"
+    if (( n == 1 )); then
+        _exp_k3_rounds "${cores[0]}" "$(seq 1 "$rounds")" "$tags" "$kinds" "$out" 0
+        return
+    fi
+    for i in "${!cores[@]}"; do
+        rs=""; for ((r = i + 1; r <= rounds; r += n)); do rs+=" $r"; done
+        [[ -n $rs ]] || continue
+        _exp_k3_rounds "${cores[$i]}" "$rs" "$tags" "$kinds" "$out" 1 & pids+=($!)
+    done
+    wait "${pids[@]}"
+}
+
+exp_par_cores() {
+    local fn=$1 q c pids=(); shift
+    q=$(mktemp); printf '%s\n' "$@" >"$q"
+    for c in $(exp_cores); do
+        (
+            while :; do
+                job=$(flock "$q.lock" bash -c 'l=$(head -n1 "$1"); [[ -n $l ]] && sed -i 1d "$1"; printf %s "$l"' _ "$q")
+                [[ -n $job ]] || break
+                "$fn" "$c" "$job"
+            done
+        ) & pids+=($!)
+    done
+    wait "${pids[@]}"
+    rm -f "$q" "$q.lock"
 }
 
 exp_sim_tree() {

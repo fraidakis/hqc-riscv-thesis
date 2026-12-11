@@ -5,11 +5,15 @@
 #           (fixed vs random received word).
 #   FIXSK=1 (with TGT=kem): build the KEM harness with -DDUDECT_KEM_FIXED_SK=1 (class B keeps
 #           the fixed sk and only re-encapsulates), logs dudect_kemfsk_*.
-# Builds every binary first (CPUs 0-6), then runs them one at a time on core 7.
+# Aborts if another timing/dudect/build job runs on the host. Builds every binary first (off the
+# timing cores), then runs them in parallel, one per timing core (CORES, default "3 7"; CORES=7
+# runs them one at a time on core 7): exp_par_cores in scripts/experiments/lib_exp.sh.
 # Example: k3_dudect.sh "RMSP:128,192,256 SHIPPED:128,256" dev
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 E=experiments/EXP-rm-swar; source $E/cfg.sh
+source scripts/experiments/lib_exp.sh
+busy=$(exp_busy); [[ -z $busy ]] || { echo "host busy, not starting:"; echo "$busy"; exit 3; }
 # Pre-promotion RM/RS sources (src/decode/ holds RMSP + message-only RS since 2026-12-11).
 SNAP=experiments/dropped/snapshots
 TGT=${TGT:-kem}; FIXSK=${FIXSK:-0}; LBL=$TGT; [[ $TGT == kem && $FIXSK == 1 ]] && LBL=kemfsk
@@ -29,13 +33,16 @@ for j in "${jobs[@]}"; do
        "KEM_DECODE_SOURCES=$RM $SNAP/reed_solomon_pre_msgonly/reed_solomon_scalar.c vendor/hqc-ref/src/common/fft.c"
        "EXTRA_CFLAGS=-fno-tree-vectorize ${CFG[$1]} $X")
   fi
-  taskset -c 0-6 make -B -s -f Makefile.hw "${a[@]}" >/dev/null
+  taskset -c "$(exp_build_cpus)" make -B -s -f Makefile.hw "${a[@]}" >/dev/null
   echo "built $1 L$2"
 done
-for j in "${jobs[@]}"; do
-  set -- $j
-  mkdir -p "$O/$1"
-  bin=dudect_kem_hqc$2_scalar_zb; [[ $TGT == rm ]] && bin=dudect_polymul_hqc$2_scalar_zb
-  taskset -c 7 "./$B/$1/$bin" --outdir "$O/$1" >"$O/dudect_${LBL}_$1_$2.txt" 2>&1 || true
-  echo "$LBL $1 L$2: $(grep RESULT "$O/dudect_${LBL}_$1_$2.txt")"
-done
+run_one() {  # CORE "TAG L"
+  local c=$1 T L bin f; read -r T L <<<"$2"
+  mkdir -p "$O/$T"
+  bin=dudect_kem_hqc${L}_scalar_zb; [[ $TGT == rm ]] && bin=dudect_polymul_hqc${L}_scalar_zb
+  f=$O/dudect_${LBL}_${T}_$L.txt
+  { echo "# $(TZ=Europe/Athens date '+%F %T %Z') core=$c load=$(cut -d' ' -f1 /proc/loadavg) bin=$B/$T/$bin"
+    taskset -c "$c" "./$B/$T/$bin" --outdir "$O/$T"; } >"$f" 2>&1 || true
+  echo "$LBL $T L$L (core $c): $(grep RESULT "$f")"
+}
+exp_par_cores run_one "${jobs[@]}"
