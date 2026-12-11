@@ -19,6 +19,7 @@ each promoted step can be traced back to the code it replaced.
 | `fips202_zbb_pre_kws` | `src/common/fips202_zbb.c` (wrapper around the vendor `fips202.c`) | word-wise absorb/squeeze + permutation flags, EXP-keccak-scalar-opt KWS |
 | `reed_solomon_pre_msgonly` | `src/decode/reed_solomon_{scalar,rvv,zvbc}.c` and `src/decode/fft_zvbc.c` (additive FFT root finding + Forney over all n1 positions) | message-only correction, EXP-rs-msg-only (MO on `scalar_zb`, MOV on `vector_rvv`/`vector_zvk`); `fft_zvbc.c` was removed from `src/` |
 | `reed_muller_scalar_pre_swar` | `src/decode/reed_muller_scalar.c` (vendor `expand_and_sum`/`hadamard` + barriered `find_peaks`) | SWAR Hadamard + one-key peak search, EXP-rm-swar RMSP |
+| `reed_muller_rvv_pre_batch` | `src/decode/reed_muller_rvv.c` (per-codeword RVV decoder: strided-load Hadamard passes, key peak search with a `vslidedown` tree) | decoder batched across codewords, EXP-rm-rvv-batch RMB (`vector_rvv`, `vector_zvk`) |
 | `karatsuba_zvbc_prototypes` | `gf2x_vclmul.c` v0–v2 | blocked leaf, memset fix, C-3 leaf assign |
 
 Paths inside the files' header comments use the old `src/poly_mul/...` layout.
