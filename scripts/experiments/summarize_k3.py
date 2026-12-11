@@ -9,6 +9,12 @@ round count. For kem, the value is keypair+encaps+decaps medians summed per run.
 
 --base defaults to SHIPPED and T2 (the reference tags of EXP-zbc-regleaf and
 EXP-rvv-t2-opt). Rows are sorted by median cycles within each level.
+
+--verdict PCT adds, per kind, a screen verdict for every non-base tag against
+its own base (the base with the same prefix before the first "_", e.g.
+T2_RMB -> T2_SHIPPED; else the only base present; else the first): "faster" /
+"slower" when the medians differ by more than PCT percent, else "noise". Used
+by scripts/experiments/k3_screen.sh (stage-1 screen).
 """
 import argparse
 import csv
@@ -26,6 +32,8 @@ def main():
     ap.add_argument("data_dir", type=Path)
     ap.add_argument("--base", action="append", metavar="TAG",
                     help="tag to report ratios against (repeatable; default: SHIPPED, T2)")
+    ap.add_argument("--verdict", type=float, metavar="PCT",
+                    help="print faster/slower/noise per tag vs its base, threshold PCT percent")
     args = ap.parse_args()
     bases = args.base or ["SHIPPED", "T2"]
 
@@ -66,6 +74,34 @@ def main():
                 rel = " | ".join(f"{med[tag] / med[b]:.3f}" if b in med else "-" for b in bases)
                 print(f"| {L} | {tag} | {med[tag]:,.0f} [{min(v):,}-{max(v):,}] "
                       f"| {ins[(kind, L, tag)]:,} | {rel} | {len(v)} |")
+        if args.verdict is not None:
+            print_verdict(kind, keys, runs, bases, args.verdict)
+
+
+def own_base(tag, present):
+    """The base a tag is compared with: same prefix before '_', else the only/first base."""
+    if "_" in tag:
+        same = [b for b in present if "_" in b and b.split("_")[0] == tag.split("_")[0]]
+        if same:
+            return same[0]
+    return present[0] if present else None
+
+
+def print_verdict(kind, keys, runs, bases, pct):
+    print(f"\n### {kind}: screen verdict (threshold {pct:g}%)")
+    print("| L | TAG | vs | delta | verdict |")
+    print("|---|---|---|---|---|")
+    for L in sorted({k[1] for k in keys}):
+        med = {k[2]: statistics.median(runs[k]) for k in keys if k[1] == L}
+        present = [b for b in bases if b in med]
+        for tag in sorted(t for t in med if t not in bases):
+            b = own_base(tag, present)
+            if b is None:
+                print(f"| {L} | {tag} | - | - | no base |")
+                continue
+            d = (med[tag] / med[b] - 1) * 100
+            v = "faster" if d < -pct else "slower" if d > pct else "noise"
+            print(f"| {L} | {tag} | {b} | {d:+.2f}% | {v} |")
 
 
 if __name__ == "__main__":

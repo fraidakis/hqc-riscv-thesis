@@ -17,8 +17,11 @@
 #     exp_spike_run TREE DEC VARIANT LABEL "LEVELS" [KEM]
 #       Configures TREE/build/spike_d<DEC>; per level runs the KAT and prints
 #       the bench_polymul vect_mul instret, plus keypair/encaps/decaps instret
-#       when KEM=1. Skips the KAT when EXP_KAT=0. Returns 1 if any KAT fails.
-#       KAT logs go to $WORK/kat_<LABEL>_<L>.log.
+#       when KEM=1. Skips the KAT when EXP_KAT=0. After each passing KAT it runs
+#       scripts/ci/check_zvkt.py --scalar on that KAT ELF (seconds; EXP_ZVKT=0 skips
+#       it), so a design that needs non-Zkt/Zvkt instructions shows up in the screen.
+#       Returns 1 if any KAT or check fails.
+#       Logs go to $WORK/kat_<LABEL>_<L>.log and $WORK/zvkt_<LABEL>_<L>.log.
 #
 # Output CSVs of exp_k3_time are <TAG>_L<L>_r<R>_<KIND>.csv, the format read by
 # scripts/experiments/summarize_k3.py.
@@ -42,7 +45,7 @@ exp_k3_time() {
                 done
             done
         done
-        echo "round $r done $(date '+%T')"
+        echo "round $r done $(TZ=Europe/Athens date '+%T') Athens"
     done
 }
 
@@ -68,20 +71,26 @@ exp_spike_run() {
         cd "$tree"
         # shellcheck disable=SC1091
         source toolchain/toolchain.env >/dev/null
-        local b="$tree/build/spike_d$dec" rc=0 L t k ins log
+        local b="$tree/build/spike_d$dec" rc=0 L t k z ins log elf
         cmake -S . -B "$b" -DCMAKE_TOOLCHAIN_FILE=toolchain/riscv-gcc.cmake \
             -DHQC_SIM=spike -DBENCH_N_ITER=1 -DHQC_DECODE_IMPL="$dec" >/dev/null
         for L in $levels; do
-            k=skipped
+            k=skipped z=""
             if [[ ${EXP_KAT:-1} == 1 ]]; then
                 log="$WORK/kat_${label}_$L.log"
                 scripts/test/run_kat.sh --variant "$var" --level "$L" >"$log" 2>&1 \
                     && k=PASS || { k="FAIL ($log)"; rc=1; }
+                elf=$(ls -t build/spike/kat_*/hqc${L}_$var.elf 2>/dev/null | head -1)
+                if [[ $k == PASS && ${EXP_ZVKT:-1} == 1 && -n $elf ]]; then
+                    log="$WORK/zvkt_${label}_$L.log"
+                    python3 scripts/ci/check_zvkt.py --objdump riscv64-unknown-elf-objdump --scalar \
+                        --quiet "$elf" >"$log" 2>&1 && z=", zvkt PASS" || { z=", zvkt FAIL ($log)"; rc=1; }
+                fi
             fi
             t="bench_polymul_hqc${L}_$var"
             cmake --build "$b" --target "$t" >/dev/null
             ins=$(sim/spike/run.sh --clean "$b/$t.elf" 2>&1 | awk -F, '/^vect_mul,/{print $6}')
-            echo "$label L$L: KAT $k, vect_mul instret $ins"
+            echo "$label L$L: KAT $k$z, vect_mul instret $ins"
             if [[ $kem == 1 ]]; then
                 t="bench_hqc${L}_$var"
                 cmake --build "$b" --target "$t" >/dev/null
