@@ -22,11 +22,13 @@ eval "$cmd"
 
 out="built $T L$L probe"
 if [[ $T != T1 ]]; then
-    WRAP="vect_mul reed_muller_decode reed_solomon_decode fft fft_retrieve_error_poly code_encode \
+    WRAP="vect_mul reed_muller_decode reed_solomon_decode code_encode \
 xof_init xof_get_bytes hash_g hash_h hash_i hash_j vect_sample_fixed_weight1 vect_sample_fixed_weight2 vect_set_random"
+    # The message-only RS decoders (src/decode/) link no fft.c: no FFT wraps then.
+    if [[ $base == *fft.c* ]]; then WRAP+=" fft fft_retrieve_error_poly"; NOFFT=""; else NOFFT=-DSPLIT_NO_FFT; fi
     WRAPF=""; for s in $WRAP; do WRAPF+=" -Wl,--wrap=$s"; done
     cmd="${base/tests\/bench\/bench_kem.c/experiments/EXP-t3t2-attrib/kem_split.c} -o $O/kem_split_hqc$L \
--DSPLIT_SUPPORT=1 -DSPLIT_TAG=\\\"$T\\\" $WRAPF"
+-DSPLIT_SUPPORT=1 -DSPLIT_TAG=\\\"$T\\\" $NOFFT $WRAPF"
     echo "$cmd" >"$O/build_split.cmd"
     eval "$cmd"
     out+=" split"

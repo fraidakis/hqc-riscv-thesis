@@ -12,7 +12,7 @@
  *   polymul  vect_mul
  *   rm       reed_muller_decode
  *   rs       reed_solomon_decode (minus fft)
- *   fft      fft, fft_retrieve_error_poly
+ *   fft      fft, fft_retrieve_error_poly (0 with -DSPLIT_NO_FFT: decoders without FFT)
  *   encode   code_encode (RM + RS encode)
  *   keccak   xof_init, xof_get_bytes, hash_g/h/i/j
  *   sample   vect_sample_fixed_weight1/2, vect_set_random (minus keccak)
@@ -150,8 +150,10 @@ static inline void leave(void)
 WRAP_VOID(C_POLY, vect_mul, (uint64_t *o, const uint64_t *a, const uint64_t *b), (o, a, b))
 WRAP_VOID(C_RM, reed_muller_decode, (uint64_t *m, const uint64_t *c), (m, c))
 WRAP_VOID(C_RS, reed_solomon_decode, (uint64_t *m, uint64_t *c), (m, c))
+#ifndef SPLIT_NO_FFT /* message-only RS decoders (src/decode/) have no FFT */
 WRAP_VOID(C_FFT, fft, (uint16_t *w, const uint16_t *f, size_t n), (w, f, n))
 WRAP_VOID(C_FFT, fft_retrieve_error_poly, (uint8_t *e, const uint16_t *w), (e, w))
+#endif
 WRAP_VOID(C_ENC, code_encode, (uint64_t *em, const uint64_t *m), (em, m))
 WRAP_VOID(C_KECCAK, xof_init, (shake256_xof_ctx *x, const uint8_t *s, uint32_t n), (x, s, n))
 WRAP_VOID(C_KECCAK, xof_get_bytes, (shake256_xof_ctx *x, uint8_t *o, uint32_t n), (x, o, n))
