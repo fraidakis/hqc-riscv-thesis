@@ -230,11 +230,12 @@ KEM (keypair + encaps + decaps), median cycles:
 3. **RS syndromes (plan item 4):** latency-bound (IPC 0.43 rvv, 0.18 zvbc). After this change they
    are the second-largest Tier 2/3 RS stage after the BM at L128 (3.8k / 2.9k of 13.1k / 11.6k;
    BM 4.6k / 3.9k) and, on Tier 3 at L256, 11.5k of 41k. Split the Horner chain into independent chains; on Tier 3 interleave the
-   two LMUL=8 strips at L256.
+   two LMUL=8 strips at L256. **Superseded by EXP-rs-lazy-vec** (promoted 2026-12-12): Tiers 2/3 now
+   use the Tier 1 packed-clmul syndromes (decode −17 to −24%).
 4. **Lazy-reduction clmul elsewhere:** `compute_z_poly` (all tiers, 1.1-4.9k), and on Tier 1 the
    syndromes (12.2k / 15.9k / 46.6k, IPC 3.2, one `gf_mul` per term) and message evaluations
    (7.4k / 11.0k / 33.9k): likely larger for Tier 1 than this change. **Done for Tier 1 in
-   EXP-rs-lazy** (promoted 2026-12-12: KEM −2.1 / −1.3 / −1.9%); z poly on Tiers 2/3 still open.
+   EXP-rs-lazy** (promoted 2026-12-12: KEM −2.1 / −1.3 / −1.9%); Tiers 2/3 in EXP-rs-lazy-vec.
 5. **Vectorizing the BM updates on Tier 2 (plan item 3): dropped.** The scalar Zbc BM beats the
    Zvbc-vectorized one at every level; a bit-sliced RVV version would be slower still.
 6. **RM e8 stages + fused peak search (plan item 5):** a few thousand cycles at most; after 3/4.

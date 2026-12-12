@@ -1,0 +1,31 @@
+# 2026-12-12 12:55:48 EET core=7 load=2.89 bin=build-rslazyvec-dudect-rs/T3_LZ7/dudect_polymul_hqc192_vector_zvk
+[dudect] target=vect_mul variant=vector_zvk level=192
+[dudect] N_MAX=100000 BATCH_SIZE=5000 T_THRESHOLD=4.5 PERCENTILE=95
+[dudect] WARNING: CPU governor is 'userspace', not 'performance'.
+  Run: echo performance | sudo tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor
+[dudect] perf counters validated (test: 7884 cycles)
+[dudect] PRNG seed: c1caca05d028bb79 2e158df1e479f76b ac41907840b29a32 4229c349cd12bf32
+[dudect] CSV output: data-rslazyvec-dudect/T3_LZ7.192/dudect_polymul_hqc192_vector_zvk.csv
+[dudect] warm-up batch completed (discarded)
+[dudect] batch   1: n=   5000  t1= -0.261  t2= -0.016
+[dudect] batch   2: n=  10000  t1= -1.415  t2= -1.410
+[dudect] batch   3: n=  15000  t1= -0.568  t2= -1.326
+[dudect] batch   4: n=  20000  t1= -0.723  t2= -1.058
+[dudect] batch   5: n=  25000  t1= -0.959  t2= -1.334
+[dudect] batch   6: n=  30000  t1= -0.843  t2= -1.281
+[dudect] batch   7: n=  35000  t1= -1.123  t2= -1.146
+[dudect] batch   8: n=  40000  t1= -0.420  t2= -0.314
+[dudect] batch   9: n=  45000  t1= -0.340  t2= -0.278
+[dudect] batch  10: n=  50000  t1=  0.115  t2=  0.081
+[dudect] batch  11: n=  55000  t1=  0.522  t2=  0.360
+[dudect] batch  12: n=  60000  t1=  0.757  t2=  0.374
+[dudect] batch  13: n=  65000  t1=  0.565  t2=  0.203
+[dudect] batch  14: n=  70000  t1=  0.751  t2=  0.796
+[dudect] batch  15: n=  75000  t1=  0.591  t2=  0.656
+[dudect] batch  16: n=  80000  t1=  0.265  t2=  0.270
+[dudect] batch  17: n=  85000  t1=  0.338  t2=  0.204
+[dudect] batch  18: n=  90000  t1=  0.033  t2=  0.136
+[dudect] batch  19: n=  95000  t1=  0.044  t2=  0.146
+[dudect] batch  20: n= 100000  t1= -0.121  t2=  0.035
+
+[dudect] RESULT: no leakage detected (target=vect_mul variant=vector_zvk level=192 n=100000 t1=-0.121 t2=0.035)

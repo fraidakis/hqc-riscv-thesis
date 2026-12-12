@@ -24,8 +24,8 @@ set_property(CACHE HQC_KECCAK_IMPL PROPERTY STRINGS "ref")
 
 # ── Phase 3 flag: RM/RS concatenated decoder ─────────────────────────────────
 # ref : vendor scalar reed_muller.c + reed_solomon.c (default)
-# rvv : RVV-vectorised 128-pt FHT + RVV log/exp gather RS syndromes (reed_solomon_rvv.c)
-# zvbc : RVV RM + promoted Zvbc RS path (reed_solomon_zvbc.c)
+# rvv : RVV RM decoder (reed_muller_rvv.c) + the Tier 1 RS (reed_solomon_scalar.c)
+# zvbc : same decoder as rvv (kept as the vector_zvk track's name)
 # rs_zvbc_exp : legacy alias of zvbc (kept for backward compatibility)
 set(HQC_DECODE_IMPL "ref" CACHE STRING
     "RM/RS decoder backend: ref | rvv | zvbc | zvbc_BD | rm_rvv_E | rm_rvv_EH | rm_rvv_EHP")

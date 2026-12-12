@@ -149,62 +149,37 @@ set(SCALAR_CT_DECODE_SOURCES
 
 # ── RM/RS Decoder sources — selected by HQC_DECODE_IMPL ──────────────────────
 # code.c stays vendor-sourced regardless; only the leaf decode functions change.
-# The optimized RS decoders (src/decode/reed_solomon_{scalar,rvv,zvbc}.c) correct
-# the message positions only and need no FFT (EXP-rs-msg-only); the vendor
+# The optimized RS decoder (src/decode/reed_solomon_scalar.c, every tier) corrects
+# the message positions only and needs no FFT (EXP-rs-msg-only); the vendor
 # reed_solomon.c paths (scalar_ref, rm_rvv_* ablations) still link fft.c.
 if(HQC_DECODE_IMPL STREQUAL "rvv")
     # RVV RM decoder batched across codewords (reed_muller_rvv.c, EXP-rm-rvv-batch).
-    # Phase 3b baseline: RVV RS path with Axis A syndrome vectorisation only
-    #                   (reed_solomon_rvv.c).
+    # RS: the Tier 1 decoder (reed_solomon_scalar.c, Zbc clmul with lazy
+    # reduction, EXP-rs-lazy-vec), compiled with the variant's march. The
+    # vector RS files it replaced are in
+    # experiments/dropped/snapshots/reed_solomon_pre_lazy_vec/.
     set(DECODE_SOURCES
         ${CMAKE_SOURCE_DIR}/src/decode/reed_muller_rvv.c
-        ${CMAKE_SOURCE_DIR}/src/decode/reed_solomon_rvv.c
+        ${CMAKE_SOURCE_DIR}/src/decode/reed_solomon_scalar.c
     )
     set_source_files_properties(
         ${CMAKE_SOURCE_DIR}/src/decode/reed_muller_rvv.c
         PROPERTIES COMPILE_OPTIONS "-march=rv64gcv_zvl${HQC_VECTOR_BITS}b;$<$<C_COMPILER_ID:Clang>:-mrvv-vector-bits=${HQC_VECTOR_BITS}>;$<$<C_COMPILER_ID:GNU>:-mrvv-vector-bits=zvl>"
     )
-    # reed_solomon_rvv.c uses RVV log/exp gather vectorisation (no Zvbc/Zvbb).
-    # Scalar Zbc is included for consistency with the variant's ISA tier (rv64gcv_zbc).
-    # Note: gf_mul() is linked from hqc_core (always compiled with Zbc), so the
-    # TU-level flag has no measurable effect — confirmed via ablation (0 Δ instret).
-    set_source_files_properties(
-        ${CMAKE_SOURCE_DIR}/src/decode/reed_solomon_rvv.c
-        PROPERTIES COMPILE_OPTIONS "-march=rv64gcv_zbc_zvl${HQC_VECTOR_BITS}b;$<$<C_COMPILER_ID:Clang>:-mrvv-vector-bits=${HQC_VECTOR_BITS}>;$<$<C_COMPILER_ID:GNU>:-mrvv-vector-bits=zvl>"
-    )
-elseif(HQC_DECODE_IMPL STREQUAL "zvbc" OR HQC_DECODE_IMPL STREQUAL "rs_zvbc_exp")
-    # Zvbc syndromes, scalar Zbc Berlekamp-Massey (rs_elp_zbc.h, EXP-rs-ibm),
-    # RVV message-only correction (reed_solomon_zvbc.c).
+elseif(HQC_DECODE_IMPL STREQUAL "zvbc" OR HQC_DECODE_IMPL STREQUAL "rs_zvbc_exp"
+       OR HQC_DECODE_IMPL STREQUAL "zvbc_BD")
+    # Same decoder as rvv: RVV RM + the Tier 1 RS (reed_solomon_scalar.c,
+    # EXP-rs-lazy-vec). zvbc_BD (historical Zvbc RS ablation,
+    # results/reports/ablation/decode_zvbc.md) and rs_zvbc_exp are aliases; the
+    # Zvbc RS sources are in experiments/dropped/snapshots/reed_solomon_pre_msgonly/
+    # and reed_solomon_pre_lazy_vec/.
     set(DECODE_SOURCES
         ${CMAKE_SOURCE_DIR}/src/decode/reed_muller_rvv.c
-        ${CMAKE_SOURCE_DIR}/src/decode/reed_solomon_zvbc.c
-    )
-    # When HQC_DECODE_IMPL=zvbc, compile decode sources with Zvbc extensions.
-    set_source_files_properties(
-        ${CMAKE_SOURCE_DIR}/src/decode/reed_muller_rvv.c
-        PROPERTIES COMPILE_OPTIONS "-march=rv64gcv_zvl${HQC_VECTOR_BITS}b;$<$<C_COMPILER_ID:Clang>:-mrvv-vector-bits=${HQC_VECTOR_BITS}>;$<$<C_COMPILER_ID:GNU>:-mrvv-vector-bits=zvl>"
-    )
-    set_source_files_properties(
-        ${CMAKE_SOURCE_DIR}/src/decode/reed_solomon_zvbc.c
-        PROPERTIES COMPILE_OPTIONS "-march=rv64gcv_zbc_zvbc_zvl${HQC_VECTOR_BITS}b;$<$<C_COMPILER_ID:Clang>:-mrvv-vector-bits=${HQC_VECTOR_BITS}>;$<$<C_COMPILER_ID:GNU>:-mrvv-vector-bits=zvl>"
-    )
-elseif(HQC_DECODE_IMPL STREQUAL "zvbc_BD")
-    # Historical Zvbc ablation (Axes A+B+D vectorised, Axis C on the vendor
-    # scalar FFT; results/reports/ablation/decode_zvbc.md). Since the
-    # message-only promotion (EXP-rs-msg-only) reed_solomon_zvbc.c has no FFT
-    # or Forney stage, so this builds the same decoder as zvbc; the
-    # pre-promotion sources are in experiments/dropped/snapshots/reed_solomon_pre_msgonly/.
-    set(DECODE_SOURCES
-        ${CMAKE_SOURCE_DIR}/src/decode/reed_muller_rvv.c
-        ${CMAKE_SOURCE_DIR}/src/decode/reed_solomon_zvbc.c
+        ${CMAKE_SOURCE_DIR}/src/decode/reed_solomon_scalar.c
     )
     set_source_files_properties(
         ${CMAKE_SOURCE_DIR}/src/decode/reed_muller_rvv.c
         PROPERTIES COMPILE_OPTIONS "-march=rv64gcv_zvl${HQC_VECTOR_BITS}b;$<$<C_COMPILER_ID:Clang>:-mrvv-vector-bits=${HQC_VECTOR_BITS}>;$<$<C_COMPILER_ID:GNU>:-mrvv-vector-bits=zvl>"
-    )
-    set_source_files_properties(
-        ${CMAKE_SOURCE_DIR}/src/decode/reed_solomon_zvbc.c
-        PROPERTIES COMPILE_OPTIONS "-march=rv64gcv_zbc_zvbc_zvl${HQC_VECTOR_BITS}b;$<$<C_COMPILER_ID:Clang>:-mrvv-vector-bits=${HQC_VECTOR_BITS}>;$<$<C_COMPILER_ID:GNU>:-mrvv-vector-bits=zvl>"
     )
 elseif(HQC_DECODE_IMPL STREQUAL "rm_rvv_E")
     # RM ablation: only expand_and_sum vectorized, hadamard+find_peaks scalar.

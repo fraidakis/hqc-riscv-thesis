@@ -137,6 +137,8 @@ on every LZ7 build. Median cycles [min-max over rounds]:
 
 1. The same z-poly change applies to Tiers 2/3 (1.4-4.9k cycles there). Their syndromes
    and evaluations are already vectorized, so on those tiers only the z poly could use it.
+   **Done in EXP-rs-lazy-vec** (promoted 2026-12-12): the whole Tier 1 RS decoder, syndromes
+   and evaluations included, replaced the vector ones on Tiers 2/3.
 2. With syndromes and evaluations gone, the Tier 1 RS is mostly the BM (4.7k / 5.2k / 17.7k)
    and `correct_msg_errors` (1.2-2.2k, a dependent prefix-product chain).
 

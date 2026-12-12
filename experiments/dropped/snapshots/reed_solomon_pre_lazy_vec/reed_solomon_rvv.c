@@ -38,7 +38,7 @@
 #include "parameters.h"     /* PARAM_DELTA, PARAM_N1, PARAM_M, PARAM_FFT, PARAM_K, PARAM_G */
 #include "crypto_memset.h"  /* memset_zero */
 #include "ct_barrier.h"     /* ct_mask_nonzero_u32 */
-#include "rs_elp_zbc.h"     /* compute_elp_zbc */
+#include "../../../../src/decode/rs_elp_zbc.h"   /* compute_elp_zbc (path adjusted for the snapshot) */
 
 /* ── Axis A: Vectorised syndrome computation (constant-time, base RVV) ──────
  *

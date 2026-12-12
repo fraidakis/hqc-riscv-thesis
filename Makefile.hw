@@ -59,8 +59,8 @@ KECCAK_LABEL ?= ref
 # DECODE: decode implementation for the decode micro-benchmark
 #   ref       — vendor scalar reed_muller + reed_solomon WITHOUT Zbc (baseline)
 #   scalar_zb — scalar RM (SWAR) + message-only RS with CT value barriers (src/decode/*_scalar.c), WITH Zbc clmul gf_mul
-#   rvv       — RVV vectorized reed_muller + reed_solomon (message-only)
-#   zvbc      — RVV RM + Zvbc vectorized RS (message-only)
+#   rvv       — RVV reed_muller + the Tier 1 RS (reed_solomon_scalar.c, message-only)
+#   zvbc      — same decoder as rvv (vector_zvk march)
 #   rm_rvv_E  — ablation: RVV expand_and_sum only (hadamard+peaks scalar) + Zbc RS
 #   rm_rvv_EH — ablation: RVV expand_and_sum + hadamard (peaks scalar) + Zbc RS
 #   rm_rvv_EHP — ablation: full RVV RM (E+H+P) + Zbc RS (isolates RM from RS)
@@ -231,12 +231,10 @@ ifneq ($(filter ref scalar_zb,$(DECODE)),)
     KEM_DECODE_SOURCES := $(SRC)/decode/reed_muller_scalar.c \
                           $(SRC)/decode/reed_solomon_scalar.c
   endif
-else ifeq ($(DECODE),rvv)
+else ifneq ($(filter rvv zvbc,$(DECODE)),)
+  # Tiers 2/3: RVV RM + the Tier 1 RS decoder (EXP-rs-lazy-vec)
   KEM_DECODE_SOURCES := $(SRC)/decode/reed_muller_rvv.c \
-                        $(SRC)/decode/reed_solomon_rvv.c
-else ifeq ($(DECODE),zvbc)
-  KEM_DECODE_SOURCES := $(SRC)/decode/reed_muller_rvv.c \
-                        $(SRC)/decode/reed_solomon_zvbc.c
+                        $(SRC)/decode/reed_solomon_scalar.c
 else ifeq ($(DECODE),rm_rvv_E)
   KEM_DECODE_SOURCES := $(SRC)/decode/reed_muller_rvv_ablation.c \
                         $(VENDOR)/src/ref/reed_solomon.c \
@@ -323,13 +321,13 @@ DECODE_SOURCES := $(BENCH_DIR)/bench_decode.c \
 
 ifeq ($(DECODE),rvv)
   DECODE_SOURCES += $(SRC)/decode/reed_muller_rvv.c \
-                    $(SRC)/decode/reed_solomon_rvv.c
+                    $(SRC)/decode/reed_solomon_scalar.c
   # Same Zkt-safe march and no auto-vectorization, as in the vector_rvv KEM.
   DECODE_MARCH := rv64gcv_zbc_zba
   DECODE_EXTRA_CFLAGS := -fno-tree-vectorize
 else ifeq ($(DECODE),zvbc)
   DECODE_SOURCES += $(SRC)/decode/reed_muller_rvv.c \
-                    $(SRC)/decode/reed_solomon_zvbc.c
+                    $(SRC)/decode/reed_solomon_scalar.c
   # Same Zkt-safe march and no auto-vectorization, as in the vector_zvk KEM.
   DECODE_MARCH := rv64gcv_zbc_zba_zvbc_zvbb
   DECODE_EXTRA_CFLAGS := -fno-tree-vectorize

@@ -1311,3 +1311,29 @@ experiments:
           hqc128: {T2_SHIPPED: 774112, T2_SCAL: 674570, T3_SHIPPED: 1206952, T3_SCAL: 1107099}
           hqc192: {T2_SHIPPED: 1839155, T2_SCAL: 1704827, T3_SHIPPED: 3162940, T3_SCAL: 3056172}
           hqc256: {T2_SHIPPED: 3373314, T2_SCAL: 3250666, T3_SHIPPED: 5131130, T3_SCAL: 5013436}
+
+  - id: EXP-rs-lazy-vec
+    date: 2026-12-12
+    hypothesis: >
+      The Tier 1 lazy-reduction RS stages (EXP-rs-lazy: packed-clmul syndromes
+      and message evaluations, lazy z poly) beat the Tier 2/3 vector syndromes
+      and evaluations (latency-bound bit-sliced Horner chains) and the gf_mul z
+      poly; both vector marches have Zbc, so use them on Tiers 2/3 too.
+    status: promoted_to_stable
+    promoted_date: 2026-12-12
+    promoted_to: src/decode/reed_solomon_scalar.c  # now built on every tier (Makefile.hw, CMakeLists.txt); reed_solomon_{rvv,zvbc}.c -> experiments/dropped/snapshots/reed_solomon_pre_lazy_vec/
+    verdict: >
+      Stage 1 screen (K3, 4 rounds, cores 3/7): decode T2 -21.7 / -24.5 /
+      -17.1%, T3 -19.3 / -22.4 / -21.4%; z poly alone -4 to -10%. Stage 2
+      confirm (5 rounds): decode T2 -22.0 / -24.1 / -17.4%, T3 -19.1 / -22.3 /
+      -21.8%; KEM T2 -0.78 / -0.52 / -0.21%, T3 +0.12 (noise) / -0.29 /
+      -0.30%. Promoted build (same reed_solomon_decode instructions, different
+      layout) re-timed: KEM T2 -0.86 / -0.47 / -0.28%, T3 -0.59 / -0.31 /
+      -0.27%. Promotion checks pass: K3 eqcheck 0 mismatches; Spike KAT,
+      check_zvkt.py --scalar (two new allowlist entries: Zba constant
+      materialization and an unused vendor helper) and CT trace 9/9 on each of
+      scalar_zb, vector_rvv, vector_zvk; dudect (rs, kemfsk) 12/12 no
+      leakage, max |t| 1.77.
+    path: experiments/EXP-rs-lazy-vec
+    target_levels: [HQC-128, HQC-192, HQC-256]
+    target_variant: vector_rvv, vector_zvk
