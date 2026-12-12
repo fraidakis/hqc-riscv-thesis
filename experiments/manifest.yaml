@@ -1334,6 +1334,51 @@ experiments:
       materialization and an unused vendor helper) and CT trace 9/9 on each of
       scalar_zb, vector_rvv, vector_zvk; dudect (rs, kemfsk) 12/12 no
       leakage, max |t| 1.77.
+      2026-12-12: Tier 2 decoder closed. EXP-t1t2-support session s3 (K3,
+      HEAD 645f8b55): the decoder is 3.1 / 1.7 / 1.8% of the Tier 2 KEM (RM
+      13.9k / 19.9k / 30.3k, RS 6.9k / 9.5k / 26.8k cycles); the ideas left
+      (RM e8 stages + fused peak search, correct_msg_errors) cap at a few
+      tenths of a percent of the KEM.
     path: experiments/EXP-rs-lazy-vec
     target_levels: [HQC-128, HQC-192, HQC-256]
     target_variant: vector_rvv, vector_zvk
+
+  - id: EXP-support-rvv
+    date: 2026-12-12
+    hypothesis: >
+      The RVV support write (vect_write_support_to_vector) is 17-22% of the
+      Tier 2 KEM and 10-15% of Tier 3 (EXP-t1t2-support s3). It runs one m8
+      vmseq + one masked m8 vor per (strip x entry) at IPC 0.36. If the vector
+      unit is throughput-bound on register operations, sharing the lane compare
+      across G strips held in registers (one vmseq against vid per entry, then
+      per strip a masked vor whose scalar bit is zero unless the word is in that
+      strip) cuts the register operations by ~45%.
+    status: active
+    verdict: >
+      Stage 1 screen (K3, 4 rounds, cores 3/7): throughput-bound (two
+      accumulators: noise; ~1.4 cycles per vector register op in every
+      variant). Support write alone SC2 (m2 x 12) 0.54 / 0.54 / 0.55x, SC4
+      (m4 x 6) 0.61 / 0.61 / 0.63x. KEM T2 SC2 -7.9 / -8.2 / -9.9%, SC4 -6.6 /
+      -8.5 / -8.2%; T3 SC2 -5.0 / -5.1 / -6.4%, SC4 -4.3 / -4.7 / -5.3%. K3
+      eqcheck OK (72,000 cases per tag and level); Spike L128 KAT and
+      check_zvkt.py --scalar PASS for all four tags on both tracks.
+      Stage 2 confirm (campaign c1, 5 rounds, cores 3/7, ranges disjoint):
+      KEM T2 SC2 -8.1 / -9.2 / -9.9%, SC4 -6.4 / -8.0 / -8.2%; T3 SC2 -4.8 /
+      -5.3 / -6.4%, SC4 -4.4 / -4.8 / -5.3%. SC2 is the promotion candidate;
+      promotion checks (CT trace, dudect, VLEN 128/512) not run.
+    path: experiments/EXP-support-rvv
+    hardware_class: standard_vector_rvv_only
+    target_levels: [HQC-128, HQC-192, HQC-256]
+    target_variant: vector_rvv, vector_zvk
+    metrics:
+      k3:
+        measured: 2026-12-12
+        tool: SpacemiT X100 (K3), GCC 15.2, Makefile.hw via hw_build_fast.sh, k3_run.sh 5 rounds on cores 3/7 (campaign c1), N_ITER=100, median cycles
+        kem_cycles:
+          hqc128: {T2_SHIPPED: 669485, T2_SC4: 627620, T2_SC2: 615414, T3_SHIPPED: 1106332, T3_SC4: 1058711, T3_SC2: 1053253}
+          hqc192: {T2_SHIPPED: 1697957, T2_SC4: 1567940, T2_SC2: 1549209, T3_SHIPPED: 3022376, T3_SC4: 2891643, T3_SC2: 2877799}
+          hqc256: {T2_SHIPPED: 3240125, T2_SC4: 2974046, T2_SC2: 2919755, T3_SHIPPED: 5000853, T3_SC4: 4732884, T3_SC2: 4679724}
+        support_write_cycles_per_kem:
+          hqc128: {SHIPPED: 116151, SC4: 70542, SC2: 62979}
+          hqc192: {SHIPPED: 343134, SC4: 208083, SC2: 184323}
+          hqc256: {SHIPPED: 718992, SC4: 449520, SC2: 397887}
