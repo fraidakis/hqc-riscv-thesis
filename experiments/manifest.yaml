@@ -1443,3 +1443,71 @@ experiments:
           hqc192: {SHIPPED: 823566, P16s: 610827, P20s: 608625}
           hqc256: {SHIPPED: 1719261, P16s: 1278054, P20s: 1266939}
         dudect: {targets: [sup, kemfsk], tags: [T1_P20s, T1_SHIPPED (sup only)], levels: 3, n: 100000, leakage: none, max_abs_t: 1.95}
+  - id: EXP-zvbc-comba
+    date: 2026-12-12
+    hypothesis: >
+      Tier 3 (vector_zvk) already shares every non-polymul upgrade of Tiers 1/2 (RVV RM +
+      Tier 1 RS decoder with barriers, fips202_zbb Keccak, support write, sampling), but
+      its polymul is still the pre-Comba design: row-wise vclmul leaf with 2n vector RMWs,
+      overlap-save three-loop combine, no sched setting (K3 KEM 1.05M vs T2 0.62M cycles at
+      HQC-128). Port the Tier 2 tree (refined one-pass combine, scalar below n=29, RVV
+      above, sched1 off) and screen three Zvbc leaf designs on it: T3_R (shipped leaf),
+      T3_CR (EXP-zvbc-leaf-regacc mode C), T3_FC (EXP-zvbc-fused-node bottom nodes with
+      z0/zmid as Comba columns between the register-accumulating Zvbc rows of z2).
+      Tier 3 keeps Zvbc in the polymul: the best Zvbc design is judged against T3_SHIPPED,
+      T2 is a reference.
+    status: promoted_to_stable
+    promoted_date: 2026-12-12
+    promoted_to: src/mult/karatsuba_zvbc/  # gf2x_vclmul.c + gen --mode zvbc header, shared karatsuba_rvv/karatsuba_rvv_combine.h; pre-change files in experiments/dropped/snapshots/karatsuba_zvbc_pre_comba/
+    verdict: >
+      Stage 1 screen (K3, 4 rounds, cores 3/7, vect_mul): T3_FC 37.5k / 113.1k / 239.0k
+      cycles = 0.325 / 0.323 / 0.428x T3_SHIPPED and 0.866 / 0.869 / 0.903x T2_SHIPPED;
+      T3_CR 0.59 / 0.59 / 0.57x T3_SHIPPED (still 1.2-1.6x T2); T3_R +5.5 to +6.6% (slower).
+      T3_FC needs no-tree-reassoc for the TU (otherwise the Comba columns spill, 271 vs 20
+      stack ops in kmul_17). Spike KAT 100/100 and check_zvkt.py --scalar PASS for all three
+      at all levels; K3 eqcheck OK. T3_FC is the finalist for stage 2.
+      Stage 2 confirm (K3 c1, 5 rounds, cores 3/7): KEM T3_FC 583.2k / 1,440.0k / 2,783.4k
+      = 0.554 / 0.503 / 0.597x T3_SHIPPED and 0.947 / 0.934 / 0.954x T2_SHIPPED (Tier 3 now
+      the fastest tier); vect_mul 0.872 / 0.870 / 0.901x T2. gem5 O3-4w (GCC 16.1): KEM
+      0.933 / 0.913 / 0.800x T2, 0.806 / 0.785 / 0.898x T3; with sched1 on (T3FCs0) 0.968 /
+      0.936 / 0.894x T2.
+      Promoted 2026-12-12. Object code identical to the experiment build; Tier 2 binaries
+      byte-identical after the shared combine header. KATs all levels and tracks, zvkt,
+      opcode check, VLEN 128/512 KATs, CT trace PASS. dudect K3 (n=100k): polymul and kemfsk
+      no leakage at all levels; the stock kem harness flags the pre-change Tier 3 equally
+      (key-dependent sk re-expansion, see EXP-rm-swar). GCC codegen guarded in CI by
+      scripts/test/check_zvbc_codegen.sh.
+    metrics:
+      k3:
+        measured: 2026-12-12
+        tool: SpacemiT X100 (K3), GCC 15.2, Makefile.hw via hw_build_fast.sh, k3_run.sh 5 rounds on cores 3/7 (c1), N_ITER=1000, median cycles
+        kem_cycles:
+          hqc128: {T3_SHIPPED: 1054204, T2_SHIPPED: 616387, T3_FC: 583217}
+          hqc192: {T3_SHIPPED: 2863397, T2_SHIPPED: 1542116, T3_FC: 1439955}
+          hqc256: {T3_SHIPPED: 4681349, T2_SHIPPED: 2930507, T3_FC: 2783413}
+        vect_mul_cycles:
+          hqc128: {T3_SHIPPED: 114696, T2_SHIPPED: 43278, T3_FC: 37754}
+          hqc192: {T3_SHIPPED: 350091, T2_SHIPPED: 130051, T3_FC: 113062}
+          hqc256: {T3_SHIPPED: 557376, T2_SHIPPED: 264688, T3_FC: 238527}
+      gem5:
+        measured: 2026-12-12
+        tool: gem5 O3-4w SE (hqc_se.py --core o3_4w --vlen 256), riscv64-linux-gnu-gcc 16.1, no Zvbb
+        kem_cycles:
+          hqc128: {T2: 538492, T3: 623610, T3FC: 502322, T3FCs0: 521351}
+          hqc192: {T2: 1331381, T3: 1549102, T3FC: 1215795, T3FCs0: 1245579}
+          hqc256: {T2: 3019902, T3: 2689479, T3FC: 2416353, T3FCs0: 2700481}
+      spike:
+        tool: clang (pragmas ignored), run_sim.sh
+        kat: {T3_R: 100/100 x3, T3_CR: 100/100 x3, T3_FC: 100/100 x3}
+        vect_mul_instret: {hqc128: {T3_SHIPPED: 69547, T3_FC: 92742}, hqc192: {T3_SHIPPED: 205530, T3_FC: 276939}, hqc256: {T3_SHIPPED: 318067, T3_FC: 631747}}
+      dudect:
+        measured: 2026-12-12
+        tool: K3, Makefile.hw SUITE=dudect MODE=dev (k3_dudect.sh), cores 3/7
+        polymul_t1: {hqc128: 0.698, hqc192: -1.462, hqc256: 1.266}
+        kemfsk_t1: {hqc128: 0.495, hqc192: 0.121, hqc256: -0.325}
+        kem_stock_t1: {hqc128: -5.913, hqc192: 31.233, hqc256: -7.157}
+        kem_stock_t1_pre_change: {hqc128: -6.272, hqc192: 28.732, hqc256: -9.515}
+    path: experiments/EXP-zvbc-comba
+    hardware_class: crypto_vector_zvbc
+    target_levels: [HQC-128, HQC-192, HQC-256]
+    target_variant: vector_zvk

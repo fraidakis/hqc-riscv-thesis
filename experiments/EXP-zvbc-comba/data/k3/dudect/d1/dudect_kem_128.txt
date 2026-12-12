@@ -1,0 +1,15 @@
+# 2026-12-12 22:57:00 EET core=7 load=3.54 bin=build-zvbccomba-dudect/kem/dudect_kem_hqc128_vector_zvk
+[dudect] target=crypto_kem_dec variant=vector_zvk level=128
+[dudect] N_MAX=100000 BATCH_SIZE=5000 T_THRESHOLD=4.5 PERCENTILE=95
+[dudect] WARNING: CPU governor is 'userspace', not 'performance'.
+  Run: echo performance | sudo tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor
+[dudect] perf counters validated (test: 7929 cycles)
+[dudect] PRNG seed: d51cf179556c55ff ca6196941c01e16e b0ca7b1b917ffcbe bae6a8bf64da8d5f
+[dudect] Class A: fixed (sk, pk, ct) generated
+[dudect] Class B: fresh keypair + encaps
+[dudect] input buffers: sk=11 MB, ct=21 MB
+[dudect] CSV output: /home/users/ifraidakis/hqc-zvbccomba/data-dudect-d1/kem.128/dudect_kem_hqc128_vector_zvk.csv
+[dudect] warm-up batch completed (discarded)
+[dudect] batch   1: n=   5000  t1= -5.913  t2= -6.853
+
+[dudect] RESULT: LEAKAGE DETECTED (target=crypto_kem_dec variant=vector_zvk level=128 n=5000 t1=-5.913 t2=-6.853)

@@ -1,0 +1,31 @@
+# 2026-12-12 22:56:51 EET core=7 load=3.45 bin=build-zvbccomba-dudect/polymul/dudect_polymul_hqc192_vector_zvk
+[dudect] target=vect_mul variant=vector_zvk level=192
+[dudect] N_MAX=100000 BATCH_SIZE=5000 T_THRESHOLD=4.5 PERCENTILE=95
+[dudect] WARNING: CPU governor is 'userspace', not 'performance'.
+  Run: echo performance | sudo tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor
+[dudect] perf counters validated (test: 7903 cycles)
+[dudect] PRNG seed: b39354edf016336f b4457354ecd5340b 287719424d1977fc 2e35bf50c770cdd8
+[dudect] CSV output: /home/users/ifraidakis/hqc-zvbccomba/data-dudect-d1/polymul.192/dudect_polymul_hqc192_vector_zvk.csv
+[dudect] warm-up batch completed (discarded)
+[dudect] batch   1: n=   5000  t1= -0.348  t2=  1.343
+[dudect] batch   2: n=  10000  t1=  0.390  t2=  1.600
+[dudect] batch   3: n=  15000  t1= -0.513  t2=  1.686
+[dudect] batch   4: n=  20000  t1= -1.088  t2=  0.470
+[dudect] batch   5: n=  25000  t1= -0.420  t2=  1.042
+[dudect] batch   6: n=  30000  t1= -0.138  t2=  1.013
+[dudect] batch   7: n=  35000  t1= -1.032  t2=  0.693
+[dudect] batch   8: n=  40000  t1= -1.221  t2=  0.573
+[dudect] batch   9: n=  45000  t1= -1.612  t2=  0.685
+[dudect] batch  10: n=  50000  t1= -1.426  t2=  0.415
+[dudect] batch  11: n=  55000  t1= -1.549  t2=  0.247
+[dudect] batch  12: n=  60000  t1= -1.915  t2=  0.246
+[dudect] batch  13: n=  65000  t1= -1.588  t2=  0.140
+[dudect] batch  14: n=  70000  t1= -2.030  t2= -0.462
+[dudect] batch  15: n=  75000  t1= -1.610  t2= -0.666
+[dudect] batch  16: n=  80000  t1= -1.336  t2= -0.747
+[dudect] batch  17: n=  85000  t1= -1.366  t2= -0.931
+[dudect] batch  18: n=  90000  t1= -1.128  t2= -0.543
+[dudect] batch  19: n=  95000  t1= -1.377  t2= -0.585
+[dudect] batch  20: n= 100000  t1= -1.462  t2= -0.682
+
+[dudect] RESULT: no leakage detected (target=vect_mul variant=vector_zvk level=192 n=100000 t1=-1.462 t2=-0.682)
