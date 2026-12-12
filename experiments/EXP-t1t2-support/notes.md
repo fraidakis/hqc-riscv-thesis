@@ -97,6 +97,41 @@ Findings:
 - T3's polymul is 2.7x T2's at L128 (688k vs 258k; Zvbc `vclmul` on the X100, see
   EXP-t3t2-attrib). It is 53–64% of T3, which is why T3 is the slowest tier on the K3.
 
+## Session s3: component split of the shipped tree at 645f8b55 (2026-12-12, `data/k3/summary-s3.md`)
+
+After EXP-rm-rvv-batch, EXP-rs-ibm, EXP-rs-lazy, EXP-sample-scalar and EXP-rs-lazy-vec. Clean
+`git archive` of HEAD (+ vendor submodule) in `~/hqc-head-s3`; hw_build_fast.sh; 5 interleaved
+rounds of `kem split` on cores 3/7, 16:13:50–16:14:11 Athens, no other session's job on the
+host (load 4.9–5.3). `analyze.py` now also reads the two-core file names (`r<N>c<core>`).
+
+| L | tag | KEM (split) | polymul | Keccak | support write | sample | decoder (RM + RS) | encode | other |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 128 | T1nl | 914,038 | 29.6% | 19.0% | 29.5% | 6.7% | 10.0% (9.1 + 0.8) | 1.7% | 3.3% |
+| 128 | T2 | 671,972 | 38.3% | 25.7% | 17.2% | 9.1% | 3.1% (2.1 + 1.0) | 2.3% | 4.2% |
+| 128 | T3 | 1,109,441 | 62.4% | 15.7% | 10.4% | 5.5% | 1.9% | 1.4% | 2.6% |
+| 192 | T1nl | 2,348,621 | 36.0% | 14.0% | 35.1% | 5.6% | 5.1% (4.7 + 0.4) | 1.1% | 2.9% |
+| 192 | T2 | 1,699,594 | 46.1% | 19.2% | 20.3% | 7.7% | 1.7% (1.2 + 0.6) | 1.5% | 3.3% |
+| 192 | T3 | 3,023,180 | 69.5% | 10.9% | 11.4% | 4.4% | 1.0% | 0.8% | 1.9% |
+| 256 | T1nl | 4,592,901 | 38.9% | 11.0% | 37.4% | 4.7% | 4.5% (3.8 + 0.6) | 1.3% | 2.1% |
+| 256 | T2 | 3,246,323 | 49.2% | 15.6% | 22.3% | 6.6% | 1.8% (0.9 + 0.8) | 1.7% | 2.8% |
+| 256 | T3 | 5,002,535 | 67.0% | 10.1% | 14.4% | 4.3% | 1.2% | 1.1% | 1.8% |
+
+Shipped KEM (bench_kem, no instrumentation): T1 942k / 2,335k / 4,676k, T2 671k / 1,697k /
+3,240k, T3 1,105k / 3,020k / 4,998k cycles.
+
+- **The Tier 2 decoder is 3.1 / 1.7 / 1.8% of the KEM** (RM 13.9k / 19.9k / 30.3k, RS 6.9k /
+  9.5k / 26.8k). Removing it entirely would gain less than any remaining support-write
+  idea; the decode ideas left in the notes (RM e8 stages, `correct_msg_errors`) cap at a few
+  tenths of a percent of the KEM.
+- **Sampling is fixed:** T2/T3 `sample` = T1's (61k / 131k / 215k, was 160k / 251k / 337k).
+- **The support write is the largest non-closed item: 17.2 / 20.3 / 22.3% of T2** (115k /
+  345k / 722k, the same code and cycles on T3), and 29.5 / 35.1 / 37.4% of Tier 1 (T1nl).
+  Polymul (Tier 2 final) and Keccak (vector ruled out, scalar KWS promoted) are closed.
+- From s1's probe: the RVV write costs ~20 cycles and 7.3 instructions per (m8 strip × entry)
+  (L128, w = 66: 9 strips, 11,883 cycles/call), i.e. one m8 `vmseq` + one masked m8 `vor` on a
+  single accumulator chain, IPC 0.36. That is the next Tier 2 (and Tier 3) target, ahead of
+  any further decoder work.
+
 ## Files
 
 | file | purpose |
@@ -126,6 +161,10 @@ python3 experiments/EXP-t1t2-support/analyze.py experiments/EXP-t1t2-support/dat
 Session s2: `data/k3/summary-s2.md` is tracked. The 63 per-round CSVs and the campaign log
 (`raw-s2/`, 65 files with the summary) are in `~/Thesis/archive/t1t2-support-raw-s2-2026-12-11.tar.gz`
 (`tar xzf … -C experiments`, then `analyze.py experiments/EXP-t1t2-support/data/k3/raw-s2`).
+
+Session s3: `data/k3/summary-s3.md` is tracked. The 105 per-round CSVs, the status file, the build and
+campaign logs (`raw-s3/`, 108 files; 109 with the summary) are in `~/Thesis/archive/t1t2-support-raw-s3-2026-12-12.tar.gz`
+(`tar xzf … -C experiments`, then `analyze.py experiments/EXP-t1t2-support/data/k3/raw-s3/data-s3`).
 
 The perf pass (21:16:45-21:19:19 host time) shared core 7 with an EXP-rm-swar
 timing run of another session. Shares are per-process user cycles and agree with

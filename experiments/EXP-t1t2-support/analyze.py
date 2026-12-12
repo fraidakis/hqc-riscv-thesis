@@ -45,7 +45,7 @@ def main():
     probe = defaultdict(list)    # (L, tag, weight) -> [cycles]
     probe_i = {}
     for f in sorted(d.glob("*_L*_r*_*.csv")):
-        m = re.match(r"(.+)_L(\d+)_r(\d+)_(kem|split|probe)\.csv", f.name)
+        m = re.match(r"(.+)_L(\d+)_r(\d+)(?:c\d+)?_(kem|split|probe)\.csv", f.name)
         if not m:
             continue
         tag, L, kind = m.group(1), int(m.group(2)), m.group(4)
