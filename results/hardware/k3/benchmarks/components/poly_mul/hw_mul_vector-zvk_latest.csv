@@ -1,5 +1,5 @@
-# date: 2026-12-12 22:52
-# commit: 98a2f5a
+# date: 2026-12-13 02:16
+# commit: f395e9c
 # variant: vector_zvk
 # platform: k3
 # board: SpacemiT K3 (X100 core 7, VLEN=256), shared cloud host, no sudo/isolation
@@ -11,6 +11,6 @@
 # isolation_isolcpus: off
 # isolation_core: 7
 level,op,iterations,min_cycles,p25_cycles,median_cycles,p75_cycles,iqr_cycles,max_cycles,instret
-128,vect_mul,100,114755,114813,114881,114925,112,117740,70338
-192,vect_mul,100,347922,348104,348182,348793,689,350359,208515
-256,vect_mul,100,555810,556276,556465,556677,401,560676,325161
+128,vect_mul,100,37683,37796,37833,37859,63,38707,92748
+192,vect_mul,100,112246,112330,112536,112581,251,117584,276788
+256,vect_mul,100,238514,239061,239197,239335,274,244654,631656
