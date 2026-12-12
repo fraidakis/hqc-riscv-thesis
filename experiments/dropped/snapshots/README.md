@@ -23,6 +23,7 @@ each promoted step can be traced back to the code it replaced.
 | `vector_pre_sample_scalar` | `src/vector.c` (RVV `support_contains_value`: LMUL=8 `vmseq`/`vor`, `vslidedown` fold, `vse32`; scalar loop with a `uint32_t` accumulator on Tier 1) | scalar duplicate check on every tier, EXP-sample-scalar SCAL |
 | `reed_solomon_pre_lazy_vec` | `src/decode/reed_solomon_{rvv,zvbc}.c` (bit-sliced RVV / Zvbc `vclmul` Horner syndromes, bit-sliced RVV message evaluations, `gf_mul` z poly; `rs_elp_zbc.h` include points to `src/decode/`) | Tier 1 RS decoder (`reed_solomon_scalar.c`) on `vector_rvv`/`vector_zvk`, EXP-rs-lazy-vec; both files were removed from `src/` |
 | `vector_pre_support_sc` | `src/vector.c` (RVV `vect_write_support_to_vector`: one m8 strip at a time, `vmseq.vx` + masked `vor.vx` per entry) | shared lane compare over 12 m2 strips per pass, EXP-support-rvv SC2 (`vector_rvv`, `vector_zvk`) |
+| `vector_pre_support_prefix` | `src/vector.c` (scalar `vect_write_support_to_vector`: 8 words per pass, xor + sltiu + sll + or per word and entry with the word bases in registers) | XOR-prefix scan over 20-word passes (sltiu + sll + xor), EXP-support-scalar P20s (`scalar_zb`; `scalar_ref` keeps the 8-word loop) |
 | `karatsuba_zvbc_prototypes` | `gf2x_vclmul.c` v0–v2 | blocked leaf, memset fix, C-3 leaf assign |
 
 Paths inside the files' header comments use the old `src/poly_mul/...` layout.

@@ -99,7 +99,9 @@ endif
 ifeq ($(POLYMUL),scalar_ref)
   MARCH := rv64gc_zbc_zbb_zbs
   POLYMUL_SRC := $(VENDOR)/src/ref/gf2x.c
-  EXTRA_CFLAGS := -fno-tree-vectorize
+  # HQC_REF_SUPPORT_WRITE: src/vector.c keeps the 8-word support write (the
+  # optimized tracks use the XOR-prefix pass, EXP-support-scalar).
+  EXTRA_CFLAGS := -fno-tree-vectorize -DHQC_REF_SUPPORT_WRITE=1
 else ifeq ($(POLYMUL),scalar_zb)
   MARCH := rv64gc_zbc
   POLYMUL_SRC := $(SRC)/mult/karatsuba_zbc/gf2x_clmul.c

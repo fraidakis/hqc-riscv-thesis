@@ -5,7 +5,7 @@
  * vect_write_support_to_vector is a constant-time masked scan over all
  * VEC_N_SIZE_64 words (same access pattern as the vendor reference), with an
  * RVV path (one vmseq per entry shared by 12 register-resident strips, then a
- * masked vor per strip, both Zvkt DIEL) and a branchless scalar path.
+ * masked vor per strip, both Zvkt DIEL) and a branchless scalar XOR-prefix path.
  * The earlier O(weight) direct scatter (EXP-target2-bitmanip-scatter) wrote to
  * v[support[i] >> 6], a secret-dependent address for every caller (x, y in
  * KeyGen; r1, r2, e in Encaps/Decaps re-encryption), and was removed.
@@ -151,10 +151,23 @@ void vect_generate_random_support2(shake256_xof_ctx *ctx, uint32_t *support, uin
  * it, so the memory access pattern and instruction trace depend only on
  * PARAM_N and weight, never on the support values (cf. vendor ref/AVX2).
  *
- * Scalar path: for word i, support entry s sets bit (s & 63) iff (s >> 6) == i,
- * i.e. iff (s ^ (i << 6)) < 64.  That gives xor + sltiu + sll + or per
- * (word, entry) pair; RISC-V sll uses only rs2[5:0], so (s & 63) is free.
- * Eight words share each support load.
+ * Scalar path (EXP-support-scalar P20s): XOR prefix over passes of
+ * SUPPORT_PASS = 20 words. REQUIRES DISTINCT SUPPORT ENTRIES: both samplers
+ * (vect_generate_random_support1/2) guarantee them, and then OR = XOR within a
+ * word. For an entry s and the pass offset e = s - 64 * base (64-bit, so an
+ * entry below the pass wraps to a huge value), acc[k] ^= (e < 64 * (k + 1)) << s
+ * collects the entries of words 0..k of the pass, and word k is
+ * acc[k] ^ acc[k - 1]. That is sltiu (immediate) + sll + xor per (word, entry)
+ * pair, all Zkt; RISC-V sll uses only rs2[5:0], so (s & 63) is free. A repeated
+ * entry would cancel instead of setting its bit. The 8-word loop it replaced
+ * (xor + sltiu + sll + or, word bases in registers) needed 4.5 instructions
+ * per pair and this needs 3.25: 0.74x the cycles of the write, -9 to -11% of the
+ * scalar_zb KEM on the K3. scalar_ref (-DHQC_REF_SUPPORT_WRITE) keeps the 8-word
+ * loop, which accepts repeated entries, so the vendor baseline is unchanged.
+ * The K3's GCC (default -mtune=spacemit-x100) keeps acc[] in stack memory for
+ * passes of 16+ words when pre-RA scheduling runs, so it is off for this
+ * function. The old loop is in
+ * experiments/dropped/snapshots/vector_pre_support_prefix/.
  *
  * RVV path (EXP-support-rvv SC2): shared lane compare. A pass keeps
  * SUPPORT_STRIPS strips of VLMAX(e64, m2) words in registers. A word's lane
@@ -179,8 +192,41 @@ void vect_generate_random_support2(shake256_xof_ctx *ctx, uint32_t *support, uin
 #define SUPPORT_STRIPS 12
 /* X(k) for each strip k of a pass. */
 #define SUPPORT_REP(X) X(0) X(1) X(2) X(3) X(4) X(5) X(6) X(7) X(8) X(9) X(10) X(11)
+#elif !defined(HQC_REF_SUPPORT_WRITE)
+#define SUPPORT_PASS 20
+#if defined(__GNUC__) && !defined(__clang__)
+#define SUPPORT_ATTR __attribute__((optimize("no-schedule-insns")))
+#else
+#define SUPPORT_ATTR
+#endif
+/* One pass of kn <= SUPPORT_PASS words starting at word base (kn is a constant at
+ * every call). s < PARAM_N < 2^31, so the (int32_t) cast only spares GCC the
+ * zero extension of the loaded entry. */
+static inline __attribute__((always_inline)) SUPPORT_ATTR void support_pass(uint64_t *v, const uint32_t *support,
+                                                                            uint16_t weight, size_t base,
+                                                                            const unsigned kn) {
+    uint64_t acc[SUPPORT_PASS] = {0};
+    const uint64_t b = (uint64_t)base << 6;
+    for (size_t j = 0; j < weight; j++) {
+        const uint32_t s = support[j];
+        const uint64_t e = (uint64_t)(int64_t)(int32_t)s - b;
+#pragma GCC unroll 32
+        for (unsigned k = 0; k < kn; k++) {
+            acc[k] ^= (uint64_t)(e < 64u * (k + 1)) << (s & 63);
+        }
+    }
+    uint64_t prev = 0;
+#pragma GCC unroll 32
+    for (unsigned k = 0; k < kn; k++) {
+        v[base + k] |= acc[k] ^ prev;
+        prev = acc[k];
+    }
+}
 #endif
 
+#if !defined(__riscv_vector) && !defined(HQC_REF_SUPPORT_WRITE)
+SUPPORT_ATTR
+#endif
 void vect_write_support_to_vector(uint64_t *v, uint32_t *support, uint16_t weight) {
 #if defined(__riscv_vector)
     const size_t n = VEC_N_SIZE_64;
@@ -224,7 +270,16 @@ void vect_write_support_to_vector(uint64_t *v, uint32_t *support, uint16_t weigh
         SUPPORT_REP(SUPPORT_STORE)
 #undef SUPPORT_STORE
     }
+#elif !defined(HQC_REF_SUPPORT_WRITE)
+    size_t i = 0;
+    for (; i + SUPPORT_PASS <= VEC_N_SIZE_64; i += SUPPORT_PASS) {
+        support_pass(v, support, weight, i, SUPPORT_PASS);
+    }
+    if (VEC_N_SIZE_64 % SUPPORT_PASS) {            /* public, folds at compile time */
+        support_pass(v, support, weight, i, VEC_N_SIZE_64 % SUPPORT_PASS);
+    }
 #else
+    /* scalar_ref: the 8-word loop (accepts repeated entries). */
     size_t i = 0;
     for (; i + 8 <= VEC_N_SIZE_64; i += 8) {
         const uint32_t b = (uint32_t)i << 6;
