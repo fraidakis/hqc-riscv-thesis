@@ -6,8 +6,11 @@
  *            syndromes at once, bit-sliced GF(2^8) multiply; see below).
  *            Pure RVV (no Zvbc/Zvbb dependency). Compiled with rv64gcv_zbc
  *            (scalar Zbc for gf_mul in the scalar parts).
- *   compute_elp (Berlekamp-Massey), compute_z_poly: scalar, from the vendor
- *            reference.
+ *   compute_elp_zbc (rs_elp_zbc.h, EXP-rs-ibm): scalar Berlekamp-Massey
+ *            without per-iteration inversions, Zbc clmul with one reduction
+ *            per sum; sigma bit-exact with the vendor's. Pre-change copy:
+ *            experiments/dropped/snapshots/reed_solomon_pre_ibm/.
+ *   compute_z_poly: scalar, from the vendor reference.
  *   compute_msg_evals / correct_msg_errors: message-only correction
  *            (EXP-rs-msg-only): sigma, its odd part and z(x) are evaluated at
  *            the PARAM_K message positions only, one position per lane with
@@ -35,6 +38,7 @@
 #include "parameters.h"     /* PARAM_DELTA, PARAM_N1, PARAM_M, PARAM_FFT, PARAM_K, PARAM_G */
 #include "crypto_memset.h"  /* memset_zero */
 #include "ct_barrier.h"     /* ct_mask_nonzero_u32 */
+#include "rs_elp_zbc.h"     /* compute_elp_zbc */
 
 /* ── Axis A: Vectorised syndrome computation (constant-time, base RVV) ──────
  *
@@ -115,55 +119,6 @@ static void compute_syndromes_rvv(uint16_t *syndromes, const uint8_t *cdw)
  *
  * Copied verbatim from vendor/hqc-ref/src/ref/reed_solomon.c.
  */
-
-static uint16_t compute_elp(uint16_t *sigma, const uint16_t *syndromes)
-{
-    uint16_t deg_sigma      = 0;
-    uint16_t deg_sigma_p    = 0;
-    uint16_t deg_sigma_copy = 0;
-    uint16_t sigma_copy[PARAM_DELTA + 1]  = {0};
-    uint16_t X_sigma_p[PARAM_DELTA + 1]   = {0, 1};
-    uint16_t pp   = (uint16_t)-1;
-    uint16_t d_p  = 1;
-    uint16_t d    = syndromes[0];
-    uint16_t mask1, mask2, mask12;
-    uint16_t deg_X, deg_X_sigma_p, dd, mu, i;
-
-    sigma[0] = 1;
-    for (mu = 0; mu < 2u * PARAM_DELTA; ++mu) {
-        memcpy(sigma_copy, sigma, 2u * PARAM_DELTA);
-        deg_sigma_copy = deg_sigma;
-
-        dd = gf_mul(d, gf_inverse(d_p));
-
-        for (i = 1; i <= mu + 1u && i <= PARAM_DELTA; ++i)
-            sigma[i] ^= gf_mul(dd, X_sigma_p[i]);
-
-        deg_X        = mu - pp;
-        deg_X_sigma_p = deg_X + deg_sigma_p;
-
-        mask1 = -((uint16_t)-d >> 15);
-        mask2 = -((uint16_t)(deg_sigma - deg_X_sigma_p) >> 15);
-
-        volatile uint16_t mask12__ = mask1 & mask2;
-        mask12 = mask12__;
-        deg_sigma ^= mask12 & (deg_X_sigma_p ^ deg_sigma);
-
-        if (mu == 2u * PARAM_DELTA - 1u)
-            break;
-
-        pp  ^= mask12 & (mu ^ pp);
-        d_p ^= mask12 & (d  ^ d_p);
-        for (i = PARAM_DELTA; i; --i)
-            X_sigma_p[i] = (mask12 & sigma_copy[i - 1]) ^ (~mask12 & X_sigma_p[i - 1]);
-
-        deg_sigma_p ^= mask12 & (deg_sigma_copy ^ deg_sigma_p);
-        d = syndromes[mu + 1];
-        for (i = 1; i <= mu + 1u && i <= PARAM_DELTA; ++i)
-            d ^= gf_mul(sigma[i], syndromes[mu + 1u - i]);
-    }
-    return deg_sigma;
-}
 
 static void compute_z_poly(uint16_t *z, const uint16_t *sigma,
                            const uint16_t degree, const uint16_t *syndromes)
@@ -383,7 +338,7 @@ void reed_solomon_decode(uint64_t *msg, uint64_t *cdw) {
 
     // Compute the error locator polynomial sigma
     // (degree at most PARAM_DELTA; sigma keeps the vendor 2^PARAM_FFT size)
-    deg = compute_elp(sigma, syndromes);
+    deg = compute_elp_zbc(sigma, syndromes);
 
     // Compute the polynomial z(x)
     compute_z_poly(z, sigma, deg, syndromes);

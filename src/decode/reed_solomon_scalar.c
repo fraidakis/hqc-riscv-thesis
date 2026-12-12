@@ -11,6 +11,11 @@
  * the scalar_zb track; scalar_ref keeps the vendor file as the unmodified
  * baseline. Pre-change copy:
  * experiments/dropped/snapshots/reed_solomon_pre_msgonly/.
+ *
+ * The error locator polynomial comes from compute_elp_zbc (rs_elp_zbc.h,
+ * EXP-rs-ibm): Berlekamp-Massey without per-iteration inversions, with Zbc
+ * clmul and one reduction per sum, sigma bit-exact with the vendor's. Copy
+ * before that change: experiments/dropped/snapshots/reed_solomon_pre_ibm/.
  */
 /**
  * @file reed_solomon.c
@@ -25,6 +30,7 @@
 #include "gf.h"
 #include "parameters.h"
 #include "ct_barrier.h"
+#include "rs_elp_zbc.h"   /* compute_elp_zbc */
 #ifdef VERBOSE
 #include <stdbool.h>
 #include <stdio.h>
@@ -32,7 +38,6 @@
 
 static uint16_t mod(uint16_t i, uint16_t modulus);
 static void compute_syndromes(uint16_t *syndromes, uint8_t *cdw);
-static uint16_t compute_elp(uint16_t *sigma, const uint16_t *syndromes);
 static void compute_z_poly(uint16_t *z, const uint16_t *sigma, const uint16_t degree, const uint16_t *syndromes);
 static void compute_msg_evals(uint8_t *s_all, uint8_t *s_odd, uint8_t *z_val, const uint16_t *sigma, const uint16_t *z);
 static void correct_msg_errors(uint8_t *out, const uint8_t *cdw_bytes, const uint8_t *s_all, const uint8_t *s_odd, const uint8_t *z_val);
@@ -137,84 +142,6 @@ void compute_syndromes(uint16_t *syndromes, uint8_t *cdw) {
         }
         syndromes[i] ^= cdw[0];
     }
-}
-
-/**
- * @brief Computes the error locator polynomial (ELP) sigma
- *
- * This is a constant time implementation of Berlekamp's algorithm (see @cite lin1983error (Chapter 6 - BCH
- * Codes). <br> We use the letter p for rho which is initialized at -1. <br> The array X_sigma_p represents the
- * polynomial X^(mu-rho)*sigma_p(X). <br> Instead of maintaining a list of sigmas, we update in place both sigma and
- * X_sigma_p. <br> sigma_copy serves as a temporary save of sigma in case X_sigma_p needs to be updated. <br> We can
- * properly correct only if the degree of sigma does not exceed PARAM_DELTA. This means only the first PARAM_DELTA + 1
- * coefficients of sigma are of value and we only need to save its first PARAM_DELTA - 1 coefficients.
- *
- * @returns the degree of the ELP sigma
- * @param[out] sigma Array of size (at least) PARAM_DELTA receiving the ELP
- * @param[in] syndromes Array of size (at least) 2*PARAM_DELTA storing the syndromes
- */
-static uint16_t compute_elp(uint16_t *sigma, const uint16_t *syndromes) {
-    uint16_t deg_sigma = 0;
-    uint16_t deg_sigma_p = 0;
-    uint16_t deg_sigma_copy = 0;
-    uint16_t sigma_copy[PARAM_DELTA + 1] = {0};
-    uint16_t X_sigma_p[PARAM_DELTA + 1] = {0, 1};
-    uint16_t pp = (uint16_t)-1;  // 2*rho
-    uint16_t d_p = 1;
-    uint16_t d = syndromes[0];
-
-    uint16_t mask1, mask2, mask12;
-    uint16_t deg_X, deg_X_sigma_p;
-    uint16_t dd;
-    uint16_t mu;
-
-    uint16_t i;
-
-    sigma[0] = 1;
-    for (mu = 0; (mu < (2 * PARAM_DELTA)); ++mu) {
-        // Save sigma in case we need it to update X_sigma_p
-        memcpy(sigma_copy, sigma, 2 * (PARAM_DELTA));
-        deg_sigma_copy = deg_sigma;
-
-        dd = gf_mul(d, gf_inverse(d_p));
-
-        for (i = 1; (i <= mu + 1) && (i <= PARAM_DELTA); ++i) {
-            sigma[i] ^= gf_mul(dd, X_sigma_p[i]);
-        }
-
-        deg_X = mu - pp;
-        deg_X_sigma_p = deg_X + deg_sigma_p;
-
-        // mask1 = 0xffff if(d != 0) and 0 otherwise
-        mask1 = -((uint16_t)-d >> 15);
-
-        // mask2 = 0xffff if(deg_X_sigma_p > deg_sigma) and 0 otherwise
-        mask2 = -((uint16_t)(deg_sigma - deg_X_sigma_p) >> 15);
-
-        // mask12 = 0xffff if the deg_sigma increased and 0 otherwise
-        volatile uint16_t mask12__ = mask1 & mask2;
-        mask12 = mask12__;
-        deg_sigma ^= mask12 & (deg_X_sigma_p ^ deg_sigma);
-
-        if (mu == (2 * PARAM_DELTA - 1)) {
-            break;
-        }
-
-        pp ^= mask12 & (mu ^ pp);
-        d_p ^= mask12 & (d ^ d_p);
-        for (i = PARAM_DELTA; i; --i) {
-            X_sigma_p[i] = (mask12 & sigma_copy[i - 1]) ^ (~mask12 & X_sigma_p[i - 1]);
-        }
-
-        deg_sigma_p ^= mask12 & (deg_sigma_copy ^ deg_sigma_p);
-        d = syndromes[mu + 1];
-
-        for (i = 1; (i <= mu + 1) && (i <= PARAM_DELTA); ++i) {
-            d ^= gf_mul(sigma[i], syndromes[mu + 1 - i]);
-        }
-    }
-
-    return deg_sigma;
 }
 
 /**
@@ -371,7 +298,7 @@ void reed_solomon_decode(uint64_t *msg, uint64_t *cdw) {
 
     // Compute the error locator polynomial sigma
     // (degree at most PARAM_DELTA; sigma keeps the vendor 2^PARAM_FFT size)
-    deg = compute_elp(sigma, syndromes);
+    deg = compute_elp_zbc(sigma, syndromes);
 
     // Compute the polynomial z(x)
     compute_z_poly(z, sigma, deg, syndromes);

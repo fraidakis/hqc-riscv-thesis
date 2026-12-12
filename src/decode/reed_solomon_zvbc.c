@@ -3,7 +3,12 @@
  * Zvbc Reed-Solomon decoder for HQC (vector_zvk track).
  *
  *   Axis A — compute_syndromes:  constant-time Horner with vclmul.vv
- *   Axis B — compute_elp:        three inner loops vectorised via Zvbc
+ *   compute_elp_zbc (rs_elp_zbc.h, EXP-rs-ibm): scalar Berlekamp-Massey
+ *            without per-iteration inversions, Zbc clmul with one reduction
+ *            per sum; sigma bit-exact with the vendor's. It replaces Axis B
+ *            (the Zvbc-vectorised BM with an inversion per iteration), which
+ *            it beats at every level on the K3. Pre-change copy:
+ *            experiments/dropped/snapshots/reed_solomon_pre_ibm/.
  *   compute_msg_evals / correct_msg_errors: message-only correction
  *            (EXP-rs-msg-only): sigma, its odd part and z(x) are evaluated at
  *            the PARAM_K message positions only (RVV, one position per lane,
@@ -13,26 +18,10 @@
  *            Forney over all PARAM_N1 positions). Pre-change copies:
  *            experiments/dropped/snapshots/reed_solomon_pre_msgonly/.
  *
- * Vectorisation strategy (common to all axes):
- *
- *   GF(2^8) multiply via Zvbc vclmul.vv (SEW=64):
- *     - One GF element (8 bits) in bits [7:0] of a 64-bit lane, upper 56 bits zero.
- *     - vclmul.vv gives the 14-bit carry-less product in bits [14:0].
- *     - Two-pass inline Barrett reduction (vsrl/vand/vxor) folds back modulo
- *       PARAM_GF_POLY = 0x11D (x^8+x^4+x^3+x^2+1).
- *
- *   LMUL=4, SEW=64: vl=16 at VLEN=256; VLA — correct at any VLEN≥64.
- *     DELTA=15 (HQC-128): 1 pass per inner loop.
- *     DELTA=16 (HQC-192): 1 pass per inner loop.
- *     DELTA=29 (HQC-256): 2 passes per inner loop.
- *
- * Axis B — compute_elp inner loops:
- *   1. Sigma SAXPY:      sigma[1..n] ^= dd * X_sigma_p[1..n]
- *   2. X_sigma_p blend:  X_sigma_p[1..D] = mask12 ? sigma_copy[0..D-1]
- *                                                  : X_sigma_p[0..D-1]
- *      (u16m4 integer SIMD, no GF multiply)
- *   3. Discrepancy dot:  d ^= sum_i gf_mul(sigma[i], syndromes[mu+1-i])
- *      (vlse16 negative-stride load + vclmul + constant-time slide-XOR tree)
+ * GF(2^8) multiply in the syndromes via Zvbc vclmul.vv (SEW=64): one element
+ * in bits [7:0] of a 64-bit lane, a 15-bit carry-less product, then the
+ * single-pass Barrett reduction gf_reduce_vec_u64m8 modulo PARAM_GF_POLY =
+ * 0x11D (x^8+x^4+x^3+x^2+1).
  *
  * compute_z_poly and the encoder are copied verbatim from
  * vendor/hqc-ref/src/ref/reed_solomon.c.
@@ -51,89 +40,7 @@
 #include "parameters.h"     /* PARAM_DELTA, PARAM_N1, PARAM_M, PARAM_FFT, PARAM_K, PARAM_G */
 #include "crypto_memset.h"  /* memset_zero */
 #include "ct_barrier.h"     /* ct_mask_nonzero_u32 */
-
-/* ── GF(2^8) inline Barrett reduction ───────────────────────────────────────
- *
- * Reduces a vector of 14-bit carry-less products (each in bits [13:0] of a
- * 64-bit lane) modulo PARAM_GF_POLY = 0x11D (x^8+x^4+x^3+x^2+1).
- * Single-pass Barrett via vclmul.vx: 5 vector instructions.
- * Constant-time: no data-dependent branches.
- */
-static inline vuint64m4_t gf_reduce_vec_u64m4(vuint64m4_t v, size_t vl)
-{
-    /*
-     * Single-pass Barrett reduction in GF(2)[x] mod 0x11D.
-     *
-     * Given v with 14-bit carry-less products (degree ≤ 13), reduce mod
-     * p(x) = x^8 + x^4 + x^3 + x^2 + 1 (0x11D) using Barrett's method:
-     *
-     *   high = v >> 8                    (overflow bits [13:8], degree ≤ 5)
-     *   q    = clmul(high, μ) >> 8       (quotient estimate)
-     *   corr = clmul(q, poly)            (correction = q × poly)
-     *   r    = (v XOR corr) & 0xFF       (remainder in [0, 255])
-     *
-     * Barrett reciprocal: μ = floor(x^16 / poly) = 0x11C in GF(2)[x].
-     * However, using poly (0x11D) as μ also produces correct results for
-     * all 14-bit inputs because the +1 difference (bit 0) does not affect
-     * the quotient after the >> 8 shift for operands of degree ≤ 5.
-     * This allows reusing a single constant vector for both clmul operations.
-     *
-     * Instruction count: 5 vector instructions (.vx form folds the μ
-     * broadcast directly into the clmul, removing the prior vmv_v_x).
-     *
-     * Constant-time: no data-dependent branches; all operations are
-     * fixed-latency regardless of input values.
-     */
-    const uint64_t BARRETT_POLY = 0x11Du;
-
-    /* Step 1: Extract overflow bits [13:8] */
-    vuint64m4_t high = __riscv_vsrl_vx_u64m4(v, 8, vl);
-
-    /* Step 2: Quotient estimate = (high × μ) >> 8 (.vx folds the μ broadcast) */
-    vuint64m4_t q = __riscv_vclmul_vx_u64m4(high, BARRETT_POLY, vl);
-    q = __riscv_vsrl_vx_u64m4(q, 8, vl);
-
-    /* Step 3: Correction = q × poly */
-    vuint64m4_t correction = __riscv_vclmul_vx_u64m4(q, BARRETT_POLY, vl);
-
-    /* Step 4–5: XOR correction and mask to 8 bits */
-    v = __riscv_vxor_vv_u64m4(v, correction, vl);
-    v = __riscv_vand_vx_u64m4(v, 0xFFu, vl);
-
-    return v;
-}
-
-/* ── Constant-time XOR reduction (Zvkt-safe) ────────────────────────────────
- *
- * vredxor and vmv.x.s are NOT in the Zvkt data-independent-latency list, so
- * secret dot products are summed with a log-step tree of vslidedown + vxor
- * (both Zvkt; the slide amount is a public control operand), and lane 0 is
- * read back through a store to a public stack address.
- *
- * Usage: acc = ct_xor_acc_init(); per strip: acc = ct_xor_acc_add(acc, v, vl);
- *        result = ct_xor_acc_finish(acc).
- */
-static inline vuint64m4_t ct_xor_acc_init(void)
-{
-    return __riscv_vmv_v_x_u64m4(0u, __riscv_vsetvlmax_e64m4());
-}
-
-static inline vuint64m4_t ct_xor_acc_add(vuint64m4_t acc, vuint64m4_t v, size_t vl)
-{
-    /* tail-undisturbed: lanes >= vl keep their accumulated value */
-    return __riscv_vxor_vv_u64m4_tu(acc, acc, v, vl);
-}
-
-static inline uint64_t ct_xor_acc_finish(vuint64m4_t acc)
-{
-    for (size_t s = __riscv_vsetvlmax_e64m4() >> 1; s > 0; s >>= 1) {
-        vuint64m4_t hi = __riscv_vslidedown_vx_u64m4(acc, s, s);
-        acc = __riscv_vxor_vv_u64m4(acc, hi, s);
-    }
-    uint64_t out;
-    __riscv_vse64_v_u64m4(&out, acc, 1);
-    return out;
-}
+#include "rs_elp_zbc.h"     /* compute_elp_zbc */
 
 /* ── Axis A: Vectorised syndrome computation (constant-time, Zvbc) ──────────
  *
@@ -148,7 +55,11 @@ static inline uint64_t ct_xor_acc_finish(vuint64m4_t acc)
  * secret-dependent address), no reductions, and only public loop bounds.
  * Strip-mined over the syndrome index, so it is correct for any VLEN.
  */
-/* LMUL=8 copy of gf_reduce_vec_u64m4 (same 5-instruction Barrett sequence). */
+/* GF(2^8) Barrett reduction of carry-less products (degree <= 14) modulo
+ * PARAM_GF_POLY = 0x11D, in 5 vector instructions: q = clmul(clmul(v >> 8, P)
+ * >> 8, P), r = (v ^ q) & 0xFF. Using P itself as the Barrett constant is exact
+ * for every 15-bit input (checked exhaustively, EXP-rs-ibm). Constant time: no
+ * data-dependent branches, all instructions in Zvkt. */
 static inline vuint64m8_t gf_reduce_vec_u64m8(vuint64m8_t v, size_t vl)
 {
     const uint64_t BARRETT_POLY = 0x11Du;
@@ -185,165 +96,6 @@ static void compute_syndromes_rvv(uint16_t *syndromes, const uint8_t *cdw)
     }
 }
 
-
-/* ── Axis B: Vectorised Berlekamp-Massey ELP ─────────────────────────────────
- *
- * Runs the standard BM algorithm but replaces three inner loops with Zvbc
- * vector operations:
- *
- *  Loop 1 — sigma SAXPY:
- *    sigma[1..n] ^= dd * X_sigma_p[1..n]
- *    (vmv_v_x broadcast + vclmul.vv + inline reduce + vnsrl narrow-store)
- *
- *  Loop 2 — X_sigma_p blend:
- *    X_sigma_p[1..D] = mask12 ? sigma_copy[0..D-1] : X_sigma_p[0..D-1]
- *    (u16m4 integer SIMD — no GF multiply needed, avoids scalar loop)
- *
- *  Loop 3 — discrepancy dot-product:
- *    d = s[mu+1] XOR sum_{i=1}^{n} gf_mul(sigma[i], s[mu+1-i])
- *    (vlse16 negative-stride load + vclmul.vv + constant-time slide-XOR tree)
- *
- * All scalar control flow (masks, pp, d_p, degree tracking) is unchanged.
- */
-static uint16_t compute_elp_zvbc(uint16_t *sigma, const uint16_t *syndromes)
-{
-    uint16_t deg_sigma      = 0;
-    uint16_t deg_sigma_p    = 0;
-    uint16_t deg_sigma_copy = 0;
-    uint16_t sigma_copy[PARAM_DELTA + 1]  = {0};
-    uint16_t X_sigma_p[PARAM_DELTA + 1]   = {0, 1};
-    uint16_t pp   = (uint16_t)-1;
-    uint16_t d_p  = 1;
-    uint16_t d    = syndromes[0];
-    uint16_t mask1, mask2, mask12;
-    uint16_t deg_X, deg_X_sigma_p, dd, mu;
-
-    sigma[0] = 1;
-    for (mu = 0; mu < 2u * PARAM_DELTA; ++mu) {
-        memcpy(sigma_copy, sigma, 2u * PARAM_DELTA);
-        deg_sigma_copy = deg_sigma;
-
-        dd = gf_mul(d, gf_inverse(d_p));
-
-        /* ── Loop 1: sigma SAXPY ─────────────────────────────────────────── *
-         * sigma[1..n] ^= dd * X_sigma_p[1..n]                               *
-         * n = min(mu+1, PARAM_DELTA)                                         */
-        {
-            uint16_t n_elts = (mu + 1u < (uint16_t)PARAM_DELTA)
-                              ? (uint16_t)(mu + 1u)
-                              : (uint16_t)PARAM_DELTA;
-            const uint16_t *pxsp = X_sigma_p + 1;
-            uint16_t       *psig = sigma + 1;
-            size_t          rem  = (size_t)n_elts;
-
-            while (rem > 0) {
-                size_t vl = __riscv_vsetvl_e64m4(rem);
-
-                /* load X_sigma_p[1..n], zero-extend to 64-bit lanes */
-                vuint16m1_t xsp16 = __riscv_vle16_v_u16m1(pxsp, vl);
-                vuint64m4_t xsp64 = __riscv_vzext_vf4_u64m4(xsp16, vl);
-
-                /* carry-less multiply (.vx folds the dd broadcast), inline GF(2^8) reduction */
-                vuint64m4_t prod  = __riscv_vclmul_vx_u64m4(xsp64, (uint64_t)(dd & 0xFFu), vl);
-                prod = gf_reduce_vec_u64m4(prod, vl);
-
-                /* load sigma, XOR with product */
-                vuint16m1_t sig16 = __riscv_vle16_v_u16m1(psig, vl);
-                vuint64m4_t sig64 = __riscv_vzext_vf4_u64m4(sig16, vl);
-                vuint64m4_t res64 = __riscv_vxor_vv_u64m4(sig64, prod, vl);
-
-                /* narrow u64m4 → u32m2 → u16m1 (values fit in 8 bits) */
-                vuint32m2_t res32 = __riscv_vnsrl_wx_u32m2(res64, 0, vl);
-                vuint16m1_t res16 = __riscv_vnsrl_wx_u16m1(res32, 0, vl);
-                __riscv_vse16_v_u16m1(psig, res16, vl);
-
-                pxsp += vl;  psig += vl;  rem -= vl;
-            }
-        }
-
-        deg_X         = mu - pp;
-        deg_X_sigma_p = deg_X + deg_sigma_p;
-
-        mask1 = -((uint16_t)-d >> 15);
-        mask2 = -((uint16_t)(deg_sigma - deg_X_sigma_p) >> 15);
-
-        volatile uint16_t mask12__ = mask1 & mask2;
-        mask12 = mask12__;
-        deg_sigma ^= mask12 & (deg_X_sigma_p ^ deg_sigma);
-
-        if (mu == 2u * PARAM_DELTA - 1u)
-            break;
-
-        pp  ^= mask12 & (mu ^ pp);
-        d_p ^= mask12 & (d  ^ d_p);
-
-        /* ── Loop 2: X_sigma_p blend ─────────────────────────────────────── *
-         * X_sigma_p[1..DELTA] = mask12 ? sigma_copy[0..DELTA-1]             *
-         *                              : X_sigma_p[0..DELTA-1]              *
-         * blend = (mask12 & sc) ^ (~mask12 & xsp)  (integer SIMD, u16m4)   */
-        {
-            uint16_t       *pout = X_sigma_p + 1;
-            const uint16_t *psc  = sigma_copy;
-            const uint16_t *pxsp = X_sigma_p;
-            size_t          rem  = PARAM_DELTA;
-
-            while (rem > 0) {
-                size_t vl = __riscv_vsetvl_e16m4(rem);
-                vuint16m4_t sc16   = __riscv_vle16_v_u16m4(psc, vl);
-                vuint16m4_t xsp16  = __riscv_vle16_v_u16m4(pxsp, vl);
-                vuint16m4_t vmask  = __riscv_vmv_v_x_u16m4(mask12, vl);
-                vuint16m4_t nvmask = __riscv_vmv_v_x_u16m4((uint16_t)~mask12, vl);
-                vuint16m4_t res    = __riscv_vxor_vv_u16m4(
-                                         __riscv_vand_vv_u16m4(vmask,  sc16,  vl),
-                                         __riscv_vand_vv_u16m4(nvmask, xsp16, vl),
-                                         vl);
-                __riscv_vse16_v_u16m4(pout, res, vl);
-                psc += vl;  pxsp += vl;  pout += vl;  rem -= vl;
-            }
-        }
-
-        deg_sigma_p ^= mask12 & (deg_sigma_copy ^ deg_sigma_p);
-
-        /* ── Loop 3: discrepancy dot-product ─────────────────────────────── *
-         * d = s[mu+1] XOR sum_{i=1}^{n} gf_mul(sigma[i], s[mu+1-i])        *
-         * n = min(mu+1, PARAM_DELTA)                                         *
-         * Syndromes are accessed in reverse via vlse16 negative-stride load. */
-        {
-            uint16_t n_elts = (mu + 1u < (uint16_t)PARAM_DELTA)
-                              ? (uint16_t)(mu + 1u)
-                              : (uint16_t)PARAM_DELTA;
-            const uint16_t *psig  = sigma + 1;
-            const uint16_t *psyn  = syndromes + mu;   /* start: syndromes[mu] */
-            d = syndromes[mu + 1u];
-            size_t rem = (size_t)n_elts;
-            vuint64m4_t dacc = ct_xor_acc_init();
-
-            while (rem > 0) {
-                size_t vl = __riscv_vsetvl_e64m4(rem);
-
-                /* sigma[1..n] */
-                vuint16m1_t sig16 = __riscv_vle16_v_u16m1(psig, vl);
-                vuint64m4_t sig64 = __riscv_vzext_vf4_u64m4(sig16, vl);
-
-                /* syndromes[mu..mu+1-n] with stride -2 bytes (reverse) */
-                vuint16m1_t syn16 = __riscv_vlse16_v_u16m1(
-                                        psyn,
-                                        -(ptrdiff_t)sizeof(uint16_t),
-                                        vl);
-                vuint64m4_t syn64 = __riscv_vzext_vf4_u64m4(syn16, vl);
-
-                vuint64m4_t prod  = __riscv_vclmul_vv_u64m4(sig64, syn64, vl);
-                prod = gf_reduce_vec_u64m4(prod, vl);
-
-                dacc = ct_xor_acc_add(dacc, prod, vl);
-
-                psig += vl;  psyn -= vl;  rem -= vl;
-            }
-            d ^= (uint16_t)ct_xor_acc_finish(dacc);
-        }
-    }
-    return deg_sigma;
-}
 
 /* ── z-polynomial (scalar) ──────────────────────────────────────────────── */
 static void compute_z_poly(uint16_t *z, const uint16_t *sigma,
@@ -564,7 +316,7 @@ void reed_solomon_decode(uint64_t *msg, uint64_t *cdw) {
 
     // Compute the error locator polynomial sigma
     // (degree at most PARAM_DELTA; sigma keeps the vendor 2^PARAM_FFT size)
-    deg = compute_elp_zvbc(sigma, syndromes);
+    deg = compute_elp_zbc(sigma, syndromes);
 
     // Compute the polynomial z(x)
     compute_z_poly(z, sigma, deg, syndromes);
