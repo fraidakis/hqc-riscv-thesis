@@ -34,6 +34,8 @@ prng_get_bytes                zext.w   # requested output length (public)
 # (The additive FFT entries went with the message-only RS promotion, EXP-rs-msg-only; the
 # reed_muller_decode entry went with the batched RVV RM decoder, EXP-rm-rvv-batch, which emits no Zba.)
 reed_solomon_decode           sh?add*  # stack arrays indexed by public loop counters (reed_solomon_*.c)
+reed_solomon_decode           slli.uw  # vector marches (Zba): builds the packed public power-table constants inline (lui; slli.uw; addi; slli), no data operand (rs_lazy_tables.h, EXP-rs-lazy-vec)
+compute_generator_poly        sh1add   # vector marches: unused vendor helper in reed_solomon_scalar.c; &gf_log[poly[j]] on the public generator polynomial
 gf_generate                   sh1add   # builds the public gf_exp/gf_log tables from the field polynomial: &log[elt] (gf.c)
 gf_generate                   zext.w   # loop bound 2^m - 1 (gf.c)
 

@@ -8,8 +8,10 @@
  * (compute_error_values, correct_errors). Secret masks go through
  * ct_mask_nonzero_u32 (value barriers), since GCC otherwise turns masked
  * selects on secrets into branches (scripts/test/run_ct_trace.sh). Used by
- * the scalar_zb track; scalar_ref keeps the vendor file as the unmodified
- * baseline. Pre-change copy:
+ * every optimized track: scalar_zb, and vector_rvv / vector_zvk with their
+ * own march (EXP-rs-lazy-vec; the vector RS decoders it replaced there are in
+ * experiments/dropped/snapshots/reed_solomon_pre_lazy_vec/). scalar_ref keeps
+ * the vendor file as the unmodified baseline. Pre-change copy:
  * experiments/dropped/snapshots/reed_solomon_pre_msgonly/.
  *
  * The error locator polynomial comes from compute_elp_zbc (rs_elp_zbc.h,

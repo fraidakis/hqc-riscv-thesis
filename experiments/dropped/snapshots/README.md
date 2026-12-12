@@ -21,6 +21,7 @@ each promoted step can be traced back to the code it replaced.
 | `reed_muller_scalar_pre_swar` | `src/decode/reed_muller_scalar.c` (vendor `expand_and_sum`/`hadamard` + barriered `find_peaks`) | SWAR Hadamard + one-key peak search, EXP-rm-swar RMSP |
 | `reed_muller_rvv_pre_batch` | `src/decode/reed_muller_rvv.c` (per-codeword RVV decoder: strided-load Hadamard passes, key peak search with a `vslidedown` tree) | decoder batched across codewords, EXP-rm-rvv-batch RMB (`vector_rvv`, `vector_zvk`) |
 | `vector_pre_sample_scalar` | `src/vector.c` (RVV `support_contains_value`: LMUL=8 `vmseq`/`vor`, `vslidedown` fold, `vse32`; scalar loop with a `uint32_t` accumulator on Tier 1) | scalar duplicate check on every tier, EXP-sample-scalar SCAL |
+| `reed_solomon_pre_lazy_vec` | `src/decode/reed_solomon_{rvv,zvbc}.c` (bit-sliced RVV / Zvbc `vclmul` Horner syndromes, bit-sliced RVV message evaluations, `gf_mul` z poly; `rs_elp_zbc.h` include points to `src/decode/`) | Tier 1 RS decoder (`reed_solomon_scalar.c`) on `vector_rvv`/`vector_zvk`, EXP-rs-lazy-vec; both files were removed from `src/` |
 | `karatsuba_zvbc_prototypes` | `gf2x_vclmul.c` v0–v2 | blocked leaf, memset fix, C-3 leaf assign |
 
 Paths inside the files' header comments use the old `src/poly_mul/...` layout.

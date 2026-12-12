@@ -1,3 +1,15 @@
+/* experiments/EXP-rs-lazy-vec/src/reed_solomon_zvbc.c — copy of src/decode/reed_solomon_zvbc.c
+ * with the Tier 1 lazy-reduction stages (EXP-rs-lazy, rs_lazy_zbc.h) in place of the
+ * vector ones. RS_LAZY is a bit mask (default 7); a cleared bit keeps the shipped stage:
+ *   1  syndromes:  rs_lazy_syndromes (four syndromes per clmul, RS_SYN_PK)
+ *   2  msg evals:  rs_lazy_msg_evals (four positions per clmul, RS_EV_PK)
+ *   4  z poly:     rs_lazy_z_poly (one reduction per coefficient)
+ * The stage names stay those of the shipped file (macro aliases), so
+ * EXP-rs-ibm's time_rs_stages.c times the swapped stages. */
+#ifndef RS_LAZY
+#define RS_LAZY 7
+#endif
+
 /* src/decode/reed_solomon_zvbc.c
  *
  * Zvbc Reed-Solomon decoder for HQC (vector_zvk track).
@@ -40,7 +52,8 @@
 #include "parameters.h"     /* PARAM_DELTA, PARAM_N1, PARAM_M, PARAM_FFT, PARAM_K, PARAM_G */
 #include "crypto_memset.h"  /* memset_zero */
 #include "ct_barrier.h"     /* ct_mask_nonzero_u32 */
-#include "rs_elp_zbc.h"     /* compute_elp_zbc */
+#include "../../../src/decode/rs_elp_zbc.h" /* compute_elp_zbc */
+#include "rs_lazy_zbc.h"      /* rs_lazy_* (RS_LAZY) */
 
 /* ── Axis A: Vectorised syndrome computation (constant-time, Zvbc) ──────────
  *
@@ -70,6 +83,7 @@ static inline vuint64m8_t gf_reduce_vec_u64m8(vuint64m8_t v, size_t vl)
     return __riscv_vand_vx_u64m8(__riscv_vxor_vv_u64m8(v, q, vl), 0xFFu, vl);
 }
 
+#if !(RS_LAZY & 1)
 static void compute_syndromes_rvv(uint16_t *syndromes, const uint8_t *cdw)
 {
     const size_t nsyn = 2u * PARAM_DELTA;
@@ -95,9 +109,13 @@ static void compute_syndromes_rvv(uint16_t *syndromes, const uint8_t *cdw)
         i0 += vl;
     }
 }
+#else
+#define compute_syndromes_rvv rs_lazy_syndromes
+#endif
 
 
 /* ── z-polynomial (scalar) ──────────────────────────────────────────────── */
+#if !(RS_LAZY & 4)
 static void compute_z_poly(uint16_t *z, const uint16_t *sigma,
                            const uint16_t degree, const uint16_t *syndromes)
 {
@@ -117,6 +135,9 @@ static void compute_z_poly(uint16_t *z, const uint16_t *sigma,
             z[i] ^= mask & gf_mul(sigma[j], syndromes[i - j - 1]);
     }
 }
+#else
+#define compute_z_poly rs_lazy_z_poly
+#endif
 
 /* ── Encoder (scalar, unchanged from reference) ─────────────────────────────
  *
@@ -212,6 +233,7 @@ void reed_solomon_encode(uint64_t *cdw, const uint64_t *msg)
  * @param[in] sigma Array of 2^PARAM_FFT elements storing the error locator polynomial
  * @param[in] z Array of PARAM_DELTA + 1 elements storing the polynomial z(x)
  */
+#if !(RS_LAZY & 2)
 static void compute_msg_evals(uint8_t *s_all, uint8_t *s_odd, uint8_t *z_val,
                               const uint16_t *sigma, const uint16_t *z) {
     uint8_t xs[PARAM_K], ys[PARAM_K];
@@ -240,6 +262,9 @@ static void compute_msg_evals(uint8_t *s_all, uint8_t *s_odd, uint8_t *z_val,
         __riscv_vse8_v_u8m1(z_val + i, zz, vl);
     }
 }
+#else
+#define compute_msg_evals rs_lazy_msg_evals
+#endif
 
 #undef RS_MSG_BIT
 #undef RS_MSG_X2
