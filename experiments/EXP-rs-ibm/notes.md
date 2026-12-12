@@ -166,7 +166,8 @@ every level (the Zvbc one is latency-bound at IPC 0.8), so all three tiers share
 
 ### K3 campaign c1 (`data/k3/summary-c1.md`; 5 rounds, cores 3/7, 19:58:45-20:03:35 Athens)
 
-Decode bench (RM + RS), median cycles; spread ≤ 0.5% for T2/T3, ≤ 4% for T1:
+Decode bench (RM + RS), median cycles; spread ≤ 0.5% for T2/T3, ≤ 4% for T1. All tiers are built
+without LTO, including T1, whose KEM uses LTO (see below):
 
 | L | T1 SHIPPED → IBM2 | T2 SHIPPED → IBM2 | T3 SHIPPED → IBM2 (IBM1) |
 |---|---|---|---|
@@ -183,10 +184,16 @@ KEM (keypair + encaps + decaps), median cycles:
 | 256 | 4,863,743 → 4,843,293 (−0.4%, ranges overlap) | 3,408,706 → 3,372,451 (−1.1%) | 5,140,903 → 5,133,757 (−0.1%) |
 
 - The Tier 2 KEM saving equals the decode-bench saving (−12.1k / −9.8k / −36.3k on the HEAD tree;
-  −14.0k / −11.2k / −35.4k in c1). On Tiers 1 and 3 the KEM saves less than the decode bench and
-  the stage split predict (T1 L192: −2.9k vs ~−10k; T3 L128: −4.0k vs −7.4k). Not explained yet;
-  in decaps the RS decoder runs once between polymul and Keccak, cold, while the benches call it
-  in a warm loop.
+  −14.0k / −11.2k / −35.4k in c1).
+- **Tier 1 decode bench vs KEM: different builds.** The decode bench builds Tier 1 without LTO,
+  the KEM with it (−11 to −25% on every scalar RS stage), so the bench overstates Tier 1's RS and
+  its saving (−11.1k / −17.4k / −33.0k). The right prediction for the Tier 1 KEM is the LTO stage
+  split: −9.2k / −10.2k / −24.4k. Against that, L128 (−11.2k) and L256 (−20.5k) roughly match;
+  only L192 (−2.9k) stays low, and its ranges overlap. Compare Tier 1 KEM numbers only with LTO
+  RS numbers.
+- Tier 3 (no LTO on either side) still saves less in the KEM than in the bench (L128: −4.0k vs
+  −7.4k). Not explained yet; in decaps the RS decoder runs once between polymul and Keccak,
+  cold, while the benches call it in a warm loop.
 - Tier 2 decode is now faster than Tier 3 at L256 (66.2k vs 70.5k): its bit-sliced syndromes
   (7.3k) are cheaper than the Zvbc ones (11.5k, two sequential LMUL=8 strips).
 - **Tier 2 KEM and the cloudv tree:** `~/hqc-tier1-opt` held an uncommitted Tier 2 polymul (the
@@ -217,8 +224,9 @@ KEM (keypair + encaps + decaps), median cycles:
 1. **Close-out:** thesis text (`07-kernel-optimization.tex` §"Vector-Crypto Path: Zvbc RS",
    stages B+D, and `10-conclusions.tex` describe the Zvbc BM); regenerate
    `results/hardware/k3/benchmarks/components/decode/*_latest.csv`; dudect publish mode.
-2. **Why Tiers 1/3 gain less in the KEM than in the decode bench** (cold-code effect in decaps?):
-   a decaps-only split would tell.
+2. **Why Tier 3 gains less in the KEM than in the decode bench** (cold-code effect in decaps?):
+   a decaps-only split would tell. Tier 1's gap is mostly the LTO mismatch (see c1). Any
+   Tier 1 RS work (item 4) should be timed with `EXTRA=-flto`.
 3. **RS syndromes (plan item 4):** latency-bound (IPC 0.43 rvv, 0.18 zvbc). After this change they
    are the second-largest Tier 2/3 RS stage after the BM at L128 (3.8k / 2.9k of 13.1k / 11.6k;
    BM 4.6k / 3.9k) and, on Tier 3 at L256, 11.5k of 41k. Split the Horner chain into independent chains; on Tier 3 interleave the
