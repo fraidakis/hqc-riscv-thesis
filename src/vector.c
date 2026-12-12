@@ -4,7 +4,8 @@
  *
  * vect_write_support_to_vector is a constant-time masked scan over all
  * VEC_N_SIZE_64 words (same access pattern as the vendor reference), with an
- * RVV path (vmseq + masked vor, both Zvkt DIEL) and a branchless scalar path.
+ * RVV path (one vmseq per entry shared by 12 register-resident strips, then a
+ * masked vor per strip, both Zvkt DIEL) and a branchless scalar path.
  * The earlier O(weight) direct scatter (EXP-target2-bitmanip-scatter) wrote to
  * v[support[i] >> 6], a secret-dependent address for every caller (x, y in
  * KeyGen; r1, r2, e in Encaps/Decaps re-encryption), and was removed.
@@ -155,28 +156,73 @@ void vect_generate_random_support2(shake256_xof_ctx *ctx, uint32_t *support, uin
  * (word, entry) pair; RISC-V sll uses only rs2[5:0], so (s & 63) is free.
  * Eight words share each support load.
  *
- * RVV path: one strip of words per vsetvl; per entry a vmseq.vx against the
- * word-index vector and a masked vor.vx of the bit.  Both are on the Zvkt
- * data-independent-latency list.
+ * RVV path (EXP-support-rvv SC2): shared lane compare. A pass keeps
+ * SUPPORT_STRIPS strips of VLMAX(e64, m2) words in registers. A word's lane
+ * inside its strip is the same for every strip, so per entry one vmseq.vx of
+ * vid against that lane serves all strips; each strip then gets a masked
+ * vor.vx whose scalar bit is zero unless the entry's word lies in that strip
+ * (strip index compared with seqz, no branch). Both vector instructions are on
+ * the Zvkt data-independent-latency list. Passes, strips, loads and stores
+ * depend only on PARAM_N and VLEN. The X100 is throughput-bound here (~1.4
+ * cycles per vector register operation), and this needs 26 register
+ * operations per 96 words where one m8 vmseq + vor per strip and entry needed
+ * 48: 0.54x the cycles, -8 to -10% of the vector_rvv KEM on the K3. 12 strips
+ * is the most GCC 15.2 keeps in registers without a reload in the entry loop.
+ * The single-strip loop it replaced is in
+ * experiments/dropped/snapshots/vector_pre_support_sc/.
  *
  * @param[in,out] v       Output vector; bits are OR-ed in.
  * @param[in]     support Array of bit indices to set.
  * @param[in]     weight  Number of positions to set.
  */
+#if defined(__riscv_vector)
+#define SUPPORT_STRIPS 12
+/* X(k) for each strip k of a pass. */
+#define SUPPORT_REP(X) X(0) X(1) X(2) X(3) X(4) X(5) X(6) X(7) X(8) X(9) X(10) X(11)
+#endif
+
 void vect_write_support_to_vector(uint64_t *v, uint32_t *support, uint16_t weight) {
 #if defined(__riscv_vector)
-    size_t n = VEC_N_SIZE_64;
-    for (size_t i = 0; i < n;) {
-        size_t vl = __riscv_vsetvl_e64m8(n - i);
-        vuint64m8_t widx = __riscv_vadd_vx_u64m8(__riscv_vid_v_u64m8(vl), i, vl);
-        vuint64m8_t acc = __riscv_vle64_v_u64m8(&v[i], vl);
-        for (size_t j = 0; j < weight; j++) {
-            uint32_t s = support[j];
-            vbool8_t hit = __riscv_vmseq_vx_u64m8_b8(widx, s >> 6, vl);
-            acc = __riscv_vor_vx_u64m8_mu(hit, acc, acc, UINT64_C(1) << (s & 63), vl);
+    const size_t n = VEC_N_SIZE_64;
+    const size_t VL = __riscv_vsetvlmax_e64m2();   /* a power of two */
+    unsigned lg = 0;
+    while (((size_t)1 << lg) < VL) {               /* public: log2(VL) */
+        lg++;
+    }
+    const vuint64m2_t vid = __riscv_vid_v_u64m2(VL);
+    const vuint64m2_t zero = __riscv_vmv_v_x_u64m2(0, VL);
+    for (size_t base = 0; base < n; base += (size_t)SUPPORT_STRIPS * VL) {
+        /* Strip k of this pass holds words base + k*VL ... + VL - 1 (length
+         * l<k> <= VL, 0 past the end); lanes past the length stay zero and are
+         * never stored. */
+#define SUPPORT_LOAD(k)                                                               \
+        vuint64m2_t a##k;                                                             \
+        size_t l##k;                                                                  \
+        {                                                                             \
+            size_t st = base + (size_t)(k) * VL;                                      \
+            l##k = st < n ? (n - st < VL ? n - st : VL) : 0;                          \
+            a##k = __riscv_vle64_v_u64m2_tu(zero, v + (l##k ? st : 0), l##k);         \
         }
-        __riscv_vse64_v_u64m8(&v[i], acc, vl);
-        i += vl;
+        SUPPORT_REP(SUPPORT_LOAD)
+#undef SUPPORT_LOAD
+        for (size_t j = 0; j < weight; j++) {
+            const uint32_t s = support[j];
+            /* Word offset from the pass base; wraps to a huge value below the
+             * base, so its strip index then matches no k. */
+            const size_t d = (size_t)(s >> 6) - base;
+            const size_t strip = d >> lg;
+            const vbool32_t hit = __riscv_vmseq_vx_u64m2_b32(vid, d & (VL - 1), VL);
+#define SUPPORT_OR(k) \
+            a##k = __riscv_vor_vx_u64m2_mu(hit, a##k, a##k, (uint64_t)(strip == (size_t)(k)) << (s & 63), VL);
+            SUPPORT_REP(SUPPORT_OR)
+#undef SUPPORT_OR
+        }
+#define SUPPORT_STORE(k)                                                              \
+        if (l##k) {                                                                   \
+            __riscv_vse64_v_u64m2(v + base + (size_t)(k) * VL, a##k, l##k);           \
+        }
+        SUPPORT_REP(SUPPORT_STORE)
+#undef SUPPORT_STORE
     }
 #else
     size_t i = 0;

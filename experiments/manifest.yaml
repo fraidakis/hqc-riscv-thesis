@@ -1353,7 +1353,9 @@ experiments:
       across G strips held in registers (one vmseq against vid per entry, then
       per strip a masked vor whose scalar bit is zero unless the word is in that
       strip) cuts the register operations by ~45%.
-    status: active
+    status: promoted_to_stable
+    promoted_date: 2026-12-12
+    promoted_to: src/vector.c  # RVV branch of vect_write_support_to_vector (vector_rvv, vector_zvk); pre-change file in experiments/dropped/snapshots/vector_pre_support_sc/
     verdict: >
       Stage 1 screen (K3, 4 rounds, cores 3/7): throughput-bound (two
       accumulators: noise; ~1.4 cycles per vector register op in every
@@ -1370,7 +1372,11 @@ experiments:
       128 and 512 12/12; dudect on the K3 (dev, n = 100k) no leakage in 15/15
       (support write alone, fixed vs random support: T2_SC2, T3_SC2,
       T2_SHIPPED; decaps with a fixed sk: T2_SC2, T3_SC2; max |t| 1.49).
-      Not promoted yet.
+      Promoted 2026-12-12 (SC2 written out for m2 x 12 strips): same
+      instruction sequence as the timed SC2 code (only scalar register
+      allocation differs); PROM KEM binaries byte-identical to make -B;
+      re-timed (p1, 3 rounds): KEM T2 -8.0 / -9.2 / -9.9%, T3 -4.7 / -5.0 /
+      -6.5%, support write = SC2 within 0.1%. scalar_zb .text unchanged.
     path: experiments/EXP-support-rvv
     hardware_class: standard_vector_rvv_only
     target_levels: [HQC-128, HQC-192, HQC-256]

@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # k3_dudect.sh "TAG:LEVELS ..." [MODE] — on cloudv, from the repo-copy root: dudect for the
-# support write. TAG = <tier>_<cfg>, tier T2 (vector_rvv) / T3 (vector_zvk), cfg SHIPPED
-# (src/vector.c) or SC2 / SC4 (this experiment's src/vector.c with the build_spec.sh defines).
+# support write. TAG = <tier>_<cfg>, tier T2 (vector_rvv) / T3 (vector_zvk), cfg SHIPPED (the
+# pre-promotion snapshot, experiments/dropped/snapshots/vector_pre_support_sc/vector.c), PROM
+# (src/vector.c, SC2 since the promotion) or SC2 / SC4 (this experiment's src/vector.c with the
+# build_spec.sh defines).
 #   TGT=sup (default): vect_write_support_to_vector alone, through the unchanged polymul
 #          harness and dudect_support_shim.c (fixed vs random support, weight omega_r).
 #          Logs dudect_sup_<TAG>_<L>.txt.
@@ -29,7 +31,8 @@ tag_cfg() {  # TAG -> sets P D X VSRC DEFS
     *) echo "bad tag $1" >&2; exit 2 ;;
   esac
   case ${1#*_} in
-    SHIPPED) VSRC=src/vector.c DEFS="" ;;
+    SHIPPED) VSRC=experiments/dropped/snapshots/vector_pre_support_sc/vector.c DEFS="" ;;
+    PROM) VSRC=src/vector.c DEFS="" ;;
     SC4) VSRC=$E/src/vector.c DEFS="-DSUPPORT_MODE=1 -DSUP_LMUL=4 -DSUP_G=6" ;;
     SC2) VSRC=$E/src/vector.c DEFS="-DSUPPORT_MODE=1 -DSUP_LMUL=2 -DSUP_G=12" ;;
     *) echo "bad cfg in $1" >&2; exit 2 ;;

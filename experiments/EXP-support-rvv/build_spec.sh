@@ -1,7 +1,9 @@
 # build_spec.sh — EXP-support-rvv builds for scripts/bench/hw_build_fast.sh (cloudv K3).
 #   scripts/bench/hw_build_fast.sh experiments/EXP-support-rvv/build_spec.sh ["TAGS"] ["LEVELS"]
 # Tags are <tier>_<cfg>: T2 = vector_rvv (DECODE=rvv), T3 = vector_zvk (DECODE=zvbc).
-#   SHIPPED  plain Makefile.hw build (src/vector.c)
+#   SHIPPED  the support write before the promotion (experiments/dropped/snapshots/
+#            vector_pre_support_sc/vector.c), via the same overrides
+#   PROM     the promoted build: plain Makefile.hw (src/vector.c = SC2 since 2026-12-12)
 #   A2       experiments/EXP-support-rvv/src/vector.c, SUPPORT_MODE=2 (m8, two accumulators)
 #   SC<L>    same file, SUPPORT_MODE=1 (shared lane compare) at LMUL <L>, SUP_G strips per
 #            pass: SC8 = m8 x 2, SC4 = m4 x 6, SC2 = m2 x 12 (the most without a reload in
@@ -15,26 +17,27 @@
 #   support_probe_hqc<L>  EXP-t1t2-support/support_probe.c (kind "probe" in k3_run.sh)
 E=experiments/EXP-support-rvv
 SPEC_OUT_ROOT=${BUILD_ROOT:-build-supportrvv}
-SPEC_TAGS="T2_SHIPPED T2_A2 T2_SC8 T2_SC4 T2_SC2 T3_SHIPPED T3_A2 T3_SC8 T3_SC4 T3_SC2"
+SPEC_TAGS="T2_SHIPPED T2_A2 T2_SC8 T2_SC4 T2_SC2 T2_PROM T3_SHIPPED T3_A2 T3_SC8 T3_SC4 T3_SC2 T3_PROM"
 SPEC_KINDS="kem"
 SPEC_N_ITER=100; SPEC_N_WARMUP=10
 
 spec_tag_ok() { [[ " $SPEC_TAGS " == *" $1 "* ]]; }
 spec_make() {
-  local X defs
+  local X defs F=$E/src/vector.c
   case $1 in
     T2_*) MK=(POLYMUL=vector_rvv DECODE=rvv); X=-fno-tree-vectorize ;;
     T3_*) MK=(POLYMUL=vector_zvk DECODE=zvbc); X="-DHQC_POLYMUL_ZVBC=1 -fno-tree-vectorize" ;;
   esac
   case ${1#*_} in
-    SHIPPED) return ;;
+    PROM) return ;;
+    SHIPPED) F=experiments/dropped/snapshots/vector_pre_support_sc/vector.c ;;
     A2)  defs="-DSUPPORT_MODE=2" ;;
     SC8) defs="-DSUPPORT_MODE=1 -DSUP_LMUL=8 -DSUP_G=2" ;;
     SC4) defs="-DSUPPORT_MODE=1 -DSUP_LMUL=4 -DSUP_G=6" ;;
     SC2) defs="-DSUPPORT_MODE=1 -DSUP_LMUL=2 -DSUP_G=12" ;;
   esac
   # shellcheck disable=SC2016  # $(...) is for make, not the shell
-  MK+=('KEM_CHAIN=$(CORE_SOURCES) $(SRC)/hqc.c $(VENDOR)/src/common/code.c $(VENDOR)/src/common/symmetric.c '"$E"'/src/vector.c $(SRC)/common/randombytes.c $(POLYMUL_SRC) $(KEM_KECCAK_SOURCES) $(KEM_DECODE_SOURCES)'
+  MK+=('KEM_CHAIN=$(CORE_SOURCES) $(SRC)/hqc.c $(VENDOR)/src/common/code.c $(VENDOR)/src/common/symmetric.c '"$F"' $(SRC)/common/randombytes.c $(POLYMUL_SRC) $(KEM_KECCAK_SOURCES) $(KEM_DECODE_SOURCES)'
        "EXTRA_CFLAGS=$X $defs")
 }
 spec_outdir() { echo $SPEC_OUT_ROOT/$1; }

@@ -1,5 +1,7 @@
 # EXP-support-rvv: shared lane compare in the RVV support write
 
+**Promoted 2026-12-12** (SC2 into `src/vector.c`, `vector_rvv` and `vector_zvk`; see Promotion).
+
 `vect_write_support_to_vector` (`src/vector.c`) turns a support of `weight` positions into
 an n-bit vector in constant time: every word is visited for every entry. In the shipped
 tree it is the largest Tier 2 component not closed yet (EXP-t1t2-support session s3, K3
@@ -144,13 +146,45 @@ change = verdict column (median of per-core ratios):
 
 **Verdict:** SC2 passes every promotion check.
 
+## Promotion (2026-12-12)
+
+- `src/vector.c`: the RVV branch of `vect_write_support_to_vector` is the SC2 code written out
+  for m2 and 12 strips (`SUPPORT_STRIPS`, `SUPPORT_REP`), without the experiment's
+  LMUL / G switches; header and function comments updated. The scalar branch and the rest of
+  the file are unchanged: the `rv64gc_zbc` (`scalar_zb`) object's `.text` is identical before
+  and after at every level (GCC 15.2, objdump).
+- Pre-change file: `experiments/dropped/snapshots/vector_pre_support_sc/vector.c` (README row
+  added). This experiment's SHIPPED tags (`build_spec.sh`, `run_sim.sh`, `k3_dudect.sh`) now
+  take it from there; `build_spec.sh` gained `T2_PROM` / `T3_PROM` (= a plain Makefile.hw
+  build) and `run_sim.sh` the TAG `PROM` (`src/` as is).
+- **Promoted code vs timed code:** the promoted function has the same instruction sequence
+  as the timed SC2 one (465 instructions in the K3 binaries, same stack accesses); only the
+  allocation of scalar registers differs (s1/s9 for s8/s7 in the entry loop), on the K3 (GCC
+  15.2, both tiers, all levels) and with the local cross GCC. The PROM KEM binaries are
+  byte-identical to `make -B` (hw_build_fast VERIFY) and pass eqcheck (72,000 cases per
+  level). Re-timed in session p1 (`data/k3/summary-p1.md`, 3 rounds, cores 3/7,
+  18:44:13-18:44:29 Athens), KEM median cycles:
+
+  | L | T2 SHIPPED | T2 SC2 | T2 PROM | T3 SHIPPED | T3 SC2 | T3 PROM |
+  |---|---:|---:|---:|---:|---:|---:|
+  | 128 | 670,416 | 616,185 (−8.06%) | 616,942 (**−8.02%**) | 1,103,408 | 1,054,243 (−4.33%) | 1,051,705 (**−4.72%**) |
+  | 192 | 1,699,342 | 1,549,366 (−9.70%) | 1,549,332 (**−9.16%**) | 3,019,757 | 2,882,475 (−4.82%) | 2,878,945 (**−4.95%**) |
+  | 256 | 3,239,180 | 2,922,291 (−9.80%) | 2,919,380 (**−9.88%**) | 5,000,511 | 4,676,531 (−6.47%) | 4,677,297 (**−6.47%**) |
+
+  (changes = verdict column, median of per-core ratios.) The support write alone is the same
+  for PROM and SC2 within 0.1% (per call at omega / omega_r: 6,460 / 7,278, 18,800 / 21,325,
+  40,545 / 46,040 cycles on T2 PROM).
+- **Spike on the promoted tree** (`run_sim.sh PROM`, CT=1, working tree = HEAD f1e0686a + the
+  promotion): KAT, `check_zvkt.py --scalar` and CT trace PASS on vector_rvv and vector_zvk at
+  128/192/256 (18/18); `run_vlen.sh` KAT PASS at VLEN 128 and 512 (12/12). Decaps instret
+  equals the SC2 overlay's within 1 (vector_rvv 914,297 / 2,199,031 / 5,239,801, vector_zvk
+  751,157 / 1,697,533 / 2,843,524).
+
 ## Next steps
 
-1. Promotion (the user's call): the SC2 RVV path (SUPPORT_MODE 1, SUP_LMUL 2, SUP_G 12)
-   replaces the RVV path of `vect_write_support_to_vector` in `src/vector.c`; the pre-change
-   file goes to `experiments/dropped/snapshots/vector_pre_support_sc/`. Then check that the
-   plain Makefile.hw KEM builds have the same `vect_write_support_to_vector` code as the
-   timed SC2 binaries, and regenerate the K3 KEM results.
+1. Regenerate the K3 KEM results (`results/hardware/k3/benchmarks/...`, last at 57e8bbe) and
+   update the thesis figures and text that quote the Tier 2/3 KEM totals or the support
+   write (`08-results.tex` mentions `vect_write_support_to_vector` only in a comment).
 2. Tier 1: the same function is 29.5 / 35.1 / 37.4% of the Tier 1 KEM (scalar, ~4.75
    instructions per word x entry); the shared-compare idea does not carry over as is
    (no lanes), but the instruction count per (word x entry) is the lever there. Separate
@@ -175,3 +209,9 @@ file and `c1.log` (`raw-c1/`, 182 files; 183 with the summary) are in `~/Thesis/
 (`tar xzf … -C experiments`, then
 `scripts/experiments/summarize_k3.py experiments/EXP-support-rvv/data/k3/raw-c1/data-c1 --base T2_SHIPPED --base T3_SHIPPED --verdict 1`
 and `summarize_probe.py experiments/EXP-support-rvv/data/k3/raw-c1/data-c1`).
+
+Session p1: `data/k3/summary-p1.md` is tracked. The per-round CSVs (kem and probe), status file,
+`p1.log` and the PROM build log (`raw-p1/`, 111 files; 112 with the summary) are in
+`~/Thesis/archive/support-rvv-raw-p1-2026-12-12.tar.gz` (`tar xzf … -C experiments`, then
+`scripts/experiments/summarize_k3.py experiments/EXP-support-rvv/data/k3/raw-p1/data-p1 --base T2_SHIPPED --base T3_SHIPPED --verdict 1`
+and `summarize_probe.py experiments/EXP-support-rvv/data/k3/raw-p1/data-p1`).

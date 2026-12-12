@@ -6,7 +6,8 @@
 # #includes experiments/EXP-support-rvv/src/vector.c. Per variant and level: KAT,
 # check_zvkt.py --scalar on the KAT ELF, polymul + keypair/encaps/decaps instret
 # (exp_spike_run), and with CT=1 (default) scripts/test/run_ct_trace.sh.
-# TAG SHIPPED measures src/ as is (no overlay).
+# TAG PROM measures src/ as is (no overlay; SC2 since the promotion); TAG SHIPPED overlays the
+# pre-promotion snapshot experiments/dropped/snapshots/vector_pre_support_sc/vector.c.
 set -euo pipefail
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 E=experiments/EXP-support-rvv
@@ -17,17 +18,19 @@ WORK="${WORK:-${TMPDIR:-/tmp}/exp-support-rvv}"
 mkdir -p "$WORK"
 TREE=$(exp_sim_tree "$TAG")
 declare -A DEC=([scalar_zb]=ref [vector_rvv]=rvv [vector_zvk]=zvbc)
+src="$E/src/vector.c"
 case $TAG in
-  SHIPPED) defs="" ;;
+  PROM) defs="" ;;
+  SHIPPED) defs=""; src=experiments/dropped/snapshots/vector_pre_support_sc/vector.c ;;
   A2)  defs="SUPPORT_MODE=2" ;;
   SC8) defs="SUPPORT_MODE=1 SUP_LMUL=8 SUP_G=2" ;;
   SC4) defs="SUPPORT_MODE=1 SUP_LMUL=4 SUP_G=6" ;;
   SC2) defs="SUPPORT_MODE=1 SUP_LMUL=2 SUP_G=12" ;;
   *) echo "unknown TAG $TAG" >&2; exit 2 ;;
 esac
-if [[ $TAG != SHIPPED ]]; then
+if [[ $TAG != PROM ]]; then
   { for d in $defs; do echo "#define ${d%%=*} ${d#*=}"; done
-    echo "#include \"../$E/src/vector.c\""; } >"$TREE/src/vector.c"
+    echo "#include \"../$src\""; } >"$TREE/src/vector.c"
 fi
 rc=0
 for v in $VARIANTS; do
