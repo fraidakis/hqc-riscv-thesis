@@ -1,0 +1,382 @@
+/**
+ * @file vector.c
+ * @brief Implementation of vectors sampling and some utilities for the HQC scheme.
+ *
+ * vect_write_support_to_vector is a constant-time masked scan over all
+ * VEC_N_SIZE_64 words (same access pattern as the vendor reference), with an
+ * RVV path (vmseq + masked vor, both Zvkt DIEL) and a branchless scalar path.
+ * The earlier O(weight) direct scatter (EXP-target2-bitmanip-scatter) wrote to
+ * v[support[i] >> 6], a secret-dependent address for every caller (x, y in
+ * KeyGen; r1, r2, e in Encaps/Decaps re-encryption), and was removed.
+ */
+
+#include "vector.h"
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+#include "parameters.h"
+#include "ct_barrier.h"
+
+#if defined(__riscv_vector)
+#include <riscv_vector.h>
+#endif
+
+/**
+ * @brief Constant-time Barrett reduction modulo PARAM_N.
+ *
+ * Reduces \p x modulo PARAM_N using the precomputed value PARAM_N_MU = ⌊2^32 / PARAM_N⌋.
+ *
+ * @param[in] x Input value to reduce.
+ * @return x mod PARAM_N in constant time.
+ */
+static inline uint32_t barrett_reduce(uint32_t x) {
+    uint64_t q = ((uint64_t)x * PARAM_N_MU) >> 32;
+    uint32_t r = x - (uint32_t)(q * PARAM_N);
+
+    uint32_t reduce_flag = (((r - PARAM_N) >> 31) ^ 1);
+    uint32_t mask = -reduce_flag;
+    r -= mask & PARAM_N;
+    return r;
+}
+
+/**
+ * @brief Constant-time check whether `value` appears in support[begin, end).
+ *
+ * Always scans the whole range (no early exit). Returns 1 if found, else 0.
+ *
+ * RVV path: every instruction that touches the secret compare result is on the
+ * Zvkt data-independent-latency list. Per strip, vmseq.vx plus a masked
+ * vor.vx (tail- and mask-undisturbed) ORs 1 into a VLMAX-wide accumulator.
+ * The accumulator is then folded to lane 0 with log2(VLMAX) vslidedown/vor
+ * steps and stored with a unit-stride vse32. vcpop.m, vfirst.m, vredor and
+ * vmv.x.s are avoided because Zvkt does not cover them
+ * (scripts/ci/check_zvkt.py).
+ */
+static inline uint32_t support_contains_value(const uint32_t *support, size_t begin, size_t end, uint32_t value) {
+#if defined(__riscv_vector)
+    const size_t vlmax = __riscv_vsetvlmax_e32m8();
+    vuint32m8_t acc = __riscv_vmv_v_x_u32m8(0, vlmax);
+
+    for (size_t i = begin; i < end;) {
+        size_t vl = __riscv_vsetvl_e32m8(end - i);
+        vuint32m8_t candidates = __riscv_vle32_v_u32m8(&support[i], vl);
+        vbool4_t matches = __riscv_vmseq_vx_u32m8_b4(candidates, value, vl);
+        acc = __riscv_vor_vx_u32m8_tumu(matches, acc, acc, 1, vl);
+        i += vl;
+    }
+
+    /* VLMAX is a power of two, so halving folds every lane into lane 0. */
+    for (size_t h = vlmax / 2; h > 0; h /= 2) {
+        vuint32m8_t upper = __riscv_vslidedown_vx_u32m8(acc, h, h);
+        acc = __riscv_vor_vv_u32m8(acc, upper, h);
+    }
+
+    uint32_t found;
+    __riscv_vse32_v_u32m8(&found, acc, 1);
+    return found;
+#else
+    // Fallback scalar reference implementation
+    uint32_t global_match = 0;
+    for (size_t i = begin; i < end; i++) {
+        global_match |= (support[i] == value);
+    }
+    return global_match;
+#endif
+}
+
+/**
+ * @brief Generates a random support set with uniform and unbiased sampling.
+ *
+ * This function implements a rejection sampling algorithm to generate `weight`
+ * distinct indices uniformly at random from the interval [0, PARAM_N).
+ * It ensures that the output is non-biased and the values are uniformly distributed.
+ *
+ * Internally, it samples 24-bit random values and rejects any value ≥ UTILS_REJECTION_THRESHOLD,
+ * where the threshold is precomputed as:
+ * \f[
+ * t = \left\lfloor \frac{2^{24}}{\text{PARAM\_N}} \right\rfloor \times \text{PARAM\_N}
+ * \f]
+ *
+ * @param[in,out] ctx     SHAKE256 XOF context used for random byte generation.
+ * @param[out]    support Output array to store the `weight` unique indices.
+ * @param[in]     weight  Desired Hamming weight.
+ */
+void vect_generate_random_support1(shake256_xof_ctx *ctx, uint32_t *support, uint16_t weight) {
+    size_t random_bytes_size = 3 * (size_t)weight;
+    uint8_t rand_bytes[3 * PARAM_OMEGA_R] = {0};
+    uint8_t inc;
+    size_t i, j;
+
+    i = 0;
+    j = random_bytes_size;
+    while (i < weight) {
+        do {
+            if (j == random_bytes_size) {
+                xof_get_bytes(ctx, rand_bytes, random_bytes_size);
+                j = 0;
+            }
+
+            support[i] = ((uint32_t)rand_bytes[j++]) << 16;
+            support[i] |= ((uint32_t)rand_bytes[j++]) << 8;
+            support[i] |= rand_bytes[j++];
+
+        } while (support[i] >= UTILS_REJECTION_THRESHOLD);
+
+        support[i] = barrett_reduce(support[i]);
+
+        inc = (uint8_t)!support_contains_value(support, 0, i, support[i]);
+        i += inc;
+    }
+}
+
+/**
+ * @brief Generates a random support set of distinct indices.
+ *
+ * This implements the **GenerateRandomSupport** algorithm from the specification.
+ *
+ * @param[in,out] ctx     Initialized SHAKE256 XOF context used for randomness.
+ * @param[out]    support Output array of unique indices (the support set).
+ * @param[in]     weight  Number of elements to generate (Hamming weight).
+ */
+void vect_generate_random_support2(shake256_xof_ctx *ctx, uint32_t *support, uint16_t weight) {
+    uint32_t rand_u32[PARAM_OMEGA_R] = {0};
+
+    xof_get_bytes(ctx, (uint8_t *)&rand_u32, 4 * weight);
+
+    for (size_t i = 0; i < weight; ++i) {
+        uint64_t buff = rand_u32[i];
+        support[i] = i + ((buff * (PARAM_N - i)) >> 32);
+    }
+
+    for (int32_t i = (weight - 1); i-- > 0;) {
+        uint32_t found = support_contains_value(support, (size_t)i + 1, weight, support[i]);
+
+        uint32_t mask = ct_barrier_u32(-found);   /* else GCC branches on found */
+        support[i] = (mask & i) ^ (~mask & support[i]);
+    }
+}
+
+/**
+ * @brief Sets bits in a vector based on a support set, in constant time.
+ *
+ * Every word of v is visited once and every support entry is compared against
+ * it, so the memory access pattern and instruction trace depend only on
+ * PARAM_N and weight, never on the support values (cf. vendor ref/AVX2).
+ *
+ * Scalar path: for word i, support entry s sets bit (s & 63) iff (s >> 6) == i,
+ * i.e. iff (s ^ (i << 6)) < 64.  That gives xor + sltiu + sll + or per
+ * (word, entry) pair; RISC-V sll uses only rs2[5:0], so (s & 63) is free.
+ * Eight words share each support load.
+ *
+ * RVV path: one strip of words per vsetvl; per entry a vmseq.vx against the
+ * word-index vector and a masked vor.vx of the bit.  Both are on the Zvkt
+ * data-independent-latency list.
+ *
+ * @param[in,out] v       Output vector; bits are OR-ed in.
+ * @param[in]     support Array of bit indices to set.
+ * @param[in]     weight  Number of positions to set.
+ */
+void vect_write_support_to_vector(uint64_t *v, uint32_t *support, uint16_t weight) {
+#if defined(__riscv_vector)
+    size_t n = VEC_N_SIZE_64;
+    for (size_t i = 0; i < n;) {
+        size_t vl = __riscv_vsetvl_e64m8(n - i);
+        vuint64m8_t widx = __riscv_vadd_vx_u64m8(__riscv_vid_v_u64m8(vl), i, vl);
+        vuint64m8_t acc = __riscv_vle64_v_u64m8(&v[i], vl);
+        for (size_t j = 0; j < weight; j++) {
+            uint32_t s = support[j];
+            vbool8_t hit = __riscv_vmseq_vx_u64m8_b8(widx, s >> 6, vl);
+            acc = __riscv_vor_vx_u64m8_mu(hit, acc, acc, UINT64_C(1) << (s & 63), vl);
+        }
+        __riscv_vse64_v_u64m8(&v[i], acc, vl);
+        i += vl;
+    }
+#else
+    size_t i = 0;
+    for (; i + 8 <= VEC_N_SIZE_64; i += 8) {
+        const uint32_t b = (uint32_t)i << 6;
+        uint64_t acc[8] = {0};
+        for (size_t j = 0; j < weight; j++) {
+            const uint32_t s = support[j];
+            const uint32_t sh = s & 63;
+#pragma GCC unroll 8
+            for (uint32_t k = 0; k < 8; k++) {
+                acc[k] |= (uint64_t)((s ^ (b + 64 * k)) < 64) << sh;
+            }
+        }
+#pragma GCC unroll 8
+        for (size_t k = 0; k < 8; k++) {
+            v[i + k] |= acc[k];
+        }
+    }
+    for (; i < VEC_N_SIZE_64; i++) {
+        uint32_t b = (uint32_t)i << 6;
+        uint64_t a = 0;
+        for (size_t j = 0; j < weight; j++) {
+            uint32_t s = support[j];
+            a |= (uint64_t)((s ^ b) < 64) << (s & 63);
+        }
+        v[i] |= a;
+    }
+#endif
+}
+
+/**
+ * @brief Generate a random binary vector of fixed Hamming weight.
+ *
+ * It samples a binary vector with exactly `weight` bits set to 1, where the
+ * positions are chosen **uniformly at random** without bias.
+ *
+ * This sampling procedure is used **exclusively during key generation** to generate
+ * the vectors **x** and **y**
+ *
+ * @param[in,out] ctx     Pointer to a previously initialized SHAKE-256 XOF context.
+ * @param[out]    v       Pointer to an array of ⌈PARAM_N/64⌉ 64-bit words.
+ *                        On return, **v** is a bitmask with exactly `weight`
+ *                        bits set to 1.
+ * @param[in]     weight  Desired Hamming weight.
+ */
+void vect_sample_fixed_weight1(shake256_xof_ctx *ctx, uint64_t *v, uint16_t weight) {
+    uint32_t support[PARAM_OMEGA_R] = {0};
+    vect_generate_random_support1(ctx, support, weight);
+    vect_write_support_to_vector(v, support, weight);
+}
+
+/**
+ * @brief Generate a random binary vector of fixed Hamming weight.
+ *
+ * Implementation of Algorithm 5 in https://eprint.iacr.org/2021/1631.pdf
+ * This sampling procedure is used **exclusively during encryption** to generate
+ * the vectors **r1**, **r2**, and **e**.
+ *
+ * @param[in,out] ctx     Pointer to a previously initialized SHAKE-256 XOF context.
+ * @param[out]    v       Pointer to an array of ⌈PARAM_N/64⌉ 64-bit words.
+ *                        On return, **v** is a mask with exactly **weight**
+ *                        bits set to 1.
+ * @param[in]     weight  Desired Hamming weight.
+ */
+void vect_sample_fixed_weight2(shake256_xof_ctx *ctx, uint64_t *v, uint16_t weight) {
+    uint32_t support[PARAM_OMEGA_R] = {0};
+    vect_generate_random_support2(ctx, support, weight);
+    vect_write_support_to_vector(v, support, weight);
+}
+
+/**
+ * @brief Generates a random vector of dimension <b>PARAM_N</b>
+ *
+ * This function generates a random binary vector of dimension <b>PARAM_N</b>. It generates a random
+ * array of bytes using the xof, and drop the extra bits using a mask.
+ *
+ * @param[in] ctx Pointer to the context of the xof
+ * @param[in] v Pointer to an array
+ */
+void vect_set_random(shake256_xof_ctx *ctx, uint64_t *v) {
+    xof_get_bytes(ctx, (uint8_t *)v, VEC_N_SIZE_BYTES);
+    v[VEC_N_SIZE_64 - 1] &= BITMASK(PARAM_N, 64);
+}
+
+/**
+ * @brief Adds two vectors
+ *
+ * @param[out] o Pointer to an array that is the result
+ * @param[in] v1 Pointer to an array that is the first vector
+ * @param[in] v2 Pointer to an array that is the second vector
+ * @param[in] size Integer that is the size of the vectors
+ */
+void vect_add(uint64_t *o, const uint64_t *v1, const uint64_t *v2, uint32_t size) {
+#if defined(__riscv_vector)
+    size_t n = size;
+    size_t i = 0;
+    while (i < n) {
+        size_t vl = __riscv_vsetvl_e64m8(n - i);
+        vuint64m8_t a = __riscv_vle64_v_u64m8(v1 + i, vl);
+        vuint64m8_t b = __riscv_vle64_v_u64m8(v2 + i, vl);
+        vuint64m8_t c = __riscv_vxor_vv_u64m8(a, b, vl);
+        __riscv_vse64_v_u64m8(o + i, c, vl);
+        i += vl;
+    }
+#else
+    for (uint32_t i = 0; i < size; ++i) {
+        o[i] = v1[i] ^ v2[i];
+    }
+#endif
+}
+
+/**
+ * @brief Compares two vectors
+ *
+ * Function borrowed from liboqs:
+ * https://github.com/open-quantum-safe/liboqs/commit/cce1bfde4e52c524b087b9687020d283fbde0f24
+ *
+ * @param[in] v1 Pointer to an array that is first vector
+ * @param[in] v2 Pointer to an array that is second vector
+ * @param[in] size Integer that is the size of the vectors
+ * @returns 0 if the vectors are equals and 1 otherwise
+ */
+uint8_t vect_compare(const uint8_t *v1, const uint8_t *v2, uint32_t size) {
+    uint16_t r = 0x0100;
+
+    for (size_t i = 0; i < size; i++) {
+        r |= v1[i] ^ v2[i];
+    }
+
+    return (r - 1) >> 8;
+}
+
+/**
+ * Truncate the bit-array v in-place to PARAM_N1N2 bits,
+ * zeroing out all bits beyond that.
+ *
+ * @param[in,out] v         Pointer to the uint64_t array containing the bits.
+ */
+void vect_truncate(uint64_t *v) {
+    size_t orig_words = (PARAM_N + 63) / 64;
+    size_t new_full_words = PARAM_N1N2 / 64;
+    size_t remaining_bits = PARAM_N1N2 % 64;
+
+    /* Mask the last word if there's a partial word */
+    if (remaining_bits > 0) {
+        uint64_t mask = (UINT64_C(1) << remaining_bits) - 1;
+        v[new_full_words] &= mask;
+        new_full_words++;  /* keep that partial word */
+    }
+
+    /* Zero out all subsequent words up to the original length */
+    for (size_t i = new_full_words; i < orig_words; i++) {
+        v[i] = 0;
+    }
+}
+
+/**
+ * @brief Prints a given number of bytes
+ *
+ * @param[in] v Pointer to an array of bytes
+ * @param[in] size Integer that is number of bytes to be displayed
+ */
+void vect_print(const uint64_t *v, const uint32_t size) {
+    if (size == VEC_K_SIZE_BYTES) {
+        uint8_t tmp[VEC_K_SIZE_BYTES] = {0};
+        memcpy(tmp, v, VEC_K_SIZE_BYTES);
+        for (uint32_t i = 0; i < VEC_K_SIZE_BYTES; ++i) {
+            printf("%02x", tmp[i]);
+        }
+    } else if (size == VEC_N_SIZE_BYTES) {
+        uint8_t tmp[VEC_N_SIZE_BYTES] = {0};
+        memcpy(tmp, v, VEC_N_SIZE_BYTES);
+        for (uint32_t i = 0; i < VEC_N_SIZE_BYTES; ++i) {
+            printf("%02x", tmp[i]);
+        }
+    } else if (size == VEC_N1N2_SIZE_BYTES) {
+        uint8_t tmp[VEC_N1N2_SIZE_BYTES] = {0};
+        memcpy(tmp, v, VEC_N1N2_SIZE_BYTES);
+        for (uint32_t i = 0; i < VEC_N1N2_SIZE_BYTES; ++i) {
+            printf("%02x", tmp[i]);
+        }
+    } else if (size == VEC_N1_SIZE_BYTES) {
+        uint8_t tmp[VEC_N1_SIZE_BYTES] = {0};
+        memcpy(tmp, v, VEC_N1_SIZE_BYTES);
+        for (uint32_t i = 0; i < VEC_N1_SIZE_BYTES; ++i) {
+            printf("%02x", tmp[i]);
+        }
+    }
+}
