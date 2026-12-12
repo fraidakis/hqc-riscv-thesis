@@ -33,7 +33,17 @@ runs:
         # to dtc to generate the platform device tree).
         [[ "${{ inputs.spike }}" == "true" ]] && pkgs="device-tree-compiler $pkgs"
         if [[ -n "${pkgs// }" ]]; then
-          sudo apt-get update -qq
+          # The runner image ships packages.microsoft.com sources we don't
+          # use; its CDN intermittently answers 403 / "no longer signed",
+          # which makes apt-get update fail the job. Drop those sources and
+          # retry the update for transient Ubuntu mirror errors.
+          grep -lr 'packages.microsoft.com' /etc/apt/sources.list.d/ 2>/dev/null \
+            | xargs -r sudo rm -f || true
+          for i in 1 2 3; do
+            sudo apt-get update -qq && break
+            [[ $i == 3 ]] && exit 1
+            sleep $((i * 10))
+          done
           sudo apt-get install -y --no-install-recommends $pkgs
         fi
 
