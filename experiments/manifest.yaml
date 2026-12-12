@@ -1287,13 +1287,27 @@ experiments:
       branch (LMUL=8 vmseq/vor, a vslidedown fold and a vse32 per candidate) on
       ranges of at most weight entries. The scalar loop Tier 1 uses should save
       ~100k / 118k / 120k cycles on T2/T3.
-    status: active
+    status: promoted_to_stable
+    promoted_date: 2026-12-12
+    promoted_to: src/vector.c  # support_contains_value, scalar on every track
     verdict: >
-      Screen (s1, 4 rounds, cores 3/7): KEM T2 -12.8 / -7.3 / -3.7%, T3 -8.1 /
-      -3.3 / -2.4% (-99k / -134k / -124k and -99k / -95k / -122k cycles). Spike
-      KAT + check_zvkt --scalar PASS at L128 on both tracks once the accumulator
-      is size_t (a uint32_t one makes GCC emit Zba zext.w on !found).
-      Stage 2 and the promotion checks are pending.
+      Promoted. Screen (s1) and confirm (c1, 5 rounds, cores 3/7): KEM T2
+      -12.8 / -7.3 / -3.7%, T3 -8.3 / -3.6 / -2.3% (-99k / -134k / -123k and
+      -100k / -107k / -118k cycles). The accumulator is size_t with Zba (a
+      uint32_t one makes GCC emit zext.w, not Zkt, on !found) and uint32_t
+      without, so Tier 1's K3 binaries stay byte-identical to before (a size_t
+      there moved the LTO layout by 4 bytes: +1.7% at L256). Promoted file:
+      K3 KEM binaries byte-identical to the timed ones on every tier. Spike KAT
+      + check_zvkt --scalar + CT trace 9/9 PASS; dudect (crypto_kem_dec, fixed
+      sk, n=100k) 9/9 no leakage, max |t| 1.92.
     path: experiments/EXP-sample-scalar
     target_levels: [HQC-128, HQC-192, HQC-256]
     target_variant: vector_rvv, vector_zvk
+    metrics:
+      k3:
+        measured: 2026-12-12
+        tool: SpacemiT X100 (K3), GCC 15.2, Makefile.hw, cores 3+7, 5 interleaved rounds x N_ITER=100
+        kem_cycles:
+          hqc128: {T2_SHIPPED: 774112, T2_SCAL: 674570, T3_SHIPPED: 1206952, T3_SCAL: 1107099}
+          hqc192: {T2_SHIPPED: 1839155, T2_SCAL: 1704827, T3_SHIPPED: 3162940, T3_SCAL: 3056172}
+          hqc256: {T2_SHIPPED: 3373314, T2_SCAL: 3250666, T3_SHIPPED: 5131130, T3_SCAL: 5013436}

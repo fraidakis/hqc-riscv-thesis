@@ -44,44 +44,31 @@ static inline uint32_t barrett_reduce(uint32_t x) {
  *
  * Always scans the whole range (no early exit). Returns 1 if found, else 0.
  *
- * RVV path: every instruction that touches the secret compare result is on the
- * Zvkt data-independent-latency list. Per strip, vmseq.vx plus a masked
- * vor.vx (tail- and mask-undisturbed) ORs 1 into a VLMAX-wide accumulator.
- * The accumulator is then folded to lane 0 with log2(VLMAX) vslidedown/vor
- * steps and stored with a unit-stride vse32. vcpop.m, vfirst.m, vredor and
- * vmv.x.s are avoided because Zvkt does not cover them
- * (scripts/ci/check_zvkt.py).
+ * Scalar on every track (EXP-sample-scalar): per entry lw, xor, seqz, or, all
+ * Zkt. The earlier RVV path (LMUL=8 vmseq/masked vor, a log2(VLMAX)
+ * vslidedown/vor fold, then vse32 + a scalar load per call) was 2.6x slower in
+ * K3 cycles on these short ranges (at most `weight` entries); see
+ * experiments/dropped/snapshots/vector_pre_sample_scalar/.
+ *
+ * With Zba (the vector marches) the accumulator is size_t: with a uint32_t
+ * one, GCC zero-extends !found for `i += inc` in
+ * vect_generate_random_support1 with zext.w (add.uw), which is not on the Zkt
+ * list. Without Zba (scalar_zb) the extension is an slli/srli pair, which is,
+ * and uint32_t keeps that build's code as it was (a size_t accumulator there
+ * only moves the code after it by 4 bytes, which cost 1.7% of the L256 KEM).
  */
-static inline uint32_t support_contains_value(const uint32_t *support, size_t begin, size_t end, uint32_t value) {
-#if defined(__riscv_vector)
-    const size_t vlmax = __riscv_vsetvlmax_e32m8();
-    vuint32m8_t acc = __riscv_vmv_v_x_u32m8(0, vlmax);
-
-    for (size_t i = begin; i < end;) {
-        size_t vl = __riscv_vsetvl_e32m8(end - i);
-        vuint32m8_t candidates = __riscv_vle32_v_u32m8(&support[i], vl);
-        vbool4_t matches = __riscv_vmseq_vx_u32m8_b4(candidates, value, vl);
-        acc = __riscv_vor_vx_u32m8_tumu(matches, acc, acc, 1, vl);
-        i += vl;
-    }
-
-    /* VLMAX is a power of two, so halving folds every lane into lane 0. */
-    for (size_t h = vlmax / 2; h > 0; h /= 2) {
-        vuint32m8_t upper = __riscv_vslidedown_vx_u32m8(acc, h, h);
-        acc = __riscv_vor_vv_u32m8(acc, upper, h);
-    }
-
-    uint32_t found;
-    __riscv_vse32_v_u32m8(&found, acc, 1);
-    return found;
+#if defined(__riscv_zba)
+typedef size_t support_match_t;
 #else
-    // Fallback scalar reference implementation
-    uint32_t global_match = 0;
+typedef uint32_t support_match_t;
+#endif
+
+static inline support_match_t support_contains_value(const uint32_t *support, size_t begin, size_t end, uint32_t value) {
+    support_match_t global_match = 0;
     for (size_t i = begin; i < end; i++) {
         global_match |= (support[i] == value);
     }
     return global_match;
-#endif
 }
 
 /**
