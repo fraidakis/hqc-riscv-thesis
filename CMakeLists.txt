@@ -173,7 +173,8 @@ if(HQC_DECODE_IMPL STREQUAL "rvv")
         PROPERTIES COMPILE_OPTIONS "-march=rv64gcv_zbc_zvl${HQC_VECTOR_BITS}b;$<$<C_COMPILER_ID:Clang>:-mrvv-vector-bits=${HQC_VECTOR_BITS}>;$<$<C_COMPILER_ID:GNU>:-mrvv-vector-bits=zvl>"
     )
 elseif(HQC_DECODE_IMPL STREQUAL "zvbc" OR HQC_DECODE_IMPL STREQUAL "rs_zvbc_exp")
-    # Zvbc syndromes + BM, RVV message-only correction (reed_solomon_zvbc.c).
+    # Zvbc syndromes, scalar Zbc Berlekamp-Massey (rs_elp_zbc.h, EXP-rs-ibm),
+    # RVV message-only correction (reed_solomon_zvbc.c).
     set(DECODE_SOURCES
         ${CMAKE_SOURCE_DIR}/src/decode/reed_muller_rvv.c
         ${CMAKE_SOURCE_DIR}/src/decode/reed_solomon_zvbc.c

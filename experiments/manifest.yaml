@@ -1199,3 +1199,57 @@ experiments:
           n9: {comba: 120.2, kwp: 137.8, kwpr: 125.0}
           n14: {comba: 270.2, kwp: 291.6, kwpr: 295.3}
           n15: {comba: 314.0, kwp: 338.3, kwpr: 344.4}
+  - id: EXP-rs-ibm
+    date: 2026-12-11
+    hypothesis: >
+      After the batched RM decoder, RS is 65-71% of the Tier 2/3 decode. Time
+      its stages on the K3 first (Spike instret cannot show latency), then
+      remove the per-iteration field inversion of Berlekamp-Massey (2*delta
+      iterations, each with an 11-step dependent gf_inverse) with the
+      inversion-free form plus one normalization at the end, which keeps sigma
+      bit-exact. Expected to help every tier, L256 most.
+    status: promoted_to_stable
+    promoted_date: 2026-12-11
+    promoted_to: src/decode/rs_elp_zbc.h  # compute_elp_zbc, called by reed_solomon_{scalar,rvv,zvbc}.c
+    verdict: >
+      Promoted (RS_IBM=2 on every tier). Screen (session s1, 3 rounds). BM is 65/65/74% of the Tier 2 RS and
+      instruction-bound on Tiers 1/2 (IPC 2.2-2.6, ~25 instructions per
+      gf_mul); each inversion costs ~165 cycles. iBM alone wins only on Tier 3
+      (Zvbc BM -36/-37/-28%, RS -4.0k/-4.4k/-7.2k); on Tiers 1/2 the extra
+      multiplies cancel it. iBM with Zbc clmul and lazy reduction (RS_IBM=2)
+      makes the Tier 1/2 BM 2.4-3.6x faster: Tier 2 RS 25.0k/29.3k/72.0k ->
+      13.1k/15.6k/38.8k, Tier 1 (LTO) 35.7k/45.4k/129.0k -> 26.6k/35.1k/104.7k.
+      Bit-exact sigma (eqcheck, all tracks and levels). On Tier 3 the scalar
+      Zbc BM beats the Zvbc iBM (BM 3.9k/4.5k/18.4k vs 7.0k/7.5k/18.7k), so all
+      tiers share it. Campaign c1 (5 rounds, cores 3/7): decode bench T1
+      -8.9/-10.4/-10.0%, T2 -31.8/-22.7/-34.8%, T3 -22.3/-11.0/-10.6%; KEM T1
+      -1.2/-0.1/-0.4%, T2 -1.5/-0.5/-1.1% (re-timed on a HEAD tree), T3
+      -0.3/-0.1/-0.1%. Spike KAT + check_zvkt --scalar + CT trace 18/18, dudect
+      18/18 no leakage (max |t| 3.03).
+    path: experiments/EXP-rs-ibm
+    target_levels: [HQC-128, HQC-192, HQC-256]
+    target_variant: scalar_zb, vector_rvv, vector_zvk
+    metrics:
+      k3:
+        measured: 2026-12-11
+        tool: SpacemiT X100 (K3), GCC 15.2 -O3, time_rs_stages.c via run_rs_stages.sh, core 7, 3 shuffled rounds x 301 samples x 16 calls, median (Tier 1 with -flto as its KEM, Tiers 2/3 without)
+        bm_cycles:
+          hqc128: {T1_ship: 13859, T1_ibm2: 4692, T2_ship: 16507, T2_ibm2: 4557, T3_ship: 11022, T3_ibm1: 7005}
+          hqc192: {T1_ship: 15444, T1_ibm2: 5175, T2_ship: 18874, T2_ibm2: 5244, T3_ship: 11870, T3_ibm1: 7513}
+          hqc256: {T1_ship: 42254, T1_ibm2: 17909, T2_ship: 53477, T2_ibm2: 20120, T3_ship: 25934, T3_ibm1: 18698}
+        rs_cycles:
+          hqc128: {T1_ship: 35730, T1_ibm2: 26560, T2_ship: 24969, T2_ibm2: 13149, T3_ship: 18693, T3_ibm1: 14703}
+          hqc192: {T1_ship: 45390, T1_ibm2: 35145, T2_ship: 29255, T2_ibm2: 15647, T3_ship: 21252, T3_ibm1: 16874}
+          hqc256: {T1_ship: 129024, T1_ibm2: 104652, T2_ship: 72042, T2_ibm2: 38796, T3_ship: 48731, T3_ibm1: 41504}
+      k3_campaign_c1:
+        measured: 2026-12-11
+        tool: SpacemiT X100 (K3), GCC 15.2, Makefile.hw via hw_build_fast.sh, exp_k3_time 5 rounds on cores 3/7, median cycles; T2 KEM re-timed on HEAD d528a486 + promotion (summary-t2head.md)
+        decode_cycles:
+          hqc128: {T1_ship: 124680, T1_ibm2: 113627, T2_ship: 39140, T2_ibm2: 26682, T3_ship: 33173, T3_ibm1: 29383, T3_ibm2: 25763}
+          hqc192: {T1_ship: 167154, T1_ibm2: 149762, T2_ship: 49236, T2_ibm2: 38047, T3_ship: 41759, T3_ibm1: 37887, T3_ibm2: 37162}
+          hqc256: {T1_ship: 330136, T1_ibm2: 297090, T2_ship: 101554, T2_ibm2: 66210, T3_ship: 78786, T3_ibm1: 72657, T3_ibm2: 70456}
+        kem_cycles:
+          hqc128: {T1_ship: 957931, T1_ibm2: 946703, T2_ship: 792370, T2_ibm2: 780273, T3_ship: 1215466, T3_ibm2: 1211506}
+          hqc192: {T1_ship: 2381634, T1_ibm2: 2378709, T2_ship: 1840103, T2_ibm2: 1830254, T3_ship: 3153693, T3_ibm2: 3149249}
+          hqc256: {T1_ship: 4863743, T1_ibm2: 4843293, T2_ship: 3408706, T2_ibm2: 3372451, T3_ship: 5140903, T3_ibm2: 5133757}
+        dudect: {targets: [rs, kemfsk], tags: [T1_IBM2, T2_IBM2, T3_IBM2], levels: 3, n: 100000, leakage: none, max_abs_t: 3.03}

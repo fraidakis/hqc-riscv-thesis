@@ -1,0 +1,31 @@
+# 2026-12-11 20:18:27 EET core=7 load=3.13 bin=build-rsibm-dudect-rs/T2_IBM2/dudect_polymul_hqc256_vector_rvv
+[dudect] target=vect_mul variant=vector_rvv level=256
+[dudect] N_MAX=100000 BATCH_SIZE=5000 T_THRESHOLD=4.5 PERCENTILE=95
+[dudect] WARNING: CPU governor is 'userspace', not 'performance'.
+  Run: echo performance | sudo tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor
+[dudect] perf counters validated (test: 7898 cycles)
+[dudect] PRNG seed: 848ac4eac8289a74 c16bae099bd94322 818e878ac56eb39b 5fab91e210fe408f
+[dudect] CSV output: data-rsibm-dudect/T2_IBM2.256/dudect_polymul_hqc256_vector_rvv.csv
+[dudect] warm-up batch completed (discarded)
+[dudect] batch   1: n=   5000  t1= -0.764  t2=  0.171
+[dudect] batch   2: n=  10000  t1=  0.467  t2= -0.127
+[dudect] batch   3: n=  15000  t1= -0.308  t2= -0.288
+[dudect] batch   4: n=  20000  t1= -1.028  t2= -0.431
+[dudect] batch   5: n=  25000  t1= -1.274  t2= -0.239
+[dudect] batch   6: n=  30000  t1= -0.600  t2= -0.033
+[dudect] batch   7: n=  35000  t1= -1.080  t2= -0.376
+[dudect] batch   8: n=  40000  t1= -0.885  t2= -0.216
+[dudect] batch   9: n=  45000  t1= -1.164  t2= -0.017
+[dudect] batch  10: n=  50000  t1= -1.103  t2=  0.014
+[dudect] batch  11: n=  55000  t1= -1.043  t2= -0.390
+[dudect] batch  12: n=  60000  t1= -0.890  t2= -0.566
+[dudect] batch  13: n=  65000  t1= -0.399  t2= -0.398
+[dudect] batch  14: n=  70000  t1= -0.160  t2= -0.575
+[dudect] batch  15: n=  75000  t1= -0.198  t2= -0.503
+[dudect] batch  16: n=  80000  t1= -0.219  t2= -0.534
+[dudect] batch  17: n=  85000  t1= -0.146  t2= -0.860
+[dudect] batch  18: n=  90000  t1= -0.075  t2= -0.770
+[dudect] batch  19: n=  95000  t1= -0.190  t2= -0.701
+[dudect] batch  20: n= 100000  t1= -0.305  t2= -0.853
+
+[dudect] RESULT: no leakage detected (target=vect_mul variant=vector_rvv level=256 n=100000 t1=-0.305 t2=-0.853)
