@@ -1,0 +1,31 @@
+# 2026-12-12 11:55:33 EET core=7 load=2.51 bin=build-rslazy-dudect-rs/T1_LZ7/dudect_polymul_hqc192_scalar_zb
+[dudect] target=vect_mul variant=scalar_zb level=192
+[dudect] N_MAX=100000 BATCH_SIZE=5000 T_THRESHOLD=4.5 PERCENTILE=95
+[dudect] WARNING: CPU governor is 'userspace', not 'performance'.
+  Run: echo performance | sudo tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor
+[dudect] perf counters validated (test: 7724 cycles)
+[dudect] PRNG seed: afee5f4cfaf3bf90 7f3b704b6bc3f760 b60ccb193757dce8 c02bee82dd31b6bf
+[dudect] CSV output: data-rslazy-dudect/T1_LZ7.192/dudect_polymul_hqc192_scalar_zb.csv
+[dudect] warm-up batch completed (discarded)
+[dudect] batch   1: n=   5000  t1= -0.489  t2= -1.210
+[dudect] batch   2: n=  10000  t1= -0.514  t2= -0.013
+[dudect] batch   3: n=  15000  t1= -0.939  t2= -0.200
+[dudect] batch   4: n=  20000  t1= -1.215  t2= -0.793
+[dudect] batch   5: n=  25000  t1= -0.710  t2= -0.203
+[dudect] batch   6: n=  30000  t1= -0.903  t2= -0.051
+[dudect] batch   7: n=  35000  t1= -0.544  t2=  0.175
+[dudect] batch   8: n=  40000  t1= -1.058  t2= -0.194
+[dudect] batch   9: n=  45000  t1= -0.763  t2= -0.383
+[dudect] batch  10: n=  50000  t1= -0.286  t2= -0.106
+[dudect] batch  11: n=  55000  t1= -0.024  t2=  0.029
+[dudect] batch  12: n=  60000  t1= -0.526  t2= -0.197
+[dudect] batch  13: n=  65000  t1= -0.449  t2= -0.010
+[dudect] batch  14: n=  70000  t1= -0.441  t2=  0.107
+[dudect] batch  15: n=  75000  t1= -0.431  t2=  0.083
+[dudect] batch  16: n=  80000  t1= -0.215  t2= -0.030
+[dudect] batch  17: n=  85000  t1= -0.663  t2= -0.047
+[dudect] batch  18: n=  90000  t1= -0.660  t2= -0.034
+[dudect] batch  19: n=  95000  t1= -0.693  t2=  0.017
+[dudect] batch  20: n= 100000  t1= -1.036  t2= -0.202
+
+[dudect] RESULT: no leakage detected (target=vect_mul variant=scalar_zb level=192 n=100000 t1=-1.036 t2=-0.202)

@@ -1253,3 +1253,47 @@ experiments:
           hqc192: {T1_ship: 2381634, T1_ibm2: 2378709, T2_ship: 1840103, T2_ibm2: 1830254, T3_ship: 3153693, T3_ibm2: 3149249}
           hqc256: {T1_ship: 4863743, T1_ibm2: 4843293, T2_ship: 3408706, T2_ibm2: 3372451, T3_ship: 5140903, T3_ibm2: 5133757}
         dudect: {targets: [rs, kemfsk], tags: [T1_IBM2, T2_IBM2, T3_IBM2], levels: 3, n: 100000, leakage: none, max_abs_t: 3.03}
+  - id: EXP-rs-lazy
+    date: 2026-12-12
+    hypothesis: >
+      After the inversion-free BM, the Tier 1 RS (LTO, as its KEM) is mostly
+      syndromes and message evaluations, one full gf_mul per product. Sum the
+      clmul products unreduced and reduce once per sum, with the public powers
+      packed four per 64-bit word (four products per clmul, one packed
+      reduction per four sums; no Horner chains in the evaluations), and lazy
+      reduction in compute_z_poly.
+    status: promoted_to_stable
+    promoted_date: 2026-12-12
+    promoted_to: src/decode/reed_solomon_scalar.c  # + src/decode/rs_lazy_tables.h (scripts/gen/gen_rs_lazy_tables.py)
+    verdict: >
+      Stage 1 screen (K3, LTO decode bench, 4 rounds, cores 3/7): decode
+      -18.4% / -20.4% / -30.0% (-19.6k / -29.0k / -81.8k cycles); RS stage
+      split with LTO -73.5% / -75.4% / -72.6%. eqcheck 0 mismatches (x86, K3),
+      Spike L128 KAT and check_zvkt.py --scalar pass. Stage 2 confirm (5 rounds,
+      cores 3/7): decode -17.7% / -19.1% / -29.7%, KEM -2.09% / -1.33% / -1.90%
+      (-19.4k / -28.2k / -89.7k cycles; ranges disjoint). Promotion checks
+      pass: Spike KAT, check_zvkt.py --scalar and CT trace 9/9 (scalar_zb, all
+      levels); dudect on the K3 (rs, kemfsk) 6/6 no leakage, max |t| 2.37.
+      Promoted code byte-identical to the timed binaries.
+    path: experiments/EXP-rs-lazy
+    target_levels: [HQC-128, HQC-192, HQC-256]
+    target_variant: scalar_zb
+
+  - id: EXP-sample-scalar
+    date: 2026-12-12
+    hypothesis: >
+      T2/T3 rejection sampling costs 2.6x Tier 1's in K3 cycles (EXP-t1t2-support
+      s2: 160.5k vs 61.1k at L128) because support_contains_value runs its RVV
+      branch (LMUL=8 vmseq/vor, a vslidedown fold and a vse32 per candidate) on
+      ranges of at most weight entries. The scalar loop Tier 1 uses should save
+      ~100k / 118k / 120k cycles on T2/T3.
+    status: active
+    verdict: >
+      Screen (s1, 4 rounds, cores 3/7): KEM T2 -12.8 / -7.3 / -3.7%, T3 -8.1 /
+      -3.3 / -2.4% (-99k / -134k / -124k and -99k / -95k / -122k cycles). Spike
+      KAT + check_zvkt --scalar PASS at L128 on both tracks once the accumulator
+      is size_t (a uint32_t one makes GCC emit Zba zext.w on !found).
+      Stage 2 and the promotion checks are pending.
+    path: experiments/EXP-sample-scalar
+    target_levels: [HQC-128, HQC-192, HQC-256]
+    target_variant: vector_rvv, vector_zvk
