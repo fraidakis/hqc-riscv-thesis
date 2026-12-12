@@ -26,6 +26,15 @@
 #     exp_par_cores FN JOB...
 #       Runs "FN CORE JOB" for every JOB, one worker per timing core, each worker
 #       taking the next job when it finishes (dudect, probes). Returns when all are done.
+#     exp_status_file FILE
+#       Writes "running PID <time>" to FILE now and "done RC <time>" when this shell
+#       exits, whether it succeeds, fails or gets INT/TERM (it sets the EXIT trap). Returns 1
+#       without touching FILE when it says "running" with a live PID (another run, same OUT).
+#       Prints the command that waits for it from the dev machine:
+#         scripts/experiments/wait_remote.sh cloudv /abs/path/FILE
+#       exp_k3_time calls it for OUT/.status-<script> unless the caller already did;
+#       k3_screen.sh writes OUT/.status-k3_screen. Wait on that file, never on pgrep -f
+#       over ssh: the pattern matches the remote bash -c running the pgrep itself.
 #
 #   Spike overlay runs (local, on a scratch copy of the tree):
 #     exp_sim_tree NAME              copy the repo to $WORK/tree_NAME, print its path
@@ -105,11 +114,34 @@ _exp_k3_rounds() {  # CORE "ROUNDS" TAGS KINDS OUT SUFFIX(0|1)
     done
 }
 
+_exp_status_exit() {
+    echo "done $1 $(TZ=Europe/Athens date '+%F %T') Athens" >"$_EXP_STATUS_FILE"
+}
+
+exp_status_file() {
+    local f=$1 s p
+    mkdir -p "$(dirname "$f")"
+    # another live run owns this file (same OUT): leave it alone, or our exit
+    # would write "done" over a run that is still going
+    if [[ -f $f ]] && read -r s p _ <"$f" && [[ $s == running && $p != "$$" ]] &&
+        kill -0 "$p" 2>/dev/null; then
+        echo "status file $f belongs to running PID $p: use another OUT" >&2
+        return 1
+    fi
+    _EXP_STATUS_FILE=$(realpath "$f")
+    echo "running $$ $(TZ=Europe/Athens date '+%F %T') Athens" >"$_EXP_STATUS_FILE"
+    trap '_exp_status_exit $?' EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+    echo "# status: $_EXP_STATUS_FILE (wait: scripts/experiments/wait_remote.sh ${EXP_SSH_HOST:-cloudv} $_EXP_STATUS_FILE)"
+}
+
 exp_k3_time() {
     local rounds=$1 tags=$2 kinds=$3 out=$4
     local cores=($(exp_cores)) n i r rs pids=()
     n=${#cores[@]}
     mkdir -p "$out"
+    [[ -n ${_EXP_STATUS_FILE:-} ]] || exp_status_file "$out/.status-$(basename "$0" .sh)" || return 1
     if (( n == 1 )); then
         _exp_k3_rounds "${cores[0]}" "$(seq 1 "$rounds")" "$tags" "$kinds" "$out" 0
         return

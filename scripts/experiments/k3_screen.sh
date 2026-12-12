@@ -31,6 +31,11 @@
 #   CORES       timing cores (default "3 7"; CORES=7 for the old single-core run)
 #   FORCE=1     run even though the busy check finds a job
 #
+# Status: OUT/.status-k3_screen holds "running PID" during the run and "done RC" after any
+# exit (abort included). Started under nohup, wait for it from the dev machine with
+#   scripts/experiments/wait_remote.sh cloudv <abs OUT>/.status-k3_screen [--tail LOG]
+# (set OUT yourself so you know the path; the log's first lines also print it).
+#
 # Stage 1 of the experiment gate (screen, confirm, promotion checks): the Spike KAT at one
 # level (`CT=0 run_sim.sh TAG 128`, which also runs check_zvkt.py --scalar) comes first,
 # locally. Stop after this screen and report; stage 2 (5 rounds + kem) only for a clear win.
@@ -59,6 +64,7 @@ check_host() {
   exit 1
 }
 
+exp_status_file "$OUT/.status-k3_screen" || exit 1
 echo "# k3_screen: $SPEC | tags [$TAGS] | base [$BASE] | $KIND | levels [$LEVELS] | $ROUNDS rounds on cores [$(exp_cores)] | $(TZ=Europe/Athens date '+%F %T') Athens | load $(cut -d' ' -f1 /proc/loadavg)"
 check_host "before build"
 
