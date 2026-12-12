@@ -89,7 +89,7 @@ set(HQC_REF ${CMAKE_SOURCE_DIR}/vendor/hqc-ref)
 #   scalar_ref  : vendor scalar baseline, no RVV
 #   scalar_zb   : scalar optimized champion (Zbc carry-less multiply)
 #   vector_rvv  : RVV hybrid champion (same as vector_rvv_V)
-#   vector_zvk  : full vector-crypto champion (Zvbc)
+#   vector_zvk  : full vector-crypto champion (Zvbc rows + Comba columns, fused nodes)
 #   vector_rvv_ref  : RVV ablation baseline (no direct-write, helper calls)
 #   vector_rvv_A    : RVV ablation + direct-write discipline
 #   vector_rvv_AB   : RVV ablation + direct-write + overlap-save
@@ -513,7 +513,9 @@ foreach(LEVEL ${SECURITY_LEVELS})
         if(POLYMUL STREQUAL "vector_zvk")
             # Zvbc variants require --isa=rv64gcv_zvbc on Spike at runtime.
             # run_kat.sh detects this compile-time definition and adjusts accordingly.
-            target_compile_definitions(${KAT_TARGET} PRIVATE HQC_POLYMUL_ZVBC=1)
+            # HQC_ZVBC_VLEN: the fused Zvbc leaf shapes are fixed per VLEN (128/256/512);
+            # vect_mul traps on another VLEN. The per-VLEN targets use HQC_VLEN instead.
+            target_compile_definitions(${KAT_TARGET} PRIVATE HQC_POLYMUL_ZVBC=1 HQC_ZVBC_VLEN=${HQC_VECTOR_BITS})
         endif()
         set_target_properties(${KAT_TARGET} PROPERTIES
             SUFFIX ".elf"
@@ -577,7 +579,7 @@ foreach(LEVEL ${SECURITY_LEVELS})
             target_compile_options(${BENCH_TARGET} PRIVATE ${VARIANT_COMPILE_OPTIONS})
         endif()
         if(POLYMUL STREQUAL "vector_zvk")
-            target_compile_definitions(${BENCH_TARGET} PRIVATE HQC_POLYMUL_ZVBC=1)
+            target_compile_definitions(${BENCH_TARGET} PRIVATE HQC_POLYMUL_ZVBC=1 HQC_ZVBC_VLEN=${HQC_VECTOR_BITS})
         endif()
         set_target_properties(${BENCH_TARGET} PROPERTIES
             SUFFIX ".elf"
@@ -630,7 +632,7 @@ foreach(LEVEL ${SECURITY_LEVELS})
             target_compile_options(${POLYMUL_BENCH_TARGET} PRIVATE ${VARIANT_COMPILE_OPTIONS})
         endif()
         if(POLYMUL STREQUAL "vector_zvk")
-            target_compile_definitions(${POLYMUL_BENCH_TARGET} PRIVATE HQC_POLYMUL_ZVBC=1)
+            target_compile_definitions(${POLYMUL_BENCH_TARGET} PRIVATE HQC_POLYMUL_ZVBC=1 HQC_ZVBC_VLEN=${HQC_VECTOR_BITS})
         endif()
         set_target_properties(${POLYMUL_BENCH_TARGET} PROPERTIES
             SUFFIX ".elf"
@@ -687,7 +689,7 @@ foreach(LEVEL ${SECURITY_LEVELS})
             target_compile_options(${CT_TRACE_TARGET} PRIVATE ${VARIANT_COMPILE_OPTIONS})
         endif()
         if(POLYMUL STREQUAL "vector_zvk")
-            target_compile_definitions(${CT_TRACE_TARGET} PRIVATE HQC_POLYMUL_ZVBC=1)
+            target_compile_definitions(${CT_TRACE_TARGET} PRIVATE HQC_POLYMUL_ZVBC=1 HQC_ZVBC_VLEN=${HQC_VECTOR_BITS})
         endif()
         set_target_properties(${CT_TRACE_TARGET} PROPERTIES
             SUFFIX ".elf"

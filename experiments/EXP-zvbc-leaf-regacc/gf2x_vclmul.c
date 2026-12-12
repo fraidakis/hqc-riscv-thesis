@@ -379,7 +379,8 @@ static void vclmul_leaf(uint64_t * __restrict__ r,
 #endif
 }
 
-#include "../../src/mult/karatsuba_zvbc/karatsuba_zvbc_specialized_gen.h"
+/* The row-leaf tree this file was measured with (src/ has the fused tree since EXP-zvbc-comba). */
+#include "../dropped/snapshots/karatsuba_zvbc_pre_comba/karatsuba_zvbc_specialized_gen.h"
 
 /* ── Modular reduction mod (x^PARAM_N - 1) ──────────────────────────────
  * Kept scalar: vectorizing the sliding-window pattern (each output element

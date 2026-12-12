@@ -14,7 +14,16 @@ Supports backends via --mode:
   --mode rvv_D    RVV direct-write tree with all-scalar ta/tb prep + recomposition
                   (ablation vector_rvv_D: D without V; hybrid threshold forced
                   above every root, so no RVV intrinsics appear in the tree)
-  --mode zvbc     Zvbc vector: vclmul_leaf, direct-write recomposition (same as rvv)
+  --mode zvbc     Zvbc (vector_zvk): the rvv tree, with every bottom node (three
+                  leaf children) fused: z2 on Zvbc, accumulating in registers,
+                  between the product-scanning (Comba) columns of z0 and zmid
+                  (fused_comba_<n0>_<n1>, emitted into the same header; the
+                  vector-row macros live in karatsuba_zvbc/gf2x_vclmul.c).
+                  EXP-zvbc-comba.
+  --mode zvbc_rowleaf  the pre-Comba vector_zvk tree (row-wise vclmul_leaf,
+                  overlap-save recomposition); reproduces
+                  experiments/dropped/snapshots/karatsuba_zvbc_pre_comba/ and
+                  the trees of EXP-zvbc-fused-node / EXP-zvbc-dual-unit
 
 Split rule:
   n0 = ceil(n/2), n1 = floor(n/2)
@@ -30,6 +39,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 from pathlib import Path
 
@@ -74,6 +84,11 @@ _MODE_CONFIG: dict[str, dict] = {
     },
     "zvbc": {
         "out": REPO_ROOT / "src/mult/karatsuba_zvbc/karatsuba_zvbc_specialized_gen.h",
+        "guard": "HQC_KARATSUBA_ZVBC_SPECIALIZED_GEN_H",
+        "leaf_fn": "scalar",
+    },
+    "zvbc_rowleaf": {
+        "out": REPO_ROOT / "experiments/dropped/snapshots/karatsuba_zvbc_pre_comba/karatsuba_zvbc_specialized_gen.h",
         "guard": "HQC_KARATSUBA_ZVBC_SPECIALIZED_GEN_H",
         "leaf_fn": "zvbc",
     },
@@ -595,6 +610,147 @@ def _rvv_recomposition(lines: list[str], n0: int, n1: int) -> None:
         lines.append("    }")
 
 
+# ── zvbc: fused bottom nodes (EXP-zvbc-comba) ─────────────────────────────
+
+def _fused_comba_columns(p: str, R: str, A: str, B: str, n: int) -> list[list[str]]:
+    """Comba product R[0..2n) = A[0..n) * B[0..n) as one chunk of lines per column
+    (block entry/exit lines ride on the block's first/last column). Same row blocks
+    and column barrier as emit_comba_leaf; operands prefixed with p. A block after
+    the first starts with FUSED_ENTRY_BARRIER (empty asm, memory clobber), so the
+    earlier block's columns are reread from R for the r[k] ^= instead of being
+    kept live in registers across the block."""
+    h = n if 2 * n <= COMBA_MAX_PINNED + 3 else max(1, COMBA_MAX_PINNED - n)
+    blocks = [(i0, min(n, i0 + h)) for i0 in range(0, n, h)]
+    chunks: list[list[str]] = []
+    head = [f"    /* {p}: {R} = {A} * {B}, n={n}, row blocks {blocks} */",
+            "    {",
+            "    uint64_t " + ", ".join(f"{p}b{j} = {B}[{j}]" for j in range(n)) + ";"]
+    written = -1
+    for bi, (i0, i1) in enumerate(blocks):
+        pins = [f"{p}a{i}" for i in range(i0, i1)] + [f"{p}b{j}" for j in range(n)]
+        barrier = ["    COMBA_COLUMN_BARRIER(" + ", ".join(f'"+r"({q})' for q in pins[c:c + 15]) + ");"
+                   for c in range(0, len(pins), 15)]
+        cols = list(range(i0, i1 + n))
+        for ci, k in enumerate(cols):
+            L: list[str] = []
+            if ci == 0:
+                L += head
+                head = []
+                if bi > 0:
+                    L.append("    FUSED_ENTRY_BARRIER();")
+                L.append("    {")
+                L.append("    uint64_t " + ", ".join(f"{p}a{i} = {A}[{i}]" for i in range(i0, i1)) + ";")
+            lo = [f"COMBA_CLMUL({p}a{i}, {p}b{k - i})" for i in range(i0, i1) if 0 <= k - i < n]
+            hi = [f"COMBA_CLMULH({p}a{i}, {p}b{k - 1 - i})" for i in range(i0, i1) if 0 <= k - 1 - i < n]
+            L.append("    {")
+            if lo:
+                L += _comba_chain("lo", lo)
+            if hi:
+                L += _comba_chain("hi", hi)
+            val = "lo ^ hi" if lo and hi else ("lo" if lo else "hi")
+            L.append(f"        {R}[{k}] {'^=' if k <= written else '='} {val};")
+            L.append("    }")
+            L += barrier
+            if ci == len(cols) - 1:
+                L.append("    }")
+                if bi == len(blocks) - 1:
+                    L.append("    }")
+            chunks.append(L)
+        written = i1 - 1 + n
+    return chunks
+
+
+def _fused_vector_units(n1: int) -> list[str]:
+    """z2 = a2 * b2 (n1 x n1) on Zvbc, register-accumulating: the VR_ (8 lanes,
+    n1 = 8/9) and VG_ (16 lanes, 9 < n1 <= 16) macros of gf2x_vclmul.c, one entry
+    per vector unit (init + row 0, rows 1.., final fold and store)."""
+    if n1 in (8, 9):
+        u = ["    VR_INIT(b2)\n    VR_ROW0(a2)"]
+        u += [f"    VR_ROW(a2, {i});" for i in range(1, 8)]
+        u.append("    VR_FINI9(rz2, a2, b2);" if n1 == 9 else "    VR_FINI8(rz2);")
+    elif 9 < n1 <= 16:
+        u = [f"    VG_INIT(b2, {n1})\n    VG_ROW0(a2)"]
+        u += [f"    VG_ROW(a2, {i});" for i in range(1, n1)]
+        u.append(f"    VG_FINI(rz2, {n1});")
+    else:
+        sys.exit(f"Error: no fused Zvbc leaf shape for n1={n1} (needs 8 <= n1 <= 16)")
+    return u
+
+
+def emit_fused_node(n0: int, n1: int) -> str:
+    """fused_comba_<n0>_<n1>: z0 = a0*b0 and zmid = am*bm (n0 x n0, Comba, one
+    after the other, so one product's operands are pinned at a time) with the
+    z2 = a2*b2 vector units spread evenly over their columns: both multipliers
+    work in the same instruction window and the vector unit has no memory
+    read-modify-write chain. Sizes are public; no data-dependent control flow."""
+    cols = _fused_comba_columns("x0_", "rz0", "a0", "b0", n0) + \
+           _fused_comba_columns("xm_", "rzm", "am", "bm", n0)
+    units = _fused_vector_units(n1)
+    C, U = len(cols), len(units)
+    at = {u * C // U: u for u in range(U)}
+    L = [f"/* z0 = a0*b0, zmid = am*bm ({n0}x{n0}, Comba, {C} columns) interleaved with",
+         f" * z2 = a2*b2 ({n1}x{n1}, Zvbc, {U} vector units). */",
+         f"static __attribute__((always_inline)) inline void fused_comba_{n0}_{n1}(FUSED_ARGS)",
+         "{",
+         "    /* No forwarding from the ta/tb prep: operands are reloaded here, not kept",
+         "     * live (and spilled) across the node. Emits no instruction. */",
+         "    FUSED_ENTRY_BARRIER();"]
+    for c, chunk in enumerate(cols):
+        if c in at:
+            L.append(units[at[c]])
+        L += chunk
+    L.append("}")
+    L.append("")
+    return "\n".join(L)
+
+
+_LEAF_CALL_RE = re.compile(r"(?:clmul_leaf_comba_n\d+\((?P<d1>[^,]+), (?P<a1>[^,]+), (?P<b1>[^)]+)\)"
+                           r"|clmul_leaf\((?P<d2>[^,]+), (?P<a2>[^,]+), (?P<b2>[^,]+), (?P<n2>\d+)u\));")
+
+
+def emit_zvbc_fused_function(n: int, threshold: int, sizes_out: set) -> str:
+    """kmul_<n> of the rvv tree; a bottom node's three leaf calls become
+    ta/tb prep ; fused_comba_<n0>_<n1>(...) ; combine."""
+    lines = emit_function(n, "rvv", threshold, "noinit").split("\n")
+    marks = [i for i, l in enumerate(lines) if _LEAF_CALL_RE.search(l)]
+    if not marks:
+        return "\n".join(lines)
+    if len(marks) != 3:
+        sys.exit(f"Error: kmul_{n}: a zvbc node has all three children as leaves or none (got {len(marks)})")
+    n0, n1 = split_sizes(n)
+    i0, i2, iz = marks  # emit order: z0, z2, (prep), zmid
+    assert "(r, a, b" in lines[i0] and f"(r + {2 * n0}u, a + {n0}u, b + {n0}u" in lines[i2] \
+        and "(zmid, ta, tb" in lines[iz], f"kmul_{n}: unexpected leaf calls"
+    sizes_out.add((n0, n1))
+    call = (f"    fused_comba_{n0}_{n1}(r, a, b, r + {2 * n0}u, a + {n0}u, b + {n0}u, "
+            f"zmid, ta, tb);  /* z2: Zvbc rows; z0, zmid: Comba columns */")
+    out = []
+    for i, l in enumerate(lines):
+        if i in (i0, i2):
+            continue
+        out.append(call if i == iz else l)
+    return "\n".join(out)
+
+
+def generate_zvbc_header(threshold: int, guard: str) -> str:
+    sizes: set[int] = set()
+    for root in ROOT_NS:
+        collect_sizes(root, sizes, threshold)
+    fused: set[tuple[int, int]] = set()
+    funcs = [emit_zvbc_fused_function(n, threshold, fused) for n in sorted(sizes)]
+    out = [f"#ifndef {guard}", f"#define {guard}", "",
+           "#include <stddef.h>", "#include <stdint.h>", "",
+           f"/* Auto-generated by scripts/gen/gen_karatsuba_specialized.py --mode zvbc --threshold {threshold}. Do not edit. */",
+           f"/* Fixed-size recursion roots: {', '.join(str(r) for r in ROOT_NS)}. The vector_rvv tree with fused */",
+           f"/* bottom nodes (n0,n1) = {', '.join(f'({a},{b})' for a, b in sorted(fused))}. Needs FUSED_ARGS, the VR_ and VG_ macros, */",
+           "/* COMBA_CLMUL[H], COMBA_COLUMN_BARRIER, FUSED_ENTRY_BARRIER, the RVV and scalar combine (gf2x_vclmul.c). */",
+           ""]
+    out += [emit_fused_node(n0, n1) for n0, n1 in sorted(fused)]
+    out += funcs
+    out += ["#endif", ""]
+    return "\n".join(out)
+
+
 def _scalar_recomposition_directwrite(lines: list[str], n0: int, n1: int) -> None:
     """Emit scalar recomposition for RVV direct-write discipline (hybrid mode).
 
@@ -702,7 +858,7 @@ def _rvv_helper_recomposition_refined(lines: list[str], n0: int, n1: int) -> Non
     """Emit the refined one-pass combine in RVV (rvv mode, n > RVV_HYBRID_THRESHOLD).
 
     Same formula as _scalar_helper_recomposition_directwrite, computed in place by
-    rvv_combine_refined (karatsuba_rvv/gf2x_clmul.c): 6 vector loads + 2 stores
+    rvv_combine_refined (karatsuba_rvv/karatsuba_rvv_combine.h): 6 vector loads + 2 stores
     per strip, no overlap save.
     """
     lines.append(f"    /* Refined one-pass combine in RVV (in place, no overlap save) */")
@@ -814,7 +970,7 @@ def emit_function(n: int, mode: str, threshold: int, leaf_style: str = "noinit")
     lines.append("                    uint64_t * __restrict__ tmp)")
     lines.append("{")
 
-    if mode in ("rvv", "zvbc"):
+    if mode in ("rvv", "zvbc_rowleaf"):
         # Direct-write discipline: z0 → r[0..], z2 → r[2*n0..]
         # tmp layout: zmid + ta + tb + child_buf (no z0/z2 slots)
         lines.append("    uint64_t *zmid      = tmp;")
@@ -850,7 +1006,7 @@ def emit_function(n: int, mode: str, threshold: int, leaf_style: str = "noinit")
     lines.append("")
 
     # ta/tb preparation: ta[i] = a[i] ^ a[n0+i], tb[i] = b[i] ^ b[n0+i]
-    if mode in ("rvv", "zvbc"):
+    if mode in ("rvv", "zvbc_rowleaf"):
         # Hybrid: use scalar loops at bottom levels to avoid pipeline transitions
         if n <= RVV_HYBRID_THRESHOLD:
             _scalar_inline_xor_prep(lines, n0, n1)
@@ -879,7 +1035,7 @@ def emit_function(n: int, mode: str, threshold: int, leaf_style: str = "noinit")
             _scalar_helper_recomposition_directwrite(lines, n0, n1)
         else:
             _rvv_helper_recomposition_refined(lines, n0, n1)
-    elif mode == "zvbc":
+    elif mode == "zvbc_rowleaf":
         # Hybrid: use scalar recomposition at bottom levels, helper calls at upper
         if n <= RVV_HYBRID_THRESHOLD:
             _scalar_recomposition_directwrite(lines, n0, n1)
@@ -909,6 +1065,8 @@ def generate_header(mode: str, threshold: int, leaf_style: str = "noinit",
                     guard_override: str | None = None) -> str:
     cfg = _MODE_CONFIG[mode]
     guard = cfg["guard"]
+    if mode == "zvbc":
+        return generate_zvbc_header(threshold, guard_override or guard)
 
     root_ns = ROOT_NS
 
@@ -982,9 +1140,9 @@ def main() -> None:
     )
     parser.add_argument(
         "--mode",
-        choices=["zbc", "rvv", "rvv_noD", "rvv_D", "zvbc"],
+        choices=["zbc", "rvv", "rvv_noD", "rvv_D", "zvbc", "zvbc_rowleaf"],
         required=True,
-        help="Backend mode: zbc (scalar clmul), rvv (RVV direct-write), rvv_noD (RVV vectorized recomposition without direct-write), zvbc (Zvbc vclmul)",
+        help="Backend mode: zbc (scalar clmul), rvv (RVV direct-write), rvv_noD (RVV vectorized recomposition without direct-write), zvbc (Zvbc + Comba fused bottom nodes), zvbc_rowleaf (pre-Comba Zvbc tree)",
     )
     parser.add_argument(
         "--threshold",

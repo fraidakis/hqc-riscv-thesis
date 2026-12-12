@@ -3,7 +3,8 @@ name: KAT
 # Known-answer tests for the optimized polymul variants: build and run the 100
 # NIST KAT vectors at HQC-128/192/256 under Spike (the same simulator and HTIF
 # build path that produce the thesis numbers), one job per variant. vector_zvk
-# also checks that vclmul really ends up in the ELF, and every variant checks
+# also checks that vclmul really ends up in the ELF and that GCC keeps the fused
+# Zvbc/Comba nodes spill-free (scripts/test/check_zvbc_codegen.sh), and every variant checks
 # that its instructions are on the Zkt/Zvkt data-independent-latency lists
 # (scripts/ci/check_zvkt.py --scalar, exceptions in tests/ct/zkt_allowlist.txt).
 #
@@ -72,6 +73,13 @@ jobs:
           elf=$(ls build/spike/kat_*/hqc128_vector_zvk.elf | head -1)
           bash scripts/ci/check_opcodes.sh riscv64-unknown-elf-objdump "$elf"
           bash scripts/ci/check_isa_string.sh "$elf"
+
+      # The fused Zvbc/Comba bottom nodes rely on two GCC settings (no sched1, no tree
+      # reassociation) that clang, used for the KAT build above, ignores: compile the
+      # polymul with GCC and check spills, instruction count and vector-row spacing.
+      - name: Check fused-node codegen under GCC (HQC-128/192/256)
+        if: matrix.variant == 'vector_zvk'
+        run: GCC=riscv64-unknown-elf-gcc bash scripts/test/check_zvbc_codegen.sh
 
       # Static audit: any vector instruction outside Zvkt (vcpop.m, vfirst,
       # reductions, vmv.x.s, ...), any indexed load/store, or any scalar

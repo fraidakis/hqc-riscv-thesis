@@ -144,6 +144,8 @@ else ifeq ($(POLYMUL),vector_rvv)
   POLYMUL_SRC := $(SRC)/mult/karatsuba_rvv/gf2x_clmul.c
   EXTRA_CFLAGS := -fno-tree-vectorize
 else ifeq ($(POLYMUL),vector_zvk)
+  # The fused Zvbc leaf shapes default to VLEN 256 (the K3); another VLEN needs
+  # -DHQC_ZVBC_VLEN=128|512 in EXTRA_CFLAGS (vect_mul traps on a mismatch).
   MARCH := rv64gcv_zbc_zba_zvbc_zvbb
   POLYMUL_SRC := $(SRC)/mult/karatsuba_zvbc/gf2x_vclmul.c
   EXTRA_CFLAGS := -DHQC_POLYMUL_ZVBC=1 -fno-tree-vectorize

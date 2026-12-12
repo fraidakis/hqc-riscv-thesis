@@ -85,7 +85,7 @@ def main():
     gks.emit_function = fused_emit
     out = Path(a.output)
     guard = "HQC_" + re.sub(r"[^A-Z0-9]", "_", out.stem.upper()) + "_H"
-    hdr = gks.generate_header("zvbc", a.threshold, "noinit", guard)
+    hdr = gks.generate_header("zvbc_rowleaf", a.threshold, "noinit", guard)
     if "@@LEAF" in hdr:
         raise SystemExit("unreplaced leaf marker (leaf call outside a bottom node)")
     hdr = hdr.replace(

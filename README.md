@@ -19,8 +19,8 @@ is in `scripts/implemented_variants.txt`.
 |---|---|---|---|
 | `scalar_ref` | vendor `gf2x.c` (auto-vectorization off) | vendor | `rv64gc_zbc_zbb_zbs` |
 | `scalar_zb` | Karatsuba + Zbc `clmul`, product-scanning (Comba) leaves (`src/mult/karatsuba_zbc/`) | scalar: SWAR Hadamard RM, message-only RS, constant-time barriers (`src/decode/*_scalar.c`) | `rv64gc_zbc` |
-| `vector_rvv` | Karatsuba, RVV hybrid (`src/mult/karatsuba_rvv/`) | RVV: RM batched across codewords, message-only RS (`src/decode/*_rvv.c`) | `rv64gcv_zbc_zba` |
-| `vector_zvk` | Karatsuba + Zvbc `vclmul` (`src/mult/karatsuba_zvbc/`) | RVV RM batched across codewords, Zvbc RS, message-only (`src/decode/reed_*_{rvv,zvbc}.c`) | `rv64gcv_zbc_zba_zvbc_zvbb` |
+| `vector_rvv` | Karatsuba, RVV hybrid, Comba leaves (`src/mult/karatsuba_rvv/`) | RVV RM batched across codewords (`src/decode/reed_muller_rvv.c`) + the scalar track's message-only RS (`reed_solomon_scalar.c`) | `rv64gcv_zbc_zba` |
+| `vector_zvk` | the `vector_rvv` tree with fused bottom nodes: Zvbc `vclmul` rows accumulated in registers, interleaved with Comba `clmul` columns (`src/mult/karatsuba_zvbc/`; built for one VLEN, `HQC_VECTOR_BITS`, default 256) | same as `vector_rvv` | `rv64gcv_zbc_zba_zvbc_zvbb` |
 
 Ablation variants (`scalar_zb_A`, `_AC`, `_ACB`, `_ACBL`; `vector_rvv_D`,
 `_V`, `_VD`) build the intermediate optimization steps (`scalar_zb_ACBL` is the same
