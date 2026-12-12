@@ -1,5 +1,5 @@
-# date: 2026-12-06 19:10
-# commit: aba28aa
+# date: 2026-12-12 15:21
+# commit: 57e8bbe
 # variant: scalar_zb
 # platform: k3
 # board: SpacemiT K3 (X100 core 7, VLEN=256), shared cloud host, no sudo/isolation
@@ -11,6 +11,6 @@
 # isolation_isolcpus: off
 # isolation_core: 7
 level,op,iterations,min_cycles,p25_cycles,median_cycles,p75_cycles,iqr_cycles,max_cycles,instret
-128,decode,100,149056,149305,149421,149534,229,150352,132678
-192,decode,100,202224,202809,202997,203192,383,205015,169058
-256,decode,100,372522,372906,373114,373420,514,374897,347063
+128,decode,100,26474,26520,26536,26559,39,27040,34605
+192,decode,100,37931,38048,38126,38330,282,38479,46035
+256,decode,100,66464,66614,66679,66727,113,67574,106227
