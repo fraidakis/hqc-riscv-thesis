@@ -1394,3 +1394,52 @@ experiments:
           hqc192: {SHIPPED: 343134, SC4: 208083, SC2: 184323}
           hqc256: {SHIPPED: 718992, SC4: 449520, SC2: 397887}
         dudect: {targets: [sup, kemfsk], tags: [T2_SC2, T3_SC2, T2_SHIPPED (sup only)], levels: 3, n: 100000, leakage: none, max_abs_t: 1.49}
+
+  - id: EXP-support-scalar
+    date: 2026-12-12
+    hypothesis: >
+      The scalar support write (vect_write_support_to_vector, scalar branch) is 29.5 /
+      35.1 / 37.4% of the Tier 1 KEM (EXP-t1t2-support s3). It costs 4 ops per
+      (word, entry) pair (xor, sltiu, sll, or) plus 8 constant registers for an 8-word
+      pass, ~4.5 instructions per pair. Since the support entries are distinct, OR equals
+      XOR, so an XOR prefix acc[k] ^= (e < 64(k+1)) << s on the pass offset e = s - 64*base
+      (word k = acc[k] ^ acc[k-1]) needs 3 ops (sltiu with an immediate, sll, xor) and no
+      constant registers, so passes can hold ~20 words: ~3.25 instructions per pair (0.72x).
+    status: promoted_to_stable
+    promoted_date: 2026-12-12
+    promoted_to: src/vector.c  # scalar branch of vect_write_support_to_vector (scalar_zb; scalar_ref keeps the 8-word loop via -DHQC_REF_SUPPORT_WRITE); pre-change file in experiments/dropped/snapshots/vector_pre_support_prefix/
+    verdict: >
+      Stage 1 screen (K3, 3 screens x 4 rounds, cores 3/7): P8 -8.9 / -6.6 / -8.6% KEM;
+      P16/P20 as compiled are 5-31% slower, because the K3's GCC (Bianbu 15.2, default
+      -mtune=spacemit-x100) keeps acc[] on the stack from K = 16 on (P20: 68 stack accesses
+      per entry and pass), inlined or not. With pre-RA scheduling off for the write (tags
+      ...s): P16s -10.0 / -8.7 / -11.1%, P20s -10.2 / -8.6 / -11.4%, P24s -9.6 / -9.2 /
+      -11.3%. B20 (larger pass, 4-op test) +12 to +23%. K3 eqcheck OK (72,000 distinct-
+      support cases per tag and level); Spike L128 KAT and check_zvkt.py --scalar PASS for
+      B20, P8, P12, P12s, P16, P16s, P20, P20s, P24.
+      Stage 2 confirm (campaign c1, 5 rounds, cores 3/7, ranges disjoint from SHIPPED):
+      KEM P16s -9.2 / -8.6 / -11.0%, P20s -9.5 / -8.7 / -11.4%; support write alone P20s
+      0.749 / 0.739 / 0.737x (IPC ~3.0). P20s is the promotion candidate.
+      Promotion checks (P20s) pass: Spike KAT, check_zvkt.py --scalar and CT trace at
+      128/192/256; dudect on the K3 (dev, n = 100k) no leakage in 9/9 (write alone, fixed
+      vs random support: T1_P20s, T1_SHIPPED; decaps with a fixed sk: T1_P20s; max |t| 1.95).
+      Promoted 2026-12-12: T1_PROM KEM binaries byte-identical to the timed T1_P20s ones;
+      scalar_ref keeps the 8-word loop (-DHQC_REF_SUPPORT_WRITE=1), its KEM binaries
+      byte-identical before and after.
+    path: experiments/EXP-support-scalar
+    hardware_class: scalar_zbc
+    target_levels: [HQC-128, HQC-192, HQC-256]
+    target_variant: scalar_zb
+    metrics:
+      k3:
+        measured: 2026-12-12
+        tool: SpacemiT X100 (K3), GCC 15.2, Makefile.hw via hw_build_fast.sh, k3_run.sh 5 rounds on cores 3/7 (campaign c1), N_ITER=100, median cycles
+        kem_cycles:
+          hqc128: {T1_SHIPPED: 926942, T1_P16s: 840759, T1_P20s: 837013}
+          hqc192: {T1_SHIPPED: 2333023, T1_P16s: 2133363, T1_P20s: 2130812}
+          hqc256: {T1_SHIPPED: 4674470, T1_P16s: 4155157, T1_P20s: 4146297}
+        support_write_cycles_per_kem:
+          hqc128: {SHIPPED: 269298, P16s: 200487, P20s: 201723}
+          hqc192: {SHIPPED: 823566, P16s: 610827, P20s: 608625}
+          hqc256: {SHIPPED: 1719261, P16s: 1278054, P20s: 1266939}
+        dudect: {targets: [sup, kemfsk], tags: [T1_P20s, T1_SHIPPED (sup only)], levels: 3, n: 100000, leakage: none, max_abs_t: 1.95}
