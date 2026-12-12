@@ -122,13 +122,35 @@ change = verdict column (median of per-core ratios):
 **Verdict:** confirmed. SC2 (m2 x 12) is the candidate for promotion: Tier 2 KEM −8.1 /
 −9.2 / −9.9%, Tier 3 −4.8 / −5.3 / −6.4%.
 
+## Promotion checks (stage 3, SC2, 2026-12-12)
+
+- **dudect (K3, dev, n = 100,000, cores 3/7, 17:02:10-17:08:50 Athens; `data/k3/dudect/`):**
+  `k3_dudect.sh`. No leakage in 15/15 (threshold |t| 4.5):
+
+  | Test | What varies between the classes | Tags x levels | max \|t\| |
+  |---|---|---|---|
+  | `sup`: `vect_write_support_to_vector` alone (`dudect_support_shim.c` through the unchanged `dudect_polymul.c`; support = multiply-shift of the operand, weight omega_r) | support: fixed vs random | T2_SC2, T3_SC2, T2_SHIPPED x 128/192/256 | 1.49 (T2_SC2 L192) |
+  | `kemfsk`: `crypto_kem_dec` with a fixed sk (`-DDUDECT_KEM_FIXED_SK=1`; decaps re-encrypts with secret r1, r2, e supports) | ciphertext: fixed vs fresh encapsulations | T2_SC2, T3_SC2 x 128/192/256 | 1.41 (T3_SC2 L192) |
+
+- **Spike, overlay (`run_sim.sh SC2`, CT=1, GCC toolchain, tree = HEAD 47c9fb64):** KAT,
+  `check_zvkt.py --scalar` (no new allowlist entries) and CT trace PASS on vector_rvv and
+  vector_zvk at 128/192/256 (18/18). Instret, keypair / encaps / decaps: vector_rvv 279,524 /
+  542,209 / 914,298 (L128), 688,677 / 1,348,054 / 2,199,032 (L192), 1,670,537 / 3,290,312 /
+  5,239,802 (L256); vector_zvk 225,144 / 433,449 / 751,157, 521,511 / 1,013,722 / 1,697,533,
+  871,778 / 1,692,794 / 2,843,524.
+- **VLEN 128 and 512 (`run_vlen.sh`, the same KAT ELFs under `--isa=…_zvl<VLEN>b`):** KAT
+  PASS on both tracks at 128/192/256 (12/12). At VLEN 128 an m2 strip is 4 words and a pass
+  48; at 512, 16 and 192.
+
+**Verdict:** SC2 passes every promotion check.
+
 ## Next steps
 
-1. Promotion checks (only once the user decides to promote SC2): Spike KAT +
-   `check_zvkt.py --scalar` + CT trace at all levels (`run_sim.sh SC2`), dudect on the K3
-   (KEM with a fixed sk; the write alone with a fixed vs random support), and a Spike KAT at
-   VLEN 128 and 512 (VLMAX and the pass geometry change with VLEN; at VLEN 128 an m2 strip
-   is 4 words, so a pass covers 48).
+1. Promotion (the user's call): the SC2 RVV path (SUPPORT_MODE 1, SUP_LMUL 2, SUP_G 12)
+   replaces the RVV path of `vect_write_support_to_vector` in `src/vector.c`; the pre-change
+   file goes to `experiments/dropped/snapshots/vector_pre_support_sc/`. Then check that the
+   plain Makefile.hw KEM builds have the same `vect_write_support_to_vector` code as the
+   timed SC2 binaries, and regenerate the K3 KEM results.
 2. Tier 1: the same function is 29.5 / 35.1 / 37.4% of the Tier 1 KEM (scalar, ~4.75
    instructions per word x entry); the shared-compare idea does not carry over as is
    (no lanes), but the instruction count per (word x entry) is the lever there. Separate
@@ -136,7 +158,9 @@ change = verdict column (median of per-core ratios):
 
 ## Data
 
-Tracked: `data/k3/summary-screen.md` (Tier 2 and Tier 3 KEM screens, probe table). Archived:
+Tracked: `data/k3/summary-screen.md` (Tier 2 and Tier 3 KEM screens, probe table),
+`data/k3/summary-c1.md` (campaign), `data/k3/dudect/*.txt` (15 logs; the per-sample CSVs stay on
+cloudv in `~/hqc-supportrvv/data-dudect/`). Archived:
 `~/Thesis/archive/support-rvv-raw-2026-12-12.tar.gz`, 169 files (`raw-screen/`: `data-screen/`
 = Tier 2 KEM per-round CSVs + `screen.md`, `data-screen-t3/` = Tier 3, `data-probe/` = probe
 CSVs, plus `screen.log`, `screen-t3.log`, `probe.log`, `build-t2.log`; and the summary).
