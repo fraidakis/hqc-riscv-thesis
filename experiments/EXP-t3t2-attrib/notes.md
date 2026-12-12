@@ -63,9 +63,35 @@ Candidate fix [gem5#3898](https://github.com/gem5/gem5/pull/3898) (open, not mer
 | `spike_exp.sh` | Spike KAT + instret for an experimental Tier 3 polymul in a scratch tree |
 | `analyze_k3.py` | K3 campaign tables |
 
+## gem5 rerun on the current tree (2026-12-12, HEAD 9588b23)
+
+The gem5 numbers above predate the Comba leaf in Tier 2, the Zkt-safe marches, the
+KWS Keccak and the message-only RS. `gem5_build_head.sh` rebuilds T2 (shipped
+`vector_rvv`), T3 (shipped `vector_zvk` minus `_zvbb`, which gem5 lacks) and T3C (T3 +
+mode C leaf) with the current sources; `_split` and `_plain` only, no node probes.
+Snapshot `kronos:~/hqc-gem5-test/t3t2-head-9588b234` (`git archive`), O3 4-wide via
+`gem5_run.sh`; all 18 runs `ss OK`, 30 s wall in parallel.
+Summary: `data/gem5/head-9588b23_summary.csv`.
+
+KEM cycles (plain, keypair + encaps + decaps), and / T2:
+
+| L | T2 | T3 | T3C | T3 / T2 | T3C / T2 | (Dec 7: T3par / T2, T3C / T2) |
+|---|---|---|---|---|---|---|
+| 128 | 512,468 | 601,894 | 527,365 | 1.175 | 1.029 | 1.016, 0.904 |
+| 192 | 1,264,314 | 1,482,319 | 1,258,770 | 1.172 | 0.996 | 0.985, 0.843 |
+| 256 | 2,866,076 | 2,552,407 | 2,180,886 | 0.891 | 0.761 | 0.863, 0.750 |
+
+Polymul per KEM (split): T2 216k / 690k / 1,880k (Dec 7: 280k / 895k / 1,997k, so
+the Comba leaf gives −23 / −23 / −6% on gem5); T3 305k / 915k / 1,566k and T3C 230k /
+683k / 1,190k, unchanged from Dec 7 (same polymul code). Every other component differs
+across the three tags by at most ~4k cycles (≤0.2% of the KEM; rs_zvbc ≈ rs_rvv on gem5). On gem5 Tier 3 now
+loses to Tier 2 at HQC-128/192 and still wins at HQC-256; T3C ties T2 at 128/192.
+K3 for comparison (same day, `results/hardware/k3/`): T3 / T2 = 1.566 / 1.725 / 1.519.
+
 ## Data
 
 Tracked here:
+- `data/gem5/head-9588b23_summary.csv` (gem5 rerun on the current tree, above)
 - `data/k3/probe2_run1.csv`, `probe3_run1.csv`, `probe3_run2.csv`, `leaf_probe_run1.csv`
 - `data/k3/final/analysis.md`: tables for session `final` (all levels, all configs,
   3 rounds, N_ITER=100, core 7, one session), produced by `analyze_k3.py`
