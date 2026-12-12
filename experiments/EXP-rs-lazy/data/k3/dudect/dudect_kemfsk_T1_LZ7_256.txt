@@ -1,0 +1,34 @@
+# 2026-12-12 11:56:45 EET core=3 load=3.48 bin=build-rslazy-dudect-kemfsk/T1_LZ7/dudect_kem_hqc256_scalar_zb
+[dudect] target=crypto_kem_dec variant=scalar_zb level=256
+[dudect] N_MAX=100000 BATCH_SIZE=5000 T_THRESHOLD=4.5 PERCENTILE=95
+[dudect] WARNING: CPU governor is 'userspace', not 'performance'.
+  Run: echo performance | sudo tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor
+[dudect] perf counters validated (test: 7997 cycles)
+[dudect] PRNG seed: c217821d8e62b307 e89f9c86c5298a5b f0f07aef3ff9ef50 0df1a30dccae54ee
+[dudect] Class A: fixed (sk, pk, ct) generated
+[dudect] Class B: fixed sk, fresh encaps
+[dudect] input buffers: sk=34 MB, ct=68 MB
+[dudect] CSV output: data-rslazy-dudect/T1_LZ7.256/dudect_kem_hqc256_scalar_zb.csv
+[dudect] warm-up batch completed (discarded)
+[dudect] batch   1: n=   5000  t1= -0.924  t2=  0.746
+[dudect] batch   2: n=  10000  t1= -1.280  t2= -0.219
+[dudect] batch   3: n=  15000  t1= -0.677  t2=  0.006
+[dudect] batch   4: n=  20000  t1= -0.619  t2= -0.093
+[dudect] batch   5: n=  25000  t1= -0.832  t2= -0.292
+[dudect] batch   6: n=  30000  t1= -0.796  t2= -0.259
+[dudect] batch   7: n=  35000  t1= -0.711  t2= -0.209
+[dudect] batch   8: n=  40000  t1= -0.681  t2= -0.177
+[dudect] batch   9: n=  45000  t1= -0.666  t2= -0.508
+[dudect] batch  10: n=  50000  t1= -0.596  t2= -0.606
+[dudect] batch  11: n=  55000  t1= -0.497  t2= -0.756
+[dudect] batch  12: n=  60000  t1= -0.889  t2= -1.383
+[dudect] batch  13: n=  65000  t1= -1.341  t2= -1.680
+[dudect] batch  14: n=  70000  t1= -0.941  t2= -1.217
+[dudect] batch  15: n=  75000  t1= -1.020  t2= -1.101
+[dudect] batch  16: n=  80000  t1= -0.738  t2= -1.160
+[dudect] batch  17: n=  85000  t1= -0.922  t2= -1.283
+[dudect] batch  18: n=  90000  t1= -0.684  t2= -1.015
+[dudect] batch  19: n=  95000  t1= -0.707  t2= -1.164
+[dudect] batch  20: n= 100000  t1= -0.660  t2= -1.114
+
+[dudect] RESULT: no leakage detected (target=crypto_kem_dec variant=scalar_zb level=256 n=100000 t1=-0.660 t2=-1.114)
