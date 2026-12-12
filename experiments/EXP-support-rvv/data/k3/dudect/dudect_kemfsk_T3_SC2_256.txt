@@ -1,0 +1,34 @@
+# 2026-12-12 17:06:01 EET core=3 load=4.12 bin=build-supportrvv-dudect-kemfsk/T3_SC2/dudect_kem_hqc256_vector_zvk
+[dudect] target=crypto_kem_dec variant=vector_zvk level=256
+[dudect] N_MAX=100000 BATCH_SIZE=5000 T_THRESHOLD=4.5 PERCENTILE=95
+[dudect] WARNING: CPU governor is 'userspace', not 'performance'.
+  Run: echo performance | sudo tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor
+[dudect] perf counters validated (test: 7658 cycles)
+[dudect] PRNG seed: e85beca72487629a e64c818c331bc440 32d096d9aac22a33 ae4cea6fb8303a52
+[dudect] Class A: fixed (sk, pk, ct) generated
+[dudect] Class B: fixed sk, fresh encaps
+[dudect] input buffers: sk=34 MB, ct=68 MB
+[dudect] CSV output: /home/users/ifraidakis/hqc-supportrvv/data-dudect/kemfsk.T3_SC2.256/dudect_kem_hqc256_vector_zvk.csv
+[dudect] warm-up batch completed (discarded)
+[dudect] batch   1: n=   5000  t1=  0.340  t2=  0.817
+[dudect] batch   2: n=  10000  t1= -0.555  t2= -0.517
+[dudect] batch   3: n=  15000  t1= -1.386  t2= -1.302
+[dudect] batch   4: n=  20000  t1= -0.569  t2= -0.222
+[dudect] batch   5: n=  25000  t1= -0.158  t2= -0.090
+[dudect] batch   6: n=  30000  t1= -0.064  t2=  0.013
+[dudect] batch   7: n=  35000  t1= -1.035  t2= -0.424
+[dudect] batch   8: n=  40000  t1= -0.280  t2= -0.178
+[dudect] batch   9: n=  45000  t1=  0.164  t2=  0.185
+[dudect] batch  10: n=  50000  t1=  0.252  t2=  0.199
+[dudect] batch  11: n=  55000  t1=  0.621  t2=  0.065
+[dudect] batch  12: n=  60000  t1=  0.323  t2= -0.379
+[dudect] batch  13: n=  65000  t1=  0.192  t2= -0.164
+[dudect] batch  14: n=  70000  t1=  0.396  t2= -0.063
+[dudect] batch  15: n=  75000  t1=  0.362  t2= -0.031
+[dudect] batch  16: n=  80000  t1= -0.179  t2= -0.530
+[dudect] batch  17: n=  85000  t1=  0.026  t2= -0.321
+[dudect] batch  18: n=  90000  t1=  0.106  t2= -0.233
+[dudect] batch  19: n=  95000  t1=  0.052  t2= -0.376
+[dudect] batch  20: n= 100000  t1=  0.082  t2= -0.431
+
+[dudect] RESULT: no leakage detected (target=crypto_kem_dec variant=vector_zvk level=256 n=100000 t1=0.082 t2=-0.431)

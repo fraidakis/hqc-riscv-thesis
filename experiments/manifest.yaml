@@ -1364,8 +1364,13 @@ experiments:
       check_zvkt.py --scalar PASS for all four tags on both tracks.
       Stage 2 confirm (campaign c1, 5 rounds, cores 3/7, ranges disjoint):
       KEM T2 SC2 -8.1 / -9.2 / -9.9%, SC4 -6.4 / -8.0 / -8.2%; T3 SC2 -4.8 /
-      -5.3 / -6.4%, SC4 -4.4 / -4.8 / -5.3%. SC2 is the promotion candidate;
-      promotion checks (CT trace, dudect, VLEN 128/512) not run.
+      -5.3 / -6.4%, SC4 -4.4 / -4.8 / -5.3%. SC2 is the promotion candidate.
+      Promotion checks (SC2) pass: Spike KAT, check_zvkt.py --scalar and CT
+      trace 18/18 (vector_rvv, vector_zvk x 128/192/256); Spike KAT at VLEN
+      128 and 512 12/12; dudect on the K3 (dev, n = 100k) no leakage in 15/15
+      (support write alone, fixed vs random support: T2_SC2, T3_SC2,
+      T2_SHIPPED; decaps with a fixed sk: T2_SC2, T3_SC2; max |t| 1.49).
+      Not promoted yet.
     path: experiments/EXP-support-rvv
     hardware_class: standard_vector_rvv_only
     target_levels: [HQC-128, HQC-192, HQC-256]
@@ -1382,3 +1387,4 @@ experiments:
           hqc128: {SHIPPED: 116151, SC4: 70542, SC2: 62979}
           hqc192: {SHIPPED: 343134, SC4: 208083, SC2: 184323}
           hqc256: {SHIPPED: 718992, SC4: 449520, SC2: 397887}
+        dudect: {targets: [sup, kemfsk], tags: [T2_SC2, T3_SC2, T2_SHIPPED (sup only)], levels: 3, n: 100000, leakage: none, max_abs_t: 1.49}
