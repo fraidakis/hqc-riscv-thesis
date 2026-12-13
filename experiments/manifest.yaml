@@ -1511,3 +1511,46 @@ experiments:
     hardware_class: crypto_vector_zvbc
     target_levels: [HQC-128, HQC-192, HQC-256]
     target_variant: vector_zvk
+
+  - id: EXP-sample-swar
+    date: 2026-12-12
+    hypothesis: >
+      Both fixed-weight samplers check duplicates with one lw/xor/seqz/or per
+      (candidate, entry) pair, 2.2k-11k pairs per call, 9 calls per KEM. Every
+      entry is < 2^16, so a packed 16-bit copy of the support (4 lanes per
+      word, empty lanes 0xFFFF) with an exact zero-lane test compares 4 pairs
+      in 6 Zkt instructions (ld, xor, and, add, or, and), on every tier.
+    status: promoted_to_stable
+    promoted_date: 2026-12-13
+    promoted_to: src/vector.c  # packed duplicate check in both samplers; scalar_ref (-DHQC_REF_SUPPORT_WRITE) keeps the one-entry loop; old file in experiments/dropped/snapshots/vector_pre_sample_swar/
+    verdict: >
+      Promoted. Stage 1 screen passed (K3, 4 rounds, cores 3/7): KEM T3 -4.81 / -5.46 /
+      -4.54%, T2 -4.47 / -4.96 / -3.97%, T1 -2.98 / -2.80 / -2.76%, both cores
+      agree. Host and K3 eqcheck MATCH (stubbed XOF, duplicate-heavy streams);
+      Spike L128 KAT + check_zvkt --scalar PASS on all three tracks (after
+      masking the value to 16 bits and pinning the lane value, which removed
+      Zba slli.uw/add.uw/zext.w). Stage 2 confirm (c1, 5 rounds, cores 3/7):
+      KEM T3 -4.82 / -5.23 / -4.48%, T2 -4.40 / -4.94 / -4.06%, T1 -3.08 /
+      -2.92 / -2.81%. Stage 3: Spike KAT + check_zvkt --scalar + CT trace
+      9/9 PASS (overlay and promoted tree); dudect (crypto_kem_dec, fixed sk,
+      n=100k) 9/9 no leakage, max |t| 2.15. Promoted K3 KEM binaries are
+      byte-identical to the timed ones on every tier and level (Tier 1 LTO
+      included); scalar_ref binaries unchanged.
+    path: experiments/EXP-sample-swar
+    target_levels: [HQC-128, HQC-192, HQC-256]
+    target_variant: scalar_zb, vector_rvv, vector_zvk
+    metrics:
+      k3:
+        measured: 2026-12-12
+        tool: SpacemiT X100 (K3), GCC 15.2, Makefile.hw, cores 3+7, 5 interleaved rounds x N_ITER=100 (confirm c1)
+        kem_cycles:
+          hqc128: {T1_SHIPPED: 840129, T1_SWAR: 813838, T2_SHIPPED: 616515, T2_SWAR: 589428, T3_SHIPPED: 583634, T3_SWAR: 555603}
+          hqc192: {T1_SHIPPED: 2132584, T1_SWAR: 2071080, T2_SHIPPED: 1550741, T2_SWAR: 1473864, T3_SHIPPED: 1452143, T3_SWAR: 1375805}
+          hqc256: {T1_SHIPPED: 4140927, T1_SWAR: 4026016, T2_SHIPPED: 2920428, T2_SWAR: 2802803, T3_SHIPPED: 2788487, T3_SWAR: 2663027}
+      spike:
+        tool: GCC 15.2 cross, run_sim.sh (CT=0)
+        kem_instret_hqc128: {scalar_zb: {SHIPPED: 2939952, SWAR: 2867277}, vector_rvv: {SHIPPED: 1736030, SWAR: 1662470}, vector_zvk: {SHIPPED: 1548920, SWAR: 1475360}}
+      dudect:
+        measured: 2026-12-13
+        tool: K3, Makefile.hw SUITE=dudect TARGET=kem MODE=dev -DDUDECT_KEM_FIXED_SK=1 (k3_dudect.sh), cores 3/7, n=100000
+        kemfsk_t1: {T1: {hqc128: 2.151, hqc192: 0.444, hqc256: 0.539}, T2: {hqc128: -1.153, hqc192: -1.722, hqc256: -0.478}, T3: {hqc128: -0.100, hqc192: -0.266, hqc256: 0.094}}

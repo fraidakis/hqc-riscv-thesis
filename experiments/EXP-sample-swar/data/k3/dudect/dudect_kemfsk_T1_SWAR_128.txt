@@ -1,0 +1,34 @@
+# 2026-12-13 00:13:09 EET core=7 load=3.06 bin=build-sampleswar-dudect/T1_SWAR/dudect_kem_hqc128_scalar_zb
+[dudect] target=crypto_kem_dec variant=scalar_zb level=128
+[dudect] N_MAX=100000 BATCH_SIZE=5000 T_THRESHOLD=4.5 PERCENTILE=95
+[dudect] WARNING: CPU governor is 'userspace', not 'performance'.
+  Run: echo performance | sudo tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor
+[dudect] perf counters validated (test: 7938 cycles)
+[dudect] PRNG seed: 6b7c3c66a53ba462 0d6289cecfcc37c5 1c2380396a828a87 dba406bec40fcc8f
+[dudect] Class A: fixed (sk, pk, ct) generated
+[dudect] Class B: fixed sk, fresh encaps
+[dudect] input buffers: sk=11 MB, ct=21 MB
+[dudect] CSV output: /home/users/ifraidakis/hqc-sampleswar/data-dudect/T1_SWAR.128/dudect_kem_hqc128_scalar_zb.csv
+[dudect] warm-up batch completed (discarded)
+[dudect] batch   1: n=   5000  t1=  0.269  t2=  0.369
+[dudect] batch   2: n=  10000  t1= -0.596  t2= -0.391
+[dudect] batch   3: n=  15000  t1= -0.431  t2= -0.281
+[dudect] batch   4: n=  20000  t1=  0.133  t2= -0.140
+[dudect] batch   5: n=  25000  t1=  0.312  t2=  0.207
+[dudect] batch   6: n=  30000  t1=  0.949  t2=  0.964
+[dudect] batch   7: n=  35000  t1=  0.909  t2=  0.840
+[dudect] batch   8: n=  40000  t1=  1.261  t2=  1.359
+[dudect] batch   9: n=  45000  t1=  1.252  t2=  0.958
+[dudect] batch  10: n=  50000  t1=  1.409  t2=  1.325
+[dudect] batch  11: n=  55000  t1=  1.334  t2=  1.164
+[dudect] batch  12: n=  60000  t1=  1.590  t2=  1.379
+[dudect] batch  13: n=  65000  t1=  1.604  t2=  1.492
+[dudect] batch  14: n=  70000  t1=  1.870  t2=  1.551
+[dudect] batch  15: n=  75000  t1=  1.758  t2=  1.446
+[dudect] batch  16: n=  80000  t1=  1.871  t2=  1.601
+[dudect] batch  17: n=  85000  t1=  1.904  t2=  1.575
+[dudect] batch  18: n=  90000  t1=  1.988  t2=  1.484
+[dudect] batch  19: n=  95000  t1=  2.006  t2=  1.538
+[dudect] batch  20: n= 100000  t1=  2.151  t2=  1.427
+
+[dudect] RESULT: no leakage detected (target=crypto_kem_dec variant=scalar_zb level=128 n=100000 t1=2.151 t2=1.427)

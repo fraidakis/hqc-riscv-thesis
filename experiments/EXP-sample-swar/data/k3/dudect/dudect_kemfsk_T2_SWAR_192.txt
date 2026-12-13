@@ -1,0 +1,34 @@
+# 2026-12-13 00:14:48 EET core=3 load=4.18 bin=build-sampleswar-dudect/T2_SWAR/dudect_kem_hqc192_vector_rvv
+[dudect] target=crypto_kem_dec variant=vector_rvv level=192
+[dudect] N_MAX=100000 BATCH_SIZE=5000 T_THRESHOLD=4.5 PERCENTILE=95
+[dudect] WARNING: CPU governor is 'userspace', not 'performance'.
+  Run: echo performance | sudo tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor
+[dudect] perf counters validated (test: 7720 cycles)
+[dudect] PRNG seed: f85ebd72b3e95b1b 7a1704a190c96f5a 9a5b9fdbcf5d4cbd 61526bc1b0d3ec24
+[dudect] Class A: fixed (sk, pk, ct) generated
+[dudect] Class B: fixed sk, fresh encaps
+[dudect] input buffers: sk=21 MB, ct=42 MB
+[dudect] CSV output: /home/users/ifraidakis/hqc-sampleswar/data-dudect/T2_SWAR.192/dudect_kem_hqc192_vector_rvv.csv
+[dudect] warm-up batch completed (discarded)
+[dudect] batch   1: n=   5000  t1= -1.611  t2= -0.271
+[dudect] batch   2: n=  10000  t1= -1.572  t2= -0.781
+[dudect] batch   3: n=  15000  t1= -1.060  t2= -0.966
+[dudect] batch   4: n=  20000  t1= -1.082  t2= -0.541
+[dudect] batch   5: n=  25000  t1= -0.704  t2=  0.495
+[dudect] batch   6: n=  30000  t1= -1.230  t2= -0.682
+[dudect] batch   7: n=  35000  t1= -1.155  t2= -0.937
+[dudect] batch   8: n=  40000  t1= -1.682  t2= -1.478
+[dudect] batch   9: n=  45000  t1= -2.036  t2= -1.757
+[dudect] batch  10: n=  50000  t1= -2.341  t2= -2.024
+[dudect] batch  11: n=  55000  t1= -2.562  t2= -2.399
+[dudect] batch  12: n=  60000  t1= -2.801  t2= -2.468
+[dudect] batch  13: n=  65000  t1= -3.125  t2= -2.285
+[dudect] batch  14: n=  70000  t1= -2.937  t2= -2.354
+[dudect] batch  15: n=  75000  t1= -2.914  t2= -2.361
+[dudect] batch  16: n=  80000  t1= -2.905  t2= -2.309
+[dudect] batch  17: n=  85000  t1= -2.939  t2= -2.235
+[dudect] batch  18: n=  90000  t1= -2.455  t2= -1.628
+[dudect] batch  19: n=  95000  t1= -1.642  t2= -1.023
+[dudect] batch  20: n= 100000  t1= -1.722  t2= -1.022
+
+[dudect] RESULT: no leakage detected (target=crypto_kem_dec variant=vector_rvv level=192 n=100000 t1=-1.722 t2=-1.022)
