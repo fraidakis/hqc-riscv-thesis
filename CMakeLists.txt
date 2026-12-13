@@ -329,8 +329,9 @@ foreach(LEVEL ${SECURITY_LEVELS})
                 ${HQC_REF}/src/ref/reed_solomon.c)
             set(VARIANT_FFT_SOURCES ${HQC_REF}/src/common/fft.c)
             set(VARIANT_CORE hqc_core_${LEVEL})
-            # HQC_REF_SUPPORT_WRITE: src/vector.c keeps the 8-word support write
-            # (the optimized tracks use the XOR-prefix pass, EXP-support-scalar).
+            # HQC_REF_SUPPORT_WRITE: src/vector.c keeps the 8-word support write and the
+            # one-entry duplicate check (the optimized tracks use the XOR-prefix pass,
+            # EXP-support-scalar, and the packed check, EXP-sample-swar).
             list(APPEND VARIANT_COMPILE_OPTIONS
                 -DHQC_REF_SUPPORT_WRITE=1
                 -march=${HQC_SCALAR_MARCH}

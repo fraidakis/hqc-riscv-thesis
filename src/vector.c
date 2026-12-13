@@ -41,7 +41,8 @@ static inline uint32_t barrett_reduce(uint32_t x) {
 }
 
 /**
- * @brief Constant-time check whether `value` appears in support[begin, end).
+ * @brief Constant-time check whether `value` appears in support[begin, end)
+ * (scalar_ref baseline only; the other tracks use swar_contains below).
  *
  * Always scans the whole range (no early exit). Returns 1 if found, else 0.
  *
@@ -64,6 +65,7 @@ typedef size_t support_match_t;
 typedef uint32_t support_match_t;
 #endif
 
+#if defined(HQC_REF_SUPPORT_WRITE)
 static inline support_match_t support_contains_value(const uint32_t *support, size_t begin, size_t end, uint32_t value) {
     support_match_t global_match = 0;
     for (size_t i = begin; i < end; i++) {
@@ -71,6 +73,48 @@ static inline support_match_t support_contains_value(const uint32_t *support, si
     }
     return global_match;
 }
+
+#else
+/*
+ * Packed duplicate check (EXP-sample-swar), every track except the scalar_ref baseline
+ * (-DHQC_REF_SUPPORT_WRITE, which keeps support_contains_value above). Every support entry
+ * is < PARAM_N <= 57637 < 2^16, so the samplers keep a second copy of the support as 16-bit
+ * lanes, four per 64-bit word (lane i = entry i); lanes not holding an entry are 0xFFFF,
+ * which no entry equals. For x = word ^ (value * 0x0001000100010001), a lane of x is zero
+ * iff it holds value, and ((x & 0x7FFF..) + 0x7FFF..) | x has the lane's top bit set iff the
+ * lane is nonzero (each lane sum stays below 2^16, so no carry crosses lanes): exact, no
+ * false positives. AND-ing that over the scanned words and testing the top bits gives
+ * "found". Per word ld, xor, and, add, or, and (all Zkt) for 4 pairs, where the
+ * one-entry loop needs ld, xor, seqz, or per pair: -4.5 to -5.2% of the vector_zvk KEM,
+ * -4.1 to -4.9% vector_rvv, -2.8 to -3.1% scalar_zb on the K3. The one-entry loop is in
+ * experiments/dropped/snapshots/vector_pre_sample_swar/.
+ */
+#define SWAR_WORDS ((PARAM_OMEGA_R + 3) / 4)
+#define SWAR_LO    0x7FFF7FFF7FFF7FFFull
+#define SWAR_HI    0x8000800080008000ull
+#define SWAR_ONES  0x0001000100010001ull
+
+static inline support_match_t swar_contains(const uint64_t *packed, size_t begin_w, size_t end_w, uint32_t value) {
+    /* value < 2^16, so the mask changes nothing; it stops GCC zero-extending the 32-bit
+     * value with Zba slli.uw / add.uw / zext.w (not on the Zkt list) on the vector marches. */
+    const uint64_t c4 = (uint64_t)(value & 0xFFFFu) * SWAR_ONES;
+    uint64_t nz = ~(uint64_t)0;
+    for (size_t k = begin_w; k < end_w; k++) {
+        const uint64_t x = packed[k] ^ c4;
+        nz &= ((x & SWAR_LO) + SWAR_LO) | x;
+    }
+    return (support_match_t)((~nz & SWAR_HI) != 0);
+}
+
+/* Lane i (0xFFFF) := value when keep is 1, unchanged when 0. The empty asm pins the
+ * masked 64-bit lane value: without it GCC folds (value & 0xFFFF) ^ 0xFFFF into
+ * ~value & ..., which needs a Zba zext.w on the vector marches. */
+static inline void swar_set(uint64_t *packed, size_t i, uint32_t value, uint64_t keep) {
+    uint64_t lane = value & 0xFFFFu;
+    __asm__("" : "+r"(lane));
+    packed[i >> 2] ^= ((lane ^ 0xFFFFu) & -keep) << ((i & 3) * 16);
+}
+#endif
 
 /**
  * @brief Generates a random support set with uniform and unbiased sampling.
@@ -94,6 +138,12 @@ void vect_generate_random_support1(shake256_xof_ctx *ctx, uint32_t *support, uin
     uint8_t rand_bytes[3 * PARAM_OMEGA_R] = {0};
     uint8_t inc;
     size_t i, j;
+#if !defined(HQC_REF_SUPPORT_WRITE)
+    uint64_t packed[SWAR_WORDS];
+    for (size_t k = 0; k < SWAR_WORDS; k++) {
+        packed[k] = ~(uint64_t)0;
+    }
+#endif
 
     i = 0;
     j = random_bytes_size;
@@ -112,7 +162,13 @@ void vect_generate_random_support1(shake256_xof_ctx *ctx, uint32_t *support, uin
 
         support[i] = barrett_reduce(support[i]);
 
+#if !defined(HQC_REF_SUPPORT_WRITE)
+        /* Lanes 0..i-1 hold the accepted entries, lane i and up are 0xFFFF. */
+        inc = (uint8_t)!swar_contains(packed, 0, (i + 3) >> 2, support[i]);
+        swar_set(packed, i, support[i], inc);
+#else
         inc = (uint8_t)!support_contains_value(support, 0, i, support[i]);
+#endif
         i += inc;
     }
 }
@@ -136,11 +192,27 @@ void vect_generate_random_support2(shake256_xof_ctx *ctx, uint32_t *support, uin
         support[i] = i + ((buff * (PARAM_N - i)) >> 32);
     }
 
+#if !defined(HQC_REF_SUPPORT_WRITE)
+    /* Lane j holds the final support[j] for j > i; lanes 0..i are 0xFFFF. */
+    uint64_t packed[SWAR_WORDS];
+    for (size_t k = 0; k < SWAR_WORDS; k++) {
+        packed[k] = ~(uint64_t)0;
+    }
+    const size_t end_w = ((size_t)weight + 3) >> 2;
+    swar_set(packed, (size_t)weight - 1, support[weight - 1], 1);
+#endif
     for (int32_t i = (weight - 1); i-- > 0;) {
+#if !defined(HQC_REF_SUPPORT_WRITE)
+        uint32_t found = (uint32_t)swar_contains(packed, ((size_t)i + 1) >> 2, end_w, support[i]);
+#else
         uint32_t found = support_contains_value(support, (size_t)i + 1, weight, support[i]);
+#endif
 
         uint32_t mask = ct_barrier_u32(-found);   /* else GCC branches on found */
         support[i] = (mask & i) ^ (~mask & support[i]);
+#if !defined(HQC_REF_SUPPORT_WRITE)
+        swar_set(packed, (size_t)i, support[i], 1);
+#endif
     }
 }
 

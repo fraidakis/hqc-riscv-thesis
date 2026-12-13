@@ -25,6 +25,7 @@ each promoted step can be traced back to the code it replaced.
 | `vector_pre_support_sc` | `src/vector.c` (RVV `vect_write_support_to_vector`: one m8 strip at a time, `vmseq.vx` + masked `vor.vx` per entry) | shared lane compare over 12 m2 strips per pass, EXP-support-rvv SC2 (`vector_rvv`, `vector_zvk`) |
 | `vector_pre_support_prefix` | `src/vector.c` (scalar `vect_write_support_to_vector`: 8 words per pass, xor + sltiu + sll + or per word and entry with the word bases in registers) | XOR-prefix scan over 20-word passes (sltiu + sll + xor), EXP-support-scalar P20s (`scalar_zb`; `scalar_ref` keeps the 8-word loop) |
 | `karatsuba_zvbc_pre_comba` | `src/mult/karatsuba_zvbc/gf2x_vclmul.c` + `karatsuba_zvbc_specialized_gen.h` (4x-unrolled row-wise `vclmul_leaf` with a vector load/xor/store of `r` per row strip, overlap-save three-loop recomposition; the header is reproduced by `gen_karatsuba_specialized.py --mode zvbc_rowleaf`) | Tier 2 tree with fused bottom nodes (Zvbc z2 rows + Comba z0/zmid columns), EXP-zvbc-comba T3_FC (`vector_zvk`) |
+| `vector_pre_sample_swar` | `src/vector.c` (both samplers' duplicate check one entry at a time, `support_contains_value`: lw, xor, seqz, or per pair) | packed 16-bit duplicate check, four entries per word, EXP-sample-swar (`scalar_zb`, `vector_rvv`, `vector_zvk`; `scalar_ref` keeps the one-entry loop) |
 | `karatsuba_zvbc_prototypes` | `gf2x_vclmul.c` v0–v2 | blocked leaf, memset fix, C-3 leaf assign |
 
 Paths inside the files' header comments use the old `src/poly_mul/...` layout.
