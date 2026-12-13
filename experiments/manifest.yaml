@@ -1554,3 +1554,22 @@ experiments:
         measured: 2026-12-13
         tool: K3, Makefile.hw SUITE=dudect TARGET=kem MODE=dev -DDUDECT_KEM_FIXED_SK=1 (k3_dudect.sh), cores 3/7, n=100000
         kemfsk_t1: {T1: {hqc128: 2.151, hqc192: 0.444, hqc256: 0.539}, T2: {hqc128: -1.153, hqc192: -1.722, hqc256: -0.478}, T3: {hqc128: -0.100, hqc192: -0.266, hqc256: 0.094}}
+
+  - id: EXP-cosched-write-keccak
+    date: 2026-12-12
+    hypothesis: >
+      The RVV support write leaves the X100's scalar pipes idle and has no
+      vector memory chain; interleaving independent scalar Keccak (h expansion)
+      into its entry loop, finer than the ~150-instruction window, should hide
+      up to ~57k cycles per KEM at L128 (~10% of Tier 3).
+    status: deprecated
+    verdict: >
+      Dropped at the feasibility probe (K3, overlap_probe.c). The core does
+      overlap (up to 0.4-0.55 of the shorter part hidden), but the two only fit
+      together with fewer write strips (+18% / +36% write cycles at 6 / 4
+      strips) and a register-light Keccak round (+43% vs the KWS permutation).
+      Against the shipped 12-strip write + KWS, the best of 48 configurations
+      is -1% of one write (noise); the rest are slower.
+    path: experiments/dropped/EXP-cosched-write-keccak
+    target_levels: [HQC-128, HQC-256]
+    target_variant: vector_rvv, vector_zvk

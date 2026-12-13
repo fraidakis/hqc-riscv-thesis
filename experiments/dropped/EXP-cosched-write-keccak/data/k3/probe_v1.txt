@@ -1,0 +1,40 @@
+# probe v1 (first version of overlap_probe.c, not kept): fused loop = the 12-strip shipped write with
+# a whole-state-in-locals Keccak round (kround) inlined; write/keccak/seq columns use the 12-strip
+# write and kround. GCC 15.2 on the K3, taskset -c 7, 2026-12-12 ~23:58 Athens. "ns" = -fno-schedule-insns.
+# fused_1_1 (op128ns) objdump: 996 instructions, 17 vector register spills, 102 ld + 79 sd on sp.
+== op128
+# overlap_probe NW=277 W=75 VL=8 passes=3 fast_ctr=1
+cfg,rounds,write,keccak,seq,fused,hidden,frac,ok
+G8R1,27,7164,4554,11678,14378,-2660,-0.58,OK
+G4R1,54,7167,8981,16106,25386,-9238,-1.29,OK
+G2R1,111,7170,18326,25453,44696,-19200,-2.68,OK
+G1R1,225,7170,37025,44150,73605,-29410,-4.10,OK
+G1R2,450,7167,73922,81050,135081,-53992,-7.53,OK
+G1R4,900,7163,147721,154847,261875,-106991,-14.94,OK
+== op128ns
+# overlap_probe NW=277 W=75 VL=8 passes=3 fast_ctr=1
+cfg,rounds,write,keccak,seq,fused,hidden,frac,ok
+G8R1,27,7599,4581,12146,14486,-2306,-0.50,OK
+G4R1,54,7599,9062,16624,21794,-5133,-0.68,OK
+G2R1,111,7598,18524,26090,34468,-8346,-1.10,OK
+G1R1,225,7597,37449,45010,63349,-18303,-2.41,OK
+G1R2,450,7597,74784,82347,119674,-37293,-4.91,OK
+G1R4,900,7598,149498,157063,254306,-97210,-12.79,OK
+== op256
+# overlap_probe NW=901 W=149 VL=8 passes=10 fast_ctr=1
+cfg,rounds,write,keccak,seq,fused,hidden,frac,ok
+G8R1,180,45974,29646,75589,92924,-17304,-0.58,OK
+G4R1,370,45973,60805,106754,168866,-62088,-1.35,OK
+G2R1,740,45973,121484,167430,294918,-127461,-2.77,OK
+G1R1,1490,45974,244482,290432,484527,-194071,-4.22,OK
+G1R2,2980,45973,488843,534790,893386,-358570,-7.80,OK
+G1R4,5960,45974,977563,1023510,1702501,-678964,-14.77,OK
+== op256ns
+# overlap_probe NW=901 W=149 VL=8 passes=10 fast_ctr=1
+cfg,rounds,write,keccak,seq,fused,hidden,frac,ok
+G8R1,180,48905,30385,78937,93545,-14255,-0.47,OK
+G4R1,370,48907,62348,111231,144649,-33394,-0.68,OK
+G2R1,740,48906,124601,173477,223095,-49588,-1.01,OK
+G1R1,1490,48907,250789,299668,414569,-114873,-2.35,OK
+G1R2,2980,48908,501481,550357,785685,-235296,-4.81,OK
+G1R4,5960,48909,1002866,1051733,1670878,-619103,-12.66,OK

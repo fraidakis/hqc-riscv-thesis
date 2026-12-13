@@ -1,0 +1,83 @@
+# probe v2 (overlap_probe.c as kept), K3 GCC 15.2 -O3 -march=rv64gcv_zbc_zba_zbb, taskset -c 7,
+# 2026-12-12 23:59-2026-12-13 00:04 Athens, host otherwise idle. Binary op<L>fs<FS>[ns]: L sizes, FS fused-write strips,
+# ns = -fno-schedule-insns. write/keccak/seq use the FS-strip write and the streaming round (kround2).
+== op128fs4ns
+# overlap_probe NW=277 W=75 VL=8 FS=4 passes=9 fast_ctr=1
+# shipped 12-strip write 7612 cycles; streaming Keccak 1534 cycles per 24 rounds
+cfg,rounds,write,keccak,seq,fused,hidden,frac,ok
+G8R1,81,9763,5037,14753,14621,179,0.04,OK
+G4R1,162,9763,10028,19739,18283,1508,0.15,OK
+G2R1,333,9763,20549,30202,27075,3237,0.33,OK
+G1R1,675,9766,41582,51154,49145,2203,0.23,OK
+G1R2,1350,9768,83072,92498,92977,-137,-0.01,OK
+G1R4,2700,9768,165760,175186,170847,4681,0.48,OK
+== op128fs6ns
+# overlap_probe NW=277 W=75 VL=8 FS=6 passes=6 fast_ctr=1
+# shipped 12-strip write 7611 cycles; streaming Keccak 1537 cycles per 24 rounds
+cfg,rounds,write,keccak,seq,fused,hidden,frac,ok
+G8R1,54,8445,3378,11782,11748,75,0.02,OK
+G4R1,108,8445,6699,15090,14521,623,0.09,OK
+G2R1,222,8449,13722,22094,20341,1830,0.22,OK
+G1R1,450,8445,27741,36047,34785,1401,0.17,OK
+G1R2,900,8445,55270,63610,61463,2252,0.27,OK
+G1R4,1800,8445,110320,118735,116591,2174,0.26,OK
+== op128fs4
+# overlap_probe NW=277 W=75 VL=8 FS=4 passes=9 fast_ctr=1
+# shipped 12-strip write 7168 cycles; streaming Keccak 1584 cycles per 24 rounds
+cfg,rounds,write,keccak,seq,fused,hidden,frac,ok
+G8R1,81,9760,5205,14942,12371,2594,0.50,OK
+G4R1,162,9760,10357,20095,16348,3769,0.39,OK
+G2R1,333,9760,21215,30953,27564,3411,0.35,OK
+G1R1,675,9760,42932,52668,48749,3943,0.40,OK
+G1R2,1350,9760,85795,95533,93278,2277,0.23,OK
+G1R4,2700,9762,171520,181257,178677,2605,0.27,OK
+== op128fs6
+# overlap_probe NW=277 W=75 VL=8 FS=6 passes=6 fast_ctr=1
+# shipped 12-strip write 7172 cycles; streaming Keccak 1584 cycles per 24 rounds
+cfg,rounds,write,keccak,seq,fused,hidden,frac,ok
+G8R1,54,8447,3492,11905,10020,1919,0.55,OK
+G4R1,108,8444,6921,15333,12692,2673,0.39,OK
+G2R1,222,8444,14172,22584,18434,4182,0.50,OK
+G1R1,450,8444,28649,37062,33044,4049,0.48,OK
+G1R2,900,8444,57225,65637,63271,2398,0.28,OK
+G1R4,1800,8444,114374,122787,118181,4637,0.55,OK
+== op256fs4ns
+# overlap_probe NW=901 W=149 VL=8 FS=4 passes=29 fast_ctr=1
+# shipped 12-strip write 48981 cycles; streaming Keccak 1536 cycles per 24 rounds
+cfg,rounds,write,keccak,seq,fused,hidden,frac,ok
+G8R1,522,61688,32173,93833,91565,2296,0.07,OK
+G4R1,1073,61694,66060,127719,115982,11772,0.19,OK
+G2R1,2146,61695,132049,193706,172130,21614,0.35,OK
+G1R1,4321,61688,265809,327465,312219,15278,0.25,OK
+G1R2,8642,61686,531554,593207,592495,745,0.01,OK
+G1R4,17284,61689,1063038,1124688,1088246,36481,0.59,OK
+== op256fs6ns
+# overlap_probe NW=901 W=149 VL=8 FS=6 passes=19 fast_ctr=1
+# shipped 12-strip write 48973 cycles; streaming Keccak 1538 cycles per 24 rounds
+cfg,rounds,write,keccak,seq,fused,hidden,frac,ok
+G8R1,342,52069,21102,73137,72329,842,0.04,OK
+G4R1,703,52069,43302,95336,90267,5104,0.12,OK
+G2R1,1406,52069,86533,138572,126145,12457,0.24,OK
+G1R1,2831,52069,174173,226209,212608,13634,0.26,OK
+G1R2,5662,52069,348279,400316,384135,16213,0.31,OK
+G1R4,11324,52069,696493,748528,726806,21756,0.42,OK
+== op256fs4
+# overlap_probe NW=901 W=149 VL=8 FS=4 passes=29 fast_ctr=1
+# shipped 12-strip write 45960 cycles; streaming Keccak 1583 cycles per 24 rounds
+cfg,rounds,write,keccak,seq,fused,hidden,frac,ok
+G8R1,522,61449,33217,94636,75175,19491,0.59,OK
+G4R1,1073,61450,68205,129624,103468,26187,0.43,OK
+G2R1,2146,61449,136341,197759,174228,23562,0.38,OK
+G1R1,4321,61448,274453,335872,309064,26837,0.44,OK
+G1R2,8642,61448,548837,610253,594317,15968,0.26,OK
+G1R4,17284,61448,1097604,1159021,1147524,11528,0.19,OK
+== op256fs6
+# overlap_probe NW=901 W=149 VL=8 FS=6 passes=19 fast_ctr=1
+# shipped 12-strip write 46013 cycles; streaming Keccak 1585 cycles per 24 rounds
+cfg,rounds,write,keccak,seq,fused,hidden,frac,ok
+G8R1,342,52064,21788,73822,61220,12632,0.58,OK
+G4R1,703,52062,44711,96728,78902,17871,0.40,OK
+G2R1,1406,52064,89352,141386,113406,28010,0.54,OK
+G1R1,2831,52064,179839,231875,207263,24640,0.47,OK
+G1R2,5662,52025,359608,411642,392772,18861,0.36,OK
+G1R4,11324,52064,719143,771179,745267,25940,0.50,OK
