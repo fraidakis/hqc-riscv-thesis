@@ -88,9 +88,44 @@ across the three tags by at most ~4k cycles (≤0.2% of the KEM; rs_zvbc ≈ rs_
 loses to Tier 2 at HQC-128/192 and still wins at HQC-256; T3C ties T2 at 128/192.
 K3 for comparison (same day, `results/hardware/k3/`): T3 / T2 = 1.566 / 1.725 / 1.519.
 
+## gem5 tiers on the K3 compiler (2026-12-14, snapshot 3de879d8)
+
+The earlier tiers run (`kronos:~/hqc-gem5-test/tiers-3de879d8`, cross GCC 16.1) gave
+Tier 2 at HQC-256 6.68M polymul instructions per KEM, against 4.94M on the K3. The cause
+is the **tuning**, not the GCC version. The kronos cross GCC has no `spacemit-x100` tune
+and defaults to `rocket`; the K3's GCC 15.2 defaults to `-mtune=spacemit-x100`. Tier 2
+re-enables sched1 on the n >= 10 Comba leaves (`HQC_RVV_LEAF_SCHED=3`), and with rocket
+tuning sched1 adds ~350 `mv` per leaf: `clmul_leaf_comba_n14`/`n15` grow from 927/1052 to
+1319/1466 instructions (GCC 15.2 `-mtune=rocket`: 1316/1490, the same bloat). Only HQC-256
+reaches n14/n15. Tiers 1 and 3 keep sched1 off and barely change.
+
+Fix: `gem5_tiers_build.sh` (now tracked) builds on cloudv with the K3's GCC 15.2 and
+`--sysroot` = a copy of the kronos cross sysroot (`cloudv:~/gem5-gcc15/sysroot`). The HQC
+code is then the K3's code, and glibc is the same as in the old gem5 binaries. Bianbu's own
+glibc can't be used: it is built with V and auto-vectorized (vector code in malloc/stdio
+init, `vwsll` in `strstr`/`memmem`, `vle*ff` in `_dl_debug_strlen`). The script refuses a
+compiler whose default tune isn't `spacemit-x100` unless `MTUNE` is set. Bianbu's
+`libgcc.a` `__clzdi2`/`__ctzdi2` are vectorized too (`vcpop.m`), but only glibc
+malloc/printf call them, never HQC code.
+Snapshot `kronos:~/hqc-gem5-test/tiers-3de879d8-gcc15`, 21 runs, all exit 0.
+
+| Bin | KEM cycles GCC 16 | GCC 15 | Δ | polymul instr GCC 16 | GCC 15 | Δ |
+|---|---|---|---|---|---|---|
+| T1 L128/192/256 | 1.543M / 4.002M / 8.038M | 1.615M / 3.992M / 7.916M | +4.7 / −0.3 / −1.5% | 0.883M / 2.728M / 6.080M | 0.876M / 2.705M / 6.129M | ≤ ±0.9% |
+| T2 L128/192/256 | 1.077M / 2.663M / 6.040M | 1.106M / 2.660M / 5.238M | +2.7 / −0.1 / **−13.3%** | 0.742M / 2.230M / 6.678M | 0.742M / 2.231M / **4.943M** | 0 / 0 / **−26.0%** |
+| T3 L128/192/256 | 1.005M / 2.432M / 4.833M | 1.035M / 2.458M / 4.874M | +3.0 / +1.1 / +0.9% | 0.556M / 1.660M / 3.787M | 0.556M / 1.661M / 3.790M | ≤ 0.1% |
+
+KEM cycle ratios on GCC 15.2: T1 / T2 = 1.460 / 1.501 / 1.511 (was 1.433 / 1.503 / 1.331),
+T2 / T3 = 1.068 / 1.082 / 1.075 (was 1.072 / 1.095 / **1.250**), T1lto / T2 = 1.415 /
+1.530 / 1.545. Tier 2's polymul at HQC-256 now takes 1.50M cycles, below Tier 1's 1.83M
+(was 1.90M). The small non-polymul shifts (T1 +4.7% at L128, T3 +3.0%) are the x100 tune
+applied to the rest of the KEM: gem5 now runs the K3's machine code.
+
 ## Data
 
 Tracked here:
+- `data/gem5/tiers-3de879d8-gcc15_summary.csv` (gem5 tiers on the K3 compiler, above:
+  use these) and `tiers-3de879d8-gcc16_summary.csv` (the superseded cross GCC 16.1 run)
 - `data/gem5/head-9588b23_summary.csv` (gem5 rerun on the current tree, above)
 - `data/k3/probe2_run1.csv`, `probe3_run1.csv`, `probe3_run2.csv`, `leaf_probe_run1.csv`
 - `data/k3/final/analysis.md`: tables for session `final` (all levels, all configs,
