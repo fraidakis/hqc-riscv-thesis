@@ -2,9 +2,11 @@
 # gem5_tiers_build.sh TAG LEVEL  (from the root of a HEAD snapshot)
 #   Shipped Tier 1/2/3 at HEAD, kem_split harness (EXP-t3t2-attrib), no Zvbb.
 #   T1    scalar_zb  : karatsuba_zbc + scalar RM/RS, rv64gc_zbc (no LTO: --wrap needs it)
-#   T1lto scalar_zb  : same, -flto (as Makefile.hw ships it); _plain only
+#   T1lto scalar_zb  : same, -flto (historical: LTO left Makefile.hw on 2026-12-14, EXP-lto); _plain only
 #   T2    vector_rvv : karatsuba_rvv + RVV RM + scalar RS, rv64gcv_zbc_zba
 #   T3    vector_zvk : karatsuba_zvbc (fused Zvbc/Comba) + RVV RM + scalar RS, rv64gcv_zbc_zba_zvbc
+#   REF   scalar_ref : vendor gf2x.c + vendor RM/RS/FFT + vendor fips202.c, rv64gc_zbc_zbb_zbs,
+#                      -DHQC_REF_SUPPORT_WRITE=1 (= Makefile.hw scalar_ref); FFT wrapped in the split
 #
 #   Compiler: build on cloudv with the K3's native GCC 15.2
 #   (CC=gcc OBJDUMP=objdump READELF=readelf), whose default -mtune is spacemit-x100,
@@ -31,20 +33,23 @@ case $L in 128) VD=hqc-1;; 192) VD=hqc-3;; 256) VD=hqc-5;; esac
 R=vendor/hqc-ref
 DV="src/decode/reed_muller_rvv.c src/decode/reed_solomon_scalar.c"
 DSC="src/decode/reed_muller_scalar.c src/decode/reed_solomon_scalar.c"
-LTO=""; ONLY_PLAIN=0
+LTO=""; ONLY_PLAIN=0; KEC=src/common/fips202_zbb.c; NOFFT=-DSPLIT_NO_FFT=1; XW=""
 case $TAG in
   T1)    M=rv64gc_zbc;           P=src/mult/karatsuba_zbc/gf2x_clmul.c;   X=""; DS=$DSC ;;
   T1lto) M=rv64gc_zbc;           P=src/mult/karatsuba_zbc/gf2x_clmul.c;   X=""; DS=$DSC; LTO=-flto; ONLY_PLAIN=1 ;;
   T2)    M=rv64gcv_zbc_zba;      P=src/mult/karatsuba_rvv/gf2x_clmul.c;   X=""; DS=$DV ;;
   T3)    M=rv64gcv_zbc_zba_zvbc; P=src/mult/karatsuba_zvbc/gf2x_vclmul.c; X="-DHQC_POLYMUL_ZVBC=1"; DS=$DV ;;
+  REF)   M=rv64gc_zbc_zbb_zbs;   P=$R/src/ref/gf2x.c;                    X="-DHQC_REF_SUPPORT_WRITE=1"
+         DS="$R/src/ref/reed_muller.c $R/src/ref/reed_solomon.c $R/src/common/fft.c"
+         KEC=$R/lib/fips202/fips202.c; NOFFT=""; XW="fft fft_retrieve_error_poly" ;;
   *) echo "unknown tag $TAG" >&2; exit 1 ;;
 esac
 INC="-I$R/src/common/$VD -I$R/src/common -I$R/src/ref/$VD -I$R/src/ref -I$R/lib/fips202 -Isrc/common -Iinclude -I$D"
-CF="-O3 $TUNEF -static -march=$M -mabi=lp64d -fno-tree-vectorize -DSECURITY_LEVEL=$L -DHQC_$L -DHQC_PLATFORM_HW=1 -DHQC_BENCH_MODE=1 -DSPLIT_NO_FFT=1 $X"
+CF="-O3 $TUNEF -static -march=$M -mabi=lp64d -fno-tree-vectorize -DSECURITY_LEVEL=$L -DHQC_$L -DHQC_PLATFORM_HW=1 -DHQC_BENCH_MODE=1 $NOFFT $X"
 KEM="$R/src/common/kem.c $R/src/common/crypto_memset.c $R/src/ref/parsing.c src/common/gf.c src/hqc.c \
-$R/src/common/code.c $R/src/common/symmetric.c src/vector.c src/common/randombytes.c src/common/fips202_zbb.c $P $DS"
+$R/src/common/code.c $R/src/common/symmetric.c src/vector.c src/common/randombytes.c $KEC $P $DS"
 WRAP="vect_mul reed_muller_decode reed_solomon_decode code_encode xof_init xof_get_bytes hash_g hash_h hash_i hash_j \
-vect_sample_fixed_weight1 vect_sample_fixed_weight2 vect_set_random"
+vect_sample_fixed_weight1 vect_sample_fixed_weight2 vect_set_random $XW"
 WRAPF=""; DEFS=""; for s in $WRAP; do WRAPF+=" -Wl,--wrap=$s"; DEFS+=" -Wl,--defsym=__real_$s=$s"; done
 mkdir -p out; O=out/${TAG}_L${L}; STR=out/gem5_scalar_str_${TAG}_${L}.o
 $CC -O2 -march=$M -mabi=lp64d -fno-builtin -fno-tree-loop-distribute-patterns -fno-tree-vectorize -c $D/gem5_scalar_str.c -o $STR

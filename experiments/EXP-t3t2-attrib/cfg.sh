@@ -6,7 +6,9 @@
 #   LEAF  node_probe leaf macros
 # Only command-line overrides of Makefile.hw are used; no tracked file edits.
 
-V_M=rv64gcv_zbc_zbb_zba_zbs           # Tier 2 -march (Makefile.hw vector_rvv)
+# The marches below are the pre-Zkt (2026-12-07) ones and are used only by the
+# historical parity tags; REF/T1/T2/T3 take Makefile.hw's own (shipped) settings.
+V_M=rv64gcv_zbc_zbb_zba_zbs           # Tier 2 -march (Makefile.hw vector_rvv, pre-Zkt)
 Z_M=rv64gcv_zbc_zbb_zba_zbs_zvbc      # Tier 3 -march without Zvbb (parity)
 ZB_M=rv64gcv_zbc_zbb_zba_zbs_zvbc_zvbb # Tier 3 -march as shipped
 NV=-fno-tree-vectorize
@@ -20,11 +22,12 @@ cfg_set() {
     REF)  # vendor reference polymul + ref decoder, as shipped (Makefile.hw scalar_ref)
         PSRC=vendor/hqc-ref/src/ref/gf2x.c; LEAF=""
         MK=(POLYMUL=scalar_ref DECODE=ref) ;;
-    T1)   # Tier 1: scalar Zbc Karatsuba + ref decoder, as shipped (lib_bench.sh track map)
+    T1)   # Tier 1 as shipped: scalar Zbc Karatsuba + scalar RM/RS (lib_bench.sh track map),
+          # no overrides, so the binaries are the plain Makefile.hw ones
         PSRC=src/mult/karatsuba_zbc/gf2x_clmul.c; LEAF=""
-        MK=(POLYMUL=scalar_zb DECODE=ref) ;;
-    T2)   # as shipped
-        MK=(POLYMUL=vector_rvv DECODE=rvv DECODE_MARCH=$V_M "DECODE_EXTRA_CFLAGS=$NV") ;;
+        MK=(POLYMUL=scalar_zb DECODE=scalar_zb) ;;
+    T2)   # as shipped (no overrides: Makefile.hw marches and flags)
+        MK=(POLYMUL=vector_rvv DECODE=rvv) ;;
     T2ns) # Tier 2 polymul with sched1 off for the polymul TU (parity for P2ns1)
         PSRC=$EXP/EXP-zvbc-fused-node/t2_nosched.c
         MK=(POLYMUL=vector_rvv DECODE=rvv POLYMUL_SRC=$PSRC DECODE_MARCH=$V_M "DECODE_EXTRA_CFLAGS=$NV") ;;
@@ -36,8 +39,8 @@ cfg_set() {
         PSRC=$EXP/EXP-zvbc-fused-node/t2_nosched.c
         MK=(POLYMUL=vector_rvv DECODE=zvbc MARCH=$Z_M POLYMUL_SRC=$PSRC "EXTRA_CFLAGS=$NV"
             DECODE_MARCH=$Z_M "DECODE_EXTRA_CFLAGS=$NV") ;;
-    T3)   # as shipped (auto-vec on, _zvbb)
-        MK=(POLYMUL=vector_zvk DECODE=zvbc DECODE_MARCH=$ZB_M "DECODE_EXTRA_CFLAGS=")
+    T3)   # as shipped (no overrides: Makefile.hw marches and flags)
+        MK=(POLYMUL=vector_zvk DECODE=zvbc)
         PSRC=src/mult/karatsuba_zvbc/gf2x_vclmul.c; LEAF="-DHAS_VCLMUL_LEAF=1" ;;
     T3par) # flag parity with Tier 2
         MK=(POLYMUL=vector_zvk DECODE=zvbc MARCH=$Z_M "EXTRA_CFLAGS=-DHQC_POLYMUL_ZVBC=1 $NV"
