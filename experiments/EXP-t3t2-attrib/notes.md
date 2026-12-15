@@ -142,6 +142,17 @@ earlier HQC-128 sessions `s1` (T2 T2av Hdec T3 T3par T3C), `s2` (P1 variants) an
 `~/Thesis/archive/t3t2-attrib-raw-2026-12-07.tar.gz`. To regenerate an `analysis.md`,
 extract the archive here (`tar xzf <archive> -C experiments/EXP-t3t2-attrib`).
 
+gem5 snapshots on kronos (removed 2026-12-15): `~/hqc-gem5-test/t3t2` and
+`t3t2-head-9588b234` are gone. Their text output (gem5 `stats.txt`/`config.ini`, run
+logs, summary CSVs; 407 + 101 files, no ELFs or binaries) is in
+`~/Thesis/archive/kronos-gem5-snapshots-raw-2026-12-15.tar.gz` (928 files, shared with
+EXP-zvbc-comba), under `t3t2/` and `t3t2-head-9588b234/`. Extract with
+`tar xzf <archive> -C <dir> t3t2 t3t2-head-9588b234`; the binaries can be rebuilt with
+`gem5_build.sh` / `gem5_build_head.sh`. The superseded cross GCC 16.1 run
+`tiers-3de879d8` was deleted without a raw archive; only
+`data/gem5/tiers-3de879d8-gcc16_summary.csv` remains. `tiers-3de879d8-gcc15` is still on
+kronos.
+
 ## Reproduce (K3)
 
 ```bash

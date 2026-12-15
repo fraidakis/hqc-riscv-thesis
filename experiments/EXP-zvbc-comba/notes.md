@@ -219,3 +219,9 @@ tar xzf ~/Thesis/archive/zvbc-comba-raw-2026-12-12.tar.gz -C experiments
 scripts/experiments/summarize_k3.py experiments/EXP-zvbc-comba/data/k3/raw-c1 \
     --base T3_SHIPPED --base T2_SHIPPED --verdict 1
 ```
+
+The gem5 snapshot `kronos:~/hqc-gem5-test/zvbccomba` was removed on 2026-12-15. Its text
+output (gem5 `stats.txt`/`config.ini`, run logs; 420 files, no ELFs or binaries) is in
+`~/Thesis/archive/kronos-gem5-snapshots-raw-2026-12-15.tar.gz` (928 files, shared with
+EXP-t3t2-attrib), under `zvbccomba/`. Extract with
+`tar xzf <archive> -C <dir> zvbccomba`.
