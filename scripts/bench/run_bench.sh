@@ -42,7 +42,6 @@ Options:
                             bpi-f3 → results/hardware/x60/benchmarks/ (historical X60, no Zvbc)
   --keccak IMPL           Keccak implementation override (e.g., ref, opt)
   --decode IMPL           Decode implementation override (e.g., ref, scalar_zb, rvv, zvbc, rm_rvv_EHP)
-  --pgo                   Enable PGO (profile-guided optimization) for hw builds (kem/mul only)
   --isolate               Force measurement isolation (IRQ migration, ASLR-off, freq monitor)
   --no-isolate            Disable measurement isolation (even for publish quality)
   -h, --help              Show this help and exit
@@ -75,7 +74,6 @@ LOCAL_MODE=0
 BOARD="k3"
 KECCAK_IMPL=""
 DECODE_IMPL=""
-PGO=0
 ISOLATE=-1  # -1=auto (on for publish), 0=off, 1=on
 
 # ── Argument Parsing ─────────────────────────────────────────────────────────
@@ -167,10 +165,6 @@ while [[ $# -gt 0 ]]; do
             fi
             DECODE_IMPL="$2"
             shift 2
-            ;;
-        --pgo)
-            PGO=1
-            shift
             ;;
         --isolate)
             ISOLATE=1
@@ -683,11 +677,6 @@ case "$PLATFORM" in
                 keccak)  target="keccak" ;;
                 decode)  target="decode" ;;
             esac
-
-            # Use PGO target if requested (only for kem/mul — keccak/decode not PGO-worthy)
-            if [[ "$PGO" -eq 1 && ("$target" == "kem" || "$target" == "mul") ]]; then
-                target="pgo_${target}"
-            fi
 
             # Clean then build — show build output on failure for debugging
             local build_log extra_args=""

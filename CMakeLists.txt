@@ -259,38 +259,6 @@ set(LOCAL_BENCH_SOURCES
     ${CMAKE_SOURCE_DIR}/sim/common/printf_stub.c
 )
 
-# ── PGO helper for reference baseline targets (P-06) ─────────────────────────
-# Applies PGO flags to a named target.
-# Called for every scalar_ref executable (KAT, bench, polymul bench).
-# Supports both GCC (-fprofile-generate/-fprofile-use) and Clang
-# (-fprofile-instr-generate/-fprofile-instr-use) PGO workflows.
-function(hqc_apply_ref_pgo TARGET)
-    if(HQC_REF_PGO STREQUAL "generate")
-        if(CMAKE_C_COMPILER_ID STREQUAL "GNU")
-            target_compile_options(${TARGET} PRIVATE -fprofile-generate=${HQC_REF_PGO_FILE})
-            target_link_options(${TARGET} PRIVATE -fprofile-generate=${HQC_REF_PGO_FILE})
-        else()
-            # LLVM IR-level instrumentation (works with Clang; Spike captures the
-            # profile via the LLVM profile runtime's __llvm_profile_write_file
-            # hook, which must be wired in via sim/common/bench.c or a wrapper).
-            target_compile_options(${TARGET} PRIVATE -fprofile-instr-generate)
-            target_link_options(${TARGET} PRIVATE -fprofile-instr-generate)
-        endif()
-    elseif(HQC_REF_PGO STREQUAL "use")
-        if(CMAKE_C_COMPILER_ID STREQUAL "GNU")
-            target_compile_options(${TARGET} PRIVATE
-                -fprofile-use=${HQC_REF_PGO_FILE} -fprofile-correction)
-            target_link_options(${TARGET} PRIVATE
-                -fprofile-use=${HQC_REF_PGO_FILE})
-        else()
-            target_compile_options(${TARGET} PRIVATE
-                -fprofile-instr-use=${HQC_REF_PGO_FILE})
-            target_link_options(${TARGET} PRIVATE
-                -fprofile-instr-use=${HQC_REF_PGO_FILE})
-        endif()
-    endif()
-endfunction()
-
 # ── Target matrix: LEVEL × POLYMUL ───────────────────────────────────────────
 foreach(LEVEL ${SECURITY_LEVELS})
     # Build the invariant core OBJECT library for this level (idempotent).
@@ -317,7 +285,6 @@ foreach(LEVEL ${SECURITY_LEVELS})
         set(VARIANT_DECODE_SOURCES ${DECODE_SOURCES})
         set(VARIANT_FFT_SOURCES ${FFT_SOURCES})
         set(VARIANT_COMPILE_OPTIONS "")
-        set(VARIANT_REF_PROFILE OFF)
 
         # ── Polynomial multiply sources per strategy ──────────────────────────
         if(POLYMUL STREQUAL "scalar_ref")
@@ -340,7 +307,6 @@ foreach(LEVEL ${SECURITY_LEVELS})
                 -fno-tree-vectorize
                 $<$<C_COMPILER_ID:Clang>:-fno-vectorize>
                 $<$<C_COMPILER_ID:Clang>:-fno-slp-vectorize>)
-            set(VARIANT_REF_PROFILE ON)
         elseif(POLYMUL STREQUAL "scalar_zb")
             set(POLYMUL_SOURCES
                 ${CMAKE_SOURCE_DIR}/src/mult/karatsuba_zbc/gf2x_clmul.c)
@@ -526,9 +492,6 @@ foreach(LEVEL ${SECURITY_LEVELS})
             "-T${LINKER_SCRIPT}"
             "-Wl,-Map=${CMAKE_BINARY_DIR}/${KAT_TARGET}.map"
         )
-        if(VARIANT_REF_PROFILE)
-            hqc_apply_ref_pgo(${KAT_TARGET})
-        endif()
 
         # CTest KAT gate — must pass before any branch is merged.
         # run_kat.sh drives simulator (Spike, also in CI; --qemu optional) and diffs against .rsp
@@ -590,9 +553,6 @@ foreach(LEVEL ${SECURITY_LEVELS})
             "-T${LINKER_SCRIPT}"
             "-Wl,-Map=${CMAKE_BINARY_DIR}/${BENCH_TARGET}.map"
         )
-        if(VARIANT_REF_PROFILE)
-            hqc_apply_ref_pgo(${BENCH_TARGET})
-        endif()
         add_custom_target(run_${BENCH_TARGET}
             COMMAND ${BENCH_SIM_RUNNER} ${BENCH_SIM_ARGS} $<TARGET_FILE:${BENCH_TARGET}>
             DEPENDS ${BENCH_TARGET}
@@ -643,9 +603,6 @@ foreach(LEVEL ${SECURITY_LEVELS})
             "-T${LINKER_SCRIPT}"
             "-Wl,-Map=${CMAKE_BINARY_DIR}/${POLYMUL_BENCH_TARGET}.map"
         )
-        if(VARIANT_REF_PROFILE)
-            hqc_apply_ref_pgo(${POLYMUL_BENCH_TARGET})
-        endif()
         add_custom_target(run_${POLYMUL_BENCH_TARGET}
             COMMAND ${BENCH_SIM_RUNNER} ${BENCH_SIM_ARGS} $<TARGET_FILE:${POLYMUL_BENCH_TARGET}>
             DEPENDS ${POLYMUL_BENCH_TARGET}

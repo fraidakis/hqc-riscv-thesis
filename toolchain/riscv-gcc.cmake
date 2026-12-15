@@ -73,7 +73,6 @@ set(RISCV_COMMON_FLAGS
   "${RISCV_OPT_LEVEL}"
   "-g"
   "-gdwarf-4"
-  "-fno-lto"
   "-mno-relax"
   "-ffreestanding"
   "-fno-tree-vectorize"
@@ -93,8 +92,8 @@ set(CMAKE_EXE_LINKER_FLAGS_INIT "-Wl,--gc-sections -nostartfiles -nostdlib")
 # GCC cross-detection is more reliable than Clang's, but force-appending ensures
 # the critical ISA/ABI flags are never dropped in edge cases (e.g. CMake
 # re-testing the compiler with its own default flags).
-string(APPEND CMAKE_C_FLAGS " -march=${RISCV_MARCH} -mabi=${RISCV_MABI} -mcmodel=medany ${RISCV_OPT_LEVEL} -g -gdwarf-4 -ffreestanding -fno-lto -mno-relax -fno-tree-vectorize")
-string(APPEND CMAKE_CXX_FLAGS " -march=${RISCV_MARCH} -mabi=${RISCV_MABI} -mcmodel=medany ${RISCV_OPT_LEVEL} -g -gdwarf-4 -ffreestanding -fno-lto -mno-relax -fno-tree-vectorize -fno-exceptions -fno-rtti")
+string(APPEND CMAKE_C_FLAGS " -march=${RISCV_MARCH} -mabi=${RISCV_MABI} -mcmodel=medany ${RISCV_OPT_LEVEL} -g -gdwarf-4 -ffreestanding -mno-relax -fno-tree-vectorize")
+string(APPEND CMAKE_CXX_FLAGS " -march=${RISCV_MARCH} -mabi=${RISCV_MABI} -mcmodel=medany ${RISCV_OPT_LEVEL} -g -gdwarf-4 -ffreestanding -mno-relax -fno-tree-vectorize -fno-exceptions -fno-rtti")
 string(APPEND CMAKE_ASM_FLAGS " -march=${RISCV_MARCH} -mabi=${RISCV_MABI}")
 
 # Explicit linker flags for bare-metal sysroot and libraries.

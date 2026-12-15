@@ -13,8 +13,7 @@
 #   3. Ablation studies: scalar, vector RVV, decode RVV, Zvbc decode (sim + hw)
 #   4. VLEN scaling sweep (sim only, vector variants)
 #   5. Compiler comparison (hw: GCC vs Clang)
-#   6. LTO/PGO comparison (hw: scalar variants)
-#   7. Profiling: traces (sim), counters + hotspots + isa-mix + annotate (hw)
+#   6. Profiling: traces (sim), counters + hotspots + isa-mix + annotate (hw)
 #
 # Usage:
 #   ./scripts/bench/run_full_analysis.sh [--quality dev|publish] [--remote HOST] [--local]
@@ -207,14 +206,6 @@ for variant in scalar_zb vector_rvv; do
     run "${SCRIPT_DIR}/run_compiler_compare.sh" --variant "$variant" --quality "$QUALITY" "${REMOTE_ARGS[@]+"${REMOTE_ARGS[@]}"}"
 done
 
-section "20. HARDWARE: LTO/PGO Comparison"
-
-for polymul in scalar_ref scalar_zb; do
-    for level in 128 192 256; do
-        run "${SCRIPT_DIR}/run_hw_lto_pgo_compare.sh" --polymul "$polymul" --level "$level" --mode "$QUALITY"
-    done
-done
-
 fi  # end SKIP_HW
 
 
@@ -224,25 +215,25 @@ fi  # end SKIP_HW
 
 if [[ $SKIP_HW -eq 0 && $SKIP_PROFILE -eq 0 ]]; then
 
-section "21. HARDWARE PROFILING: Counters (EXTENDED perf_event_open)"
+section "20. HARDWARE PROFILING: Counters (EXTENDED perf_event_open)"
 
 for variant in scalar_zb vector_rvv; do
     run "${SCRIPT_DIR}/run_profile.sh" --platform hw --counters --variant "$variant" --level all --component all --quality "$QUALITY" "${REMOTE_ARGS[@]+"${REMOTE_ARGS[@]}"}"
 done
 
-section "22. HARDWARE PROFILING: Hotspots (perf record task-clock)"
+section "21. HARDWARE PROFILING: Hotspots (perf record task-clock)"
 
 for variant in scalar_zb vector_rvv; do
     run "${SCRIPT_DIR}/run_profile.sh" --platform hw --hotspots --variant "$variant" --level all --component all "${REMOTE_ARGS[@]+"${REMOTE_ARGS[@]}"}"
 done
 
-section "23. HARDWARE PROFILING: ISA Instruction Mix (objdump)"
+section "22. HARDWARE PROFILING: ISA Instruction Mix (objdump)"
 
 for variant in scalar_zb vector_rvv; do
     run "${SCRIPT_DIR}/run_profile.sh" --platform hw --isa-mix --variant "$variant" --level all --component all "${REMOTE_ARGS[@]+"${REMOTE_ARGS[@]}"}"
 done
 
-section "24. HARDWARE PROFILING: Annotate (perf annotate top functions)"
+section "23. HARDWARE PROFILING: Annotate (perf annotate top functions)"
 
 for variant in scalar_zb vector_rvv; do
     run "${SCRIPT_DIR}/run_profile.sh" --platform hw --annotate --variant "$variant" --level all --component all "${REMOTE_ARGS[@]+"${REMOTE_ARGS[@]}"}"

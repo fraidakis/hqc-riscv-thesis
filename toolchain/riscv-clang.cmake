@@ -111,7 +111,6 @@ set(RISCV_COMMON_FLAGS
   "${RISCV_OPT_LEVEL}"
   "-g"
   "-gdwarf-4"
-  "-fno-lto"
   "-mno-relax"
   "-ffreestanding"
   "-fno-tree-vectorize"
@@ -143,7 +142,6 @@ set(RISCV_FORCE_FLAGS
   " -g"
   " -gdwarf-4"
   " -ffreestanding"
-  " -fno-lto"
   " -mno-relax"
   " -fno-tree-vectorize"
 )

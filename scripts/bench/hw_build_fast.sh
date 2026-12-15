@@ -33,7 +33,7 @@
 #   BUILD_CPUS  taskset CPU list (default: this process's allowed CPUs minus TIMING_CORES)
 #   TIMING_CORES cores the timing scripts pin to (default: CORES, else "3 7", as
 #               scripts/experiments/lib_exp.sh; the old TIMING_CORE=7 still works)
-#   VERIFY      auto (default: first tag + first LTO tag) | all | none | "TAG ..."
+#   VERIFY      auto (default: first tag) | all | none | "TAG ..."
 #   FRESH=1     empty the object cache first (it persists across runs; keys
 #               include the compiler identity, so a toolchain change misses)
 #   FORCE=1     build even though a timing job seems active
@@ -211,11 +211,7 @@ echo "# binaries done ($(el))"
 case $VERIFY in
   none) VT="" ;;
   all)  VT=$TAGS ;;
-  auto) VT=${TAGS%% *}
-        for T in $TAGS; do
-          if grep -q -- "-flto" "$ST"/plan/$T.*.kem "$ST"/plan/$T.*.mul 2>/dev/null; then
-            [[ " $VT " == *" $T "* ]] || VT+=" $T"; break; fi
-        done ;;
+  auto) VT=${TAGS%% *} ;;
   *)    VT=$VERIFY ;;
 esac
 verify_tag() {  # T L

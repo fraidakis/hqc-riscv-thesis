@@ -22,7 +22,7 @@
  *    declares Zkt but not Zbkb, so -march=..._zbkb is not an option. The
  *    permutation needs Zbb only for rori and andn (both on the Zkt list), so it
  *    alone carries target("arch=+zbb"). GCC does not inline a Zbb function
- *    into a caller compiled without it (also under LTO); the permutation is
+ *    into a caller compiled without it; the permutation is
  *    large and called from several places, so it is out of line anyway.
  *    scripts/ci/check_zvkt.py --scalar verifies the whole binary.
  *

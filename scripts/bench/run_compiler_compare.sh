@@ -229,18 +229,10 @@ run_one_hw() {
     local extra_args="KECCAK=${KECCAK_IMPL} DECODE=${DECODE_IMPL}"
     local build_log
 
-    # ── LTO configuration ────────────────────────────────────────────────────────
-    # Makefile.hw auto-detects: LTO=1 for scalar variants, LTO=0 for vector
-    # variants (GCC 14 ICEs on RVV intrinsics + -flto). Don't override here —
-    # let the Makefile's auto-detection handle it.
-    # Clang LTO requires lld (installed as lld-20); Makefile.hw adds -fuse-ld=lld
-    # automatically when CC=clang and LTO=1.
-    local lto_args=""
-
     # Clean and rebuild with the specified compiler + opt level.
     # OPT= overrides the Makefile's default O3; EXTRA_CFLAGS stays untouched
     # so the Makefile retains full control of variant-specific flags.
-    if ! build_log=$(run_cmd "cd $dir && make -f Makefile.hw SUITE=bench LEVEL=$level POLYMUL=$MUL_VARIANT MODE=$make_mode EXTENDED=1 ${lto_args} CC=$compiler OPT=${opt} $extra_args clean >/dev/null 2>&1; make -f Makefile.hw SUITE=bench LEVEL=$level POLYMUL=$MUL_VARIANT MODE=$make_mode EXTENDED=1 ${lto_args} CC=$compiler OPT=${opt} $extra_args kem 2>&1" 2>&1); then
+    if ! build_log=$(run_cmd "cd $dir && make -f Makefile.hw SUITE=bench LEVEL=$level POLYMUL=$MUL_VARIANT MODE=$make_mode EXTENDED=1 CC=$compiler OPT=${opt} $extra_args clean >/dev/null 2>&1; make -f Makefile.hw SUITE=bench LEVEL=$level POLYMUL=$MUL_VARIANT MODE=$make_mode EXTENDED=1 CC=$compiler OPT=${opt} $extra_args kem 2>&1" 2>&1); then
         echo "${compiler},-${opt},${level},${VARIANT_CSV_NAME},FAIL,,,build-hw/bench_hw_kem_hqc${level}_${MUL_VARIANT},build_failed" >> "$CSV_OUT"
         echo "FAIL (build)"
         return 1
