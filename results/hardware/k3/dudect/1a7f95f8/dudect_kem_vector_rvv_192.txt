@@ -1,0 +1,15 @@
+# 2026-12-15 21:25:07 Athens core=3 load=4.39 bin=build-dudect/dudect_kem_hqc192_vector_rvv n_max=1000000
+[dudect] target=crypto_kem_dec variant=vector_rvv level=192
+[dudect] N_MAX=1000000 BATCH_SIZE=10000 T_THRESHOLD=4.5 PERCENTILE=95
+[dudect] WARNING: CPU governor is 'userspace', not 'performance'.
+  Run: echo performance | sudo tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor
+[dudect] perf counters validated (test: 7876 cycles)
+[dudect] PRNG seed: e726a49f8b59d209 d3683f6b0a5fe17b 1aef076fe20d0b0a 86fb2b26dfa58d65
+[dudect] Class A: fixed (sk, pk, ct) generated
+[dudect] Class B: fresh keypair + encaps
+[dudect] input buffers: sk=43 MB, ct=85 MB
+[dudect] CSV output: /home/users/ifraidakis/final-k3-1a7f95f8/dudect/kem-vector_rvv-192/dudect_kem_hqc192_vector_rvv.csv
+[dudect] warm-up batch completed (discarded)
+[dudect] batch   1: n=  10000  t1= 48.440  t2= 60.814
+
+[dudect] RESULT: LEAKAGE DETECTED (target=crypto_kem_dec variant=vector_rvv level=192 n=10000 t1=48.440 t2=60.814)

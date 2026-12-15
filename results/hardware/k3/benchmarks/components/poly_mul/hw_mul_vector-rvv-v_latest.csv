@@ -1,0 +1,16 @@
+# date: 2026-12-16 00:21
+# commit: 1a7f95f
+# variant: vector_rvv_V
+# platform: k3
+# board: SpacemiT K3 (X100 core 7, VLEN=256), shared cloud host, no sudo/isolation
+# n_iter: 10000
+# n_warmup: 100
+# mode: publish
+# isolation_irq: off
+# isolation_aslr: off
+# isolation_isolcpus: off
+# isolation_core: 7
+level,op,iterations,min_cycles,p25_cycles,median_cycles,p75_cycles,iqr_cycles,max_cycles,instret
+128,vect_mul,10000,43002,43115,43128,43143,28,50206,123690
+192,vect_mul,10000,130078,130228,130256,130285,57,137635,371818
+256,vect_mul,10000,263040,263323,263398,263513,190,271020,823803

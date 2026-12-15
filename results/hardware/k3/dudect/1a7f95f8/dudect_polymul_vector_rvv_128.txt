@@ -1,0 +1,111 @@
+# 2026-12-15 21:28:44 Athens core=3 load=4.29 bin=build-dudect/dudect_polymul_hqc128_vector_rvv n_max=1000000
+[dudect] target=vect_mul variant=vector_rvv level=128
+[dudect] N_MAX=1000000 BATCH_SIZE=10000 T_THRESHOLD=4.5 PERCENTILE=95
+[dudect] WARNING: CPU governor is 'userspace', not 'performance'.
+  Run: echo performance | sudo tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor
+[dudect] perf counters validated (test: 7738 cycles)
+[dudect] PRNG seed: b61c9caf63b9ee45 e73c977402632552 04690d5618bfc4e2 c4fdaef4d532e034
+[dudect] CSV output: /home/users/ifraidakis/final-k3-1a7f95f8/dudect/polymul-vector_rvv-128/dudect_polymul_hqc128_vector_rvv.csv
+[dudect] warm-up batch completed (discarded)
+[dudect] batch   1: n=  10000  t1=  1.777  t2=  1.434
+[dudect] batch   2: n=  20000  t1=  0.615  t2=  1.269
+[dudect] batch   3: n=  30000  t1=  0.536  t2=  0.961
+[dudect] batch   4: n=  40000  t1=  0.291  t2=  0.953
+[dudect] batch   5: n=  50000  t1=  0.398  t2=  1.489
+[dudect] batch   6: n=  60000  t1= -0.056  t2=  0.977
+[dudect] batch   7: n=  70000  t1= -0.550  t2=  0.917
+[dudect] batch   8: n=  80000  t1= -0.264  t2=  0.674
+[dudect] batch   9: n=  90000  t1= -0.762  t2=  0.029
+[dudect] batch  10: n= 100000  t1= -0.567  t2= -0.070
+[dudect] batch  11: n= 110000  t1= -0.604  t2= -0.004
+[dudect] batch  12: n= 120000  t1= -0.017  t2=  0.130
+[dudect] batch  13: n= 130000  t1= -0.206  t2= -0.402
+[dudect] batch  14: n= 140000  t1= -0.446  t2= -0.281
+[dudect] batch  15: n= 150000  t1= -0.493  t2= -0.336
+[dudect] batch  16: n= 160000  t1= -0.830  t2= -0.530
+[dudect] batch  17: n= 170000  t1= -0.517  t2= -0.073
+[dudect] batch  18: n= 180000  t1= -0.524  t2=  0.114
+[dudect] batch  19: n= 190000  t1= -0.380  t2=  0.390
+[dudect] batch  20: n= 200000  t1= -0.462  t2=  0.316
+[dudect] batch  21: n= 210000  t1= -0.607  t2=  0.374
+[dudect] batch  22: n= 220000  t1= -0.399  t2=  0.581
+[dudect] batch  23: n= 230000  t1= -0.420  t2=  0.414
+[dudect] batch  24: n= 240000  t1= -0.615  t2=  0.238
+[dudect] batch  25: n= 250000  t1= -0.484  t2=  0.307
+[dudect] batch  26: n= 260000  t1= -0.371  t2=  0.435
+[dudect] batch  27: n= 270000  t1= -0.642  t2=  0.166
+[dudect] batch  28: n= 280000  t1= -0.441  t2=  0.428
+[dudect] batch  29: n= 290000  t1= -0.383  t2=  0.297
+[dudect] batch  30: n= 300000  t1= -0.141  t2=  0.495
+[dudect] batch  31: n= 310000  t1= -0.042  t2=  0.263
+[dudect] batch  32: n= 320000  t1=  0.127  t2=  0.584
+[dudect] batch  33: n= 330000  t1=  0.056  t2=  0.387
+[dudect] batch  34: n= 340000  t1=  0.308  t2=  0.582
+[dudect] batch  35: n= 350000  t1=  0.613  t2=  0.681
+[dudect] batch  36: n= 360000  t1=  0.356  t2=  0.320
+[dudect] batch  37: n= 370000  t1=  0.192  t2=  0.258
+[dudect] batch  38: n= 380000  t1= -0.005  t2=  0.357
+[dudect] batch  39: n= 390000  t1=  0.215  t2=  0.613
+[dudect] batch  40: n= 400000  t1=  0.238  t2=  0.634
+[dudect] batch  41: n= 410000  t1=  0.001  t2=  0.659
+[dudect] batch  42: n= 420000  t1= -0.154  t2=  0.516
+[dudect] batch  43: n= 430000  t1= -0.141  t2=  0.772
+[dudect] batch  44: n= 440000  t1= -0.235  t2=  0.728
+[dudect] batch  45: n= 450000  t1= -0.081  t2=  0.827
+[dudect] batch  46: n= 460000  t1=  0.035  t2=  1.076
+[dudect] batch  47: n= 470000  t1=  0.047  t2=  0.966
+[dudect] batch  48: n= 480000  t1=  0.082  t2=  1.084
+[dudect] batch  49: n= 490000  t1=  0.157  t2=  1.079
+[dudect] batch  50: n= 500000  t1=  0.155  t2=  1.224
+[dudect] batch  51: n= 510000  t1=  0.219  t2=  1.416
+[dudect] batch  52: n= 520000  t1=  0.261  t2=  1.316
+[dudect] batch  53: n= 530000  t1=  0.345  t2=  1.185
+[dudect] batch  54: n= 540000  t1=  0.344  t2=  1.169
+[dudect] batch  55: n= 550000  t1=  0.343  t2=  1.286
+[dudect] batch  56: n= 560000  t1=  0.357  t2=  1.380
+[dudect] batch  57: n= 570000  t1=  0.371  t2=  1.392
+[dudect] batch  58: n= 580000  t1=  0.437  t2=  1.280
+[dudect] batch  59: n= 590000  t1=  0.522  t2=  1.562
+[dudect] batch  60: n= 600000  t1=  0.320  t2=  1.412
+[dudect] batch  61: n= 610000  t1=  0.290  t2=  1.472
+[dudect] batch  62: n= 620000  t1=  0.471  t2=  1.594
+[dudect] batch  63: n= 630000  t1=  0.392  t2=  1.518
+[dudect] batch  64: n= 640000  t1=  0.398  t2=  1.635
+[dudect] batch  65: n= 650000  t1=  0.571  t2=  1.778
+[dudect] batch  66: n= 660000  t1=  0.615  t2=  1.676
+[dudect] batch  67: n= 670000  t1=  0.598  t2=  1.793
+[dudect] batch  68: n= 680000  t1=  0.611  t2=  1.752
+[dudect] batch  69: n= 690000  t1=  0.931  t2=  1.890
+[dudect] batch  70: n= 700000  t1=  0.969  t2=  1.736
+[dudect] batch  71: n= 710000  t1=  1.122  t2=  1.722
+[dudect] batch  72: n= 720000  t1=  1.142  t2=  1.640
+[dudect] batch  73: n= 730000  t1=  1.251  t2=  1.661
+[dudect] batch  74: n= 740000  t1=  1.344  t2=  1.804
+[dudect] batch  75: n= 750000  t1=  1.432  t2=  1.669
+[dudect] batch  76: n= 760000  t1=  1.509  t2=  1.824
+[dudect] batch  77: n= 770000  t1=  1.408  t2=  1.651
+[dudect] batch  78: n= 780000  t1=  1.362  t2=  1.539
+[dudect] batch  79: n= 790000  t1=  1.416  t2=  1.466
+[dudect] batch  80: n= 800000  t1=  1.556  t2=  1.617
+[dudect] batch  81: n= 810000  t1=  1.450  t2=  1.448
+[dudect] batch  82: n= 820000  t1=  1.602  t2=  1.537
+[dudect] batch  83: n= 830000  t1=  1.577  t2=  1.477
+[dudect] batch  84: n= 840000  t1=  1.546  t2=  1.456
+[dudect] batch  85: n= 850000  t1=  1.539  t2=  1.440
+[dudect] batch  86: n= 860000  t1=  1.570  t2=  1.422
+[dudect] batch  87: n= 870000  t1=  1.356  t2=  1.358
+[dudect] batch  88: n= 880000  t1=  1.620  t2=  1.458
+[dudect] batch  89: n= 890000  t1=  1.661  t2=  1.411
+[dudect] batch  90: n= 900000  t1=  1.628  t2=  1.421
+[dudect] batch  91: n= 910000  t1=  1.531  t2=  1.440
+[dudect] batch  92: n= 920000  t1=  1.424  t2=  1.318
+[dudect] batch  93: n= 930000  t1=  1.430  t2=  1.262
+[dudect] batch  94: n= 940000  t1=  1.520  t2=  1.287
+[dudect] batch  95: n= 950000  t1=  1.499  t2=  1.407
+[dudect] batch  96: n= 960000  t1=  1.345  t2=  1.270
+[dudect] batch  97: n= 970000  t1=  1.284  t2=  1.247
+[dudect] batch  98: n= 980000  t1=  1.314  t2=  1.337
+[dudect] batch  99: n= 990000  t1=  1.294  t2=  1.237
+[dudect] batch 100: n=1000000  t1=  1.143  t2=  1.119
+
+[dudect] RESULT: no leakage detected (target=vect_mul variant=vector_rvv level=128 n=1000000 t1=1.143 t2=1.119)

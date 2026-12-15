@@ -1,0 +1,16 @@
+# date: 2026-12-16 00:19
+# commit: 1a7f95f
+# variant: scalar_zb_A
+# platform: k3
+# board: SpacemiT K3 (X100 core 7, VLEN=256), shared cloud host, no sudo/isolation
+# n_iter: 10000
+# n_warmup: 100
+# mode: publish
+# isolation_irq: off
+# isolation_aslr: off
+# isolation_isolcpus: off
+# isolation_core: 7
+level,op,iterations,min_cycles,p25_cycles,median_cycles,p75_cycles,iqr_cycles,max_cycles,instret
+128,vect_mul,10000,146942,147838,148095,148603,765,157968,446194
+192,vect_mul,10000,453052,456726,457903,461008,4282,487630,1375894
+256,vect_mul,10000,901411,903315,929454,930826,27511,952076,2879030
