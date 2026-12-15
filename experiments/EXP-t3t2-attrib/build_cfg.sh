@@ -29,6 +29,8 @@ for t in $TARGETS; do
     split)
         cmd=$(make -B -n "${MKA[@]}" kem | grep -E "^${CC:-gcc} " | head -1)
         cmd=${cmd/tests\/bench\/bench_kem.c/$D/kem_split.c}
+        # message-only RS decoders (src/decode/) link no fft.c: don't wrap fft there
+        [[ $cmd == *fft.c* ]] || cmd+=" -DSPLIT_NO_FFT=1"
         cmd=$(sed -E "s# -o [^ ]+# -o $OUT/kem_split_hqc$L#" <<<"$cmd")
         echo "$cmd $WRAPF -DSPLIT_TAG=\\\"$TAG\\\"" >"$OUT/build_split.cmd"
         eval "$cmd $WRAPF -DSPLIT_TAG=\\\"$TAG\\\"" ;;
