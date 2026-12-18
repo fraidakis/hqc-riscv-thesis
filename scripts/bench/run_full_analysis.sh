@@ -88,15 +88,15 @@ if [[ $SKIP_SIM -eq 0 ]]; then
 
 section "1. SIMULATION: KEM Benchmarks"
 
-# KEM: scalar_zb, vector_rvv, vector_zvk — all levels
-for variant in scalar_zb vector_rvv vector_zvk; do
+# KEM: the vendor baseline and the three optimized variants — all levels
+for variant in scalar_ref scalar_zb vector_rvv vector_zvk; do
     run "${SCRIPT_DIR}/run_bench.sh" --platform sim --mode kem --variant "$variant" --level all
 done
 
 section "2. SIMULATION: Component Benchmarks (polymul)"
 
-# Polymul: scalar_zb, vector_rvv, vector_zvk — all levels
-for variant in scalar_zb vector_rvv vector_zvk; do
+# Polymul: the vendor baseline and the three optimized variants — all levels
+for variant in scalar_ref scalar_zb vector_rvv vector_zvk; do
     run "${SCRIPT_DIR}/run_bench.sh" --platform sim --mode mul --variant "$variant" --level all
 done
 
@@ -109,8 +109,9 @@ done
 
 section "4. SIMULATION: Component Benchmarks (decode)"
 
-# Decode: all implementations
-for impl in ref scalar_zb rvv zvbc rm_rvv_E rm_rvv_EH rm_rvv_EHP; do
+# Decode: the shipped implementations (the rm_rvv_* ablation builds use the old per-codeword
+# RVV RM decoder, reed_muller_rvv_ablation.c, which no variant ships since EXP-rm-rvv-batch)
+for impl in ref scalar_zb rvv zvbc; do
     run "${SCRIPT_DIR}/run_bench.sh" --platform sim --mode decode --decode "$impl" --level all
 done
 
@@ -122,13 +123,9 @@ section "6. SIMULATION: Ablation Studies (polymul vector RVV)"
 
 run "${SCRIPT_DIR}/run_ablation.sh" --mode mul --vector_rvv --sim --level all
 
-section "7. SIMULATION: Ablation Studies (decode RVV)"
-
-run "${SCRIPT_DIR}/run_ablation.sh" --mode decode --decode_rvv --sim --level all
-
-section "8. SIMULATION: Ablation Studies (decode Zvbc)"
-
-run "${SCRIPT_DIR}/run_ablation.sh" --mode decode --zvbc_decode --sim --level all
+# (Steps 7-8, the RVV/Zvbc decode ablations, were removed 2026-12-18: they built per-function
+# ablations of decoders that are no longer shipped. The decoder steps are now whole-decoder
+# comparisons: step 4 above, and the K3 kem_split of EXP-t3t2-attrib.)
 
 section "9. SIMULATION: VLEN Scaling Sweep"
 
@@ -180,7 +177,7 @@ done
 
 section "14. HARDWARE: Component Benchmarks (decode)"
 
-for impl in ref scalar_zb rvv rm_rvv_E rm_rvv_EH rm_rvv_EHP; do
+for impl in ref scalar_zb rvv zvbc; do
     run "${SCRIPT_DIR}/run_bench.sh" --platform hw --mode decode --decode "$impl" --level all --quality "$QUALITY" "${REMOTE_ARGS[@]+"${REMOTE_ARGS[@]}"}"
 done
 
@@ -192,13 +189,7 @@ section "16. HARDWARE: Ablation Studies (polymul vector RVV)"
 
 run "${SCRIPT_DIR}/run_ablation.sh" --mode mul --vector_rvv --hw --level all --quality "$QUALITY" "${REMOTE_ARGS[@]+"${REMOTE_ARGS[@]}"}"
 
-section "17. HARDWARE: Ablation Studies (decode RVV)"
-
-run "${SCRIPT_DIR}/run_ablation.sh" --mode decode --decode_rvv --hw --level all --quality "$QUALITY" "${REMOTE_ARGS[@]+"${REMOTE_ARGS[@]}"}"
-
-section "18. HARDWARE: Ablation Studies (decode Zvbc — sim only, hw n/a)"
-# Zvbc decode ablation: sim only (BPI-F3 doesn't have Zvbc)
-echo "  (Zvbc decode ablation is sim-only — already done in Part 1)"
+# (Steps 17-18, the hardware decode ablations, were removed 2026-12-18; see steps 7-8.)
 
 section "19. HARDWARE: Compiler Comparison (GCC vs Clang)"
 
