@@ -20,7 +20,7 @@
 #   run_vlen_sweep.sh --variant vector_zvk
 #   run_vlen_sweep.sh --variant vector_rvv --level 128
 #   run_vlen_sweep.sh --variant all --level all
-#   run_vlen_sweep.sh --variant vector_zvk --vlens "256 512 1024"
+#   run_vlen_sweep.sh --variant vector_rvv --vlens "256 512 1024"
 
 set -euo pipefail
 
@@ -42,7 +42,8 @@ Required:
 
 Options:
   --level LEVEL       Security level: 128, 192, 256, or all (default: all)
-  --vlens "V1 V2…"   Space-separated VLEN values to sweep (default: "256 512 1024 2048")
+  --vlens "V1 V2…"   Space-separated VLEN values to sweep (default: "256 512 1024 2048";
+                     vector_zvk: "128 256 512", the only VLENs its fused leaves exist for)
   --keccak IMPL       Keccak override (ref | opt); auto-mapped from variant if omitted
   --decode IMPL       Decode override (ref | rvv | zvbc); auto-mapped from variant if omitted
   --timeout SECS      Per-VLEN Spike timeout in seconds (default: 3, env: SPIKE_TIMEOUT)
@@ -73,14 +74,14 @@ Examples:
   run_vlen_sweep.sh --variant vector_zvk
   run_vlen_sweep.sh --variant vector_rvv --level 128
   run_vlen_sweep.sh --variant all --level all
-  run_vlen_sweep.sh --variant vector_zvk --vlens "256 512 1024"
+  run_vlen_sweep.sh --variant vector_rvv --vlens "256 512 1024"
 EOF
 }
 
 # ── Defaults ─────────────────────────────────────────────────────────────────
 VARIANT=""
 LEVEL="all"
-VLENS="256 512 1024 2048"
+VLENS=""
 KECCAK_IMPL_ARG=""
 DECODE_IMPL_ARG=""
 
@@ -152,6 +153,12 @@ while [[ $# -gt 0 ]]; do
             ;;
     esac
 done
+
+# vector_zvk generates its fused leaf shapes per VLEN and supports only 128/256/512
+# (src/mult/karatsuba_zvbc/gf2x_vclmul.c: #error otherwise).
+if [[ -z "$VLENS" ]]; then
+    if [[ "$VARIANT" == vector_zvk ]]; then VLENS="128 256 512"; else VLENS="256 512 1024 2048"; fi
+fi
 
 # ── Validation ───────────────────────────────────────────────────────────────
 
