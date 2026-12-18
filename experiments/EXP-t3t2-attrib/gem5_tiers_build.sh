@@ -5,6 +5,9 @@
 #   T1lto scalar_zb  : same, -flto (historical: LTO left Makefile.hw on 2026-12-14, EXP-lto); _plain only
 #   T2    vector_rvv : karatsuba_rvv + RVV RM + scalar RS, rv64gcv_zbc_zba
 #   T3    vector_zvk : karatsuba_zvbc (fused Zvbc/Comba) + RVV RM + scalar RS, rv64gcv_zbc_zba_zvbc
+#   T3RW  the row-wise Zvbc leaf (vector_zvk before EXP-zvbc-comba, the first Zvbc design;
+#         experiments/dropped/snapshots/karatsuba_zvbc_pre_comba/) + RVV RM + scalar RS,
+#         rv64gcv_zbc_zba_zvbc, for the paper's row-wise vs RVV-step comparison
 #   REF   scalar_ref : vendor gf2x.c + vendor RM/RS/FFT + vendor fips202.c, rv64gc_zbc_zbb_zbs,
 #                      -DHQC_REF_SUPPORT_WRITE=1 (= Makefile.hw scalar_ref); FFT wrapped in the split
 #
@@ -39,6 +42,8 @@ case $TAG in
   T1lto) M=rv64gc_zbc;           P=src/mult/karatsuba_zbc/gf2x_clmul.c;   X=""; DS=$DSC; LTO=-flto; ONLY_PLAIN=1 ;;
   T2)    M=rv64gcv_zbc_zba;      P=src/mult/karatsuba_rvv/gf2x_clmul.c;   X=""; DS=$DV ;;
   T3)    M=rv64gcv_zbc_zba_zvbc; P=src/mult/karatsuba_zvbc/gf2x_vclmul.c; X="-DHQC_POLYMUL_ZVBC=1"; DS=$DV ;;
+  T3RW)  M=rv64gcv_zbc_zba_zvbc; P=experiments/dropped/snapshots/karatsuba_zvbc_pre_comba/gf2x_vclmul.c
+         X="-DHQC_POLYMUL_ZVBC=1"; DS=$DV ;;
   REF)   M=rv64gc_zbc_zbb_zbs;   P=$R/src/ref/gf2x.c;                    X="-DHQC_REF_SUPPORT_WRITE=1"
          DS="$R/src/ref/reed_muller.c $R/src/ref/reed_solomon.c $R/src/common/fft.c"
          KEC=$R/lib/fips202/fips202.c; NOFFT=""; XW="fft fft_retrieve_error_poly" ;;
