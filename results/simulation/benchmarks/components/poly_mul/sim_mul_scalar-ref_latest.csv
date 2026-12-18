@@ -1,7 +1,7 @@
-# date: 2026-06-30 22:27
-# commit: bdd9cf4
+# date: 2026-12-18 20:55
+# commit: 035d354a
 # Multiplication variant: scalar_ref
 level,op,instructions,codesize
-128,vect_mul,18504302,5054
-192,vect_mul,56292809,5090
-256,vect_mul,139222953,4298
+128,vect_mul,18504302,5696
+192,vect_mul,56292809,5732
+256,vect_mul,139222953,4940

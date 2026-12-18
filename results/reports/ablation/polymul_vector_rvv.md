@@ -1,6 +1,6 @@
 # Vector RVV Ablation Study (Tier 2)
 
-Generated: 2026-06-30 22:45
+Generated: 2026-12-18 20:56
 Platform: BPI-F3 (SpacemiT K1 X60)
 Quality: dev
 
@@ -46,7 +46,7 @@ Optimizations (layered incrementally on top of scalar_zb):
 
 | Level | `scalar_zb` (Tier 1) | `vector_rvv_V` (Tier 2) | RVV speedup |
 |-------|---------------------:|----------------------:|------------:|
-| HQC-128 | 182,726 | 148,479 | ×1.23 |
-| HQC-192 | 570,293 | 449,808 | ×1.27 |
-| HQC-256 | 1,262,888 | 1,043,726 | ×1.21 |
+| HQC-128 | 147,540 | 123,927 | ×1.19 |
+| HQC-192 | 455,710 | 372,696 | ×1.22 |
+| HQC-256 | 1,014,312 | 1,116,826 | ×0.91 |
 

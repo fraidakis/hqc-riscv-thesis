@@ -1,7 +1,7 @@
-# date: 2026-06-30 18:03
-# commit: 088ce04
+# date: 2026-12-18 20:55
+# commit: 035d354a
 # Decode variant: scalar_zb
 level,op,instructions,codesize
-128,decode,604218,11582
-192,decode,859332,14468
-256,decode,1608746,19586
+128,decode,204601,21496
+192,decode,265135,22618
+256,decode,463965,26532

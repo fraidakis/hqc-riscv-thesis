@@ -1,7 +1,7 @@
-# date: 2026-06-30 22:26
-# commit: bdd9cf4
+# date: 2026-12-18 20:55
+# commit: 035d354a
 # Keccak variant: ref
 level,op,instructions,codesize
-128,keccak,758580,5860
-192,keccak,1505161,5822
-256,keccak,2360607,5908
+128,keccak,991086,12238
+192,keccak,2237732,11778
+256,keccak,3922285,11858

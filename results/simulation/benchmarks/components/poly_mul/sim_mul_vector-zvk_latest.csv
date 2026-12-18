@@ -1,7 +1,7 @@
-# date: 2026-06-30 22:26
-# commit: bdd9cf4
+# date: 2026-12-18 20:55
+# commit: 035d354a
 # Multiplication variant: vector_zvk
 level,op,instructions,codesize
-128,vect_mul,70070,6978
-192,vect_mul,207443,8074
-256,vect_mul,318972,9250
+128,vect_mul,92742,11558
+192,vect_mul,276939,12556
+256,vect_mul,631747,23462

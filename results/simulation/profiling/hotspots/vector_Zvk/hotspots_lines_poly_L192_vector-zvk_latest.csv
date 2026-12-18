@@ -1,251 +1,871 @@
-# date: 2026-06-30 22:32
-# commit: bdd9cf4
+# date: 2026-12-18 21:02
+# commit: 035d354a
 # variant: vector_zvk
 # level: 192
 function,instructions,percentage
-kmul_18 at karatsuba_zvbc_specialized_gen.h:113,11214,5.15
-kmul_18 at karatsuba_zvbc_specialized_gen.h:123,9612,4.42
-kmul_18 at karatsuba_zvbc_specialized_gen.h:91,6408,2.94
-kmul_18 at karatsuba_zvbc_specialized_gen.h:92,6408,2.94
-vclmul_leaf at gf2x_vclmul.c:219,5572,2.56
-vclmul_leaf at gf2x_vclmul.c:227,5572,2.56
-vclmul_leaf at gf2x_vclmul.c:235,5572,2.56
-vclmul_leaf at gf2x_vclmul.c:243,5572,2.56
-_start,5063,2.33
-vclmul_leaf at gf2x_vclmul.c:216,4244,1.95
-kmul_17 at karatsuba_zvbc_specialized_gen.h:51,4095,1.88
-vclmul_leaf at gf2x_vclmul.c:186 (discriminator 1),3984,1.83
-vclmul_leaf at gf2x_vclmul.c:194,3515,1.61
-kmul_18 at karatsuba_zvbc_specialized_gen.h:103,3204,1.47
-vclmul_leaf at gf2x_vclmul.c:176,2916,1.34
-vclmul_leaf at gf2x_vclmul.c:196,2786,1.28
-kmul_17 at karatsuba_zvbc_specialized_gen.h:61,2730,1.25
-vclmul_leaf at gf2x_vclmul.c:274,2656,1.22
-vclmul_leaf at gf2x_vclmul.c:193,2252,1.03
-reduce at gf2x_vclmul.c:295,2244,1.03
-reduce at gf2x_vclmul.c:292 (discriminator 1),2244,1.03
-vclmul_leaf at gf2x_vclmul.c:168,2187,1.00
-kmul_17 at karatsuba_zvbc_specialized_gen.h:27,2080,0.96
-kmul_17 at karatsuba_zvbc_specialized_gen.h:28,2080,0.96
-vclmul_leaf at gf2x_vclmul.c:140,1992,0.92
-kmul_18 at karatsuba_zvbc_specialized_gen.h:78,1780,0.82
-bench_init_random_poly at bench_common.h:94 (discriminator 1),1697,0.78
-vclmul_leaf at gf2x_vclmul.c:167,1458,0.67
-vclmul_leaf at gf2x_vclmul.c:169,1458,0.67
-vclmul_leaf at gf2x_vclmul.c:174,1458,0.67
-vclmul_leaf at gf2x_vclmul.c:187,1393,0.64
-vclmul_leaf at gf2x_vclmul.c:188,1393,0.64
-vclmul_leaf at gf2x_vclmul.c:189,1393,0.64
-vclmul_leaf at gf2x_vclmul.c:190,1393,0.64
-vclmul_leaf at gf2x_vclmul.c:192,1393,0.64
-vclmul_leaf at gf2x_vclmul.c:199,1393,0.64
-vclmul_leaf at gf2x_vclmul.c:200,1393,0.64
-vclmul_leaf at gf2x_vclmul.c:203,1393,0.64
-vclmul_leaf at gf2x_vclmul.c:217,1393,0.64
-vclmul_leaf at gf2x_vclmul.c:218,1393,0.64
-vclmul_leaf at gf2x_vclmul.c:204,1393,0.64
-vclmul_leaf at gf2x_vclmul.c:207,1393,0.64
-vclmul_leaf at gf2x_vclmul.c:208,1393,0.64
-vclmul_leaf at gf2x_vclmul.c:211,1393,0.64
-vclmul_leaf at gf2x_vclmul.c:220,1393,0.64
-vclmul_leaf at gf2x_vclmul.c:212,1393,0.64
-vclmul_leaf at gf2x_vclmul.c:221,1393,0.64
-vclmul_leaf at gf2x_vclmul.c:247,1393,0.64
-vclmul_leaf at gf2x_vclmul.c:224,1393,0.64
-vclmul_leaf at gf2x_vclmul.c:225,1393,0.64
-vclmul_leaf at gf2x_vclmul.c:226,1393,0.64
-vclmul_leaf at gf2x_vclmul.c:228,1393,0.64
-vclmul_leaf at gf2x_vclmul.c:229,1393,0.64
-vclmul_leaf at gf2x_vclmul.c:232,1393,0.64
-vclmul_leaf at gf2x_vclmul.c:233,1393,0.64
-vclmul_leaf at gf2x_vclmul.c:234,1393,0.64
-vclmul_leaf at gf2x_vclmul.c:236,1393,0.64
-vclmul_leaf at gf2x_vclmul.c:237,1393,0.64
-vclmul_leaf at gf2x_vclmul.c:240,1393,0.64
-vclmul_leaf at gf2x_vclmul.c:241,1393,0.64
-vclmul_leaf at gf2x_vclmul.c:242,1393,0.64
-vclmul_leaf at gf2x_vclmul.c:244,1393,0.64
-vclmul_leaf at gf2x_vclmul.c:245,1393,0.64
-vclmul_leaf at gf2x_vclmul.c:183,1328,0.61
-rvv_xor3_u64 at gf2x_vclmul.c:106,1306,0.60
-kmul_18 at karatsuba_zvbc_specialized_gen.h:125,1246,0.57
-kmul_17 at karatsuba_zvbc_specialized_gen.h:41,1235,0.57
-kmul_35 at karatsuba_zvbc_specialized_gen.h:277,1170,0.54
-bench_init_random_poly at bench_common.h:95,1129,0.52
-?? ??:0,992,0.46
-kmul_35 at karatsuba_zvbc_specialized_gen.h:305,975,0.45
-kmul_18 at karatsuba_zvbc_specialized_gen.h:86,890,0.41
-kmul_18 at karatsuba_zvbc_specialized_gen.h:96,890,0.41
-rvv_xor_u64 at gf2x_vclmul.c:78,872,0.40
-rvv_xor3_u64 at gf2x_vclmul.c:116,789,0.36
-vclmul_leaf at gf2x_vclmul.c:267,780,0.36
-rvv_xor3_u64 at gf2x_vclmul.c:101,756,0.35
-vclmul_leaf at gf2x_vclmul.c:154,729,0.33
-vclmul_leaf at gf2x_vclmul.c:153,729,0.33
-vclmul_leaf at gf2x_vclmul.c:156,729,0.33
-vclmul_leaf at gf2x_vclmul.c:157,729,0.33
-vclmul_leaf at gf2x_vclmul.c:159,729,0.33
-vclmul_leaf at gf2x_vclmul.c:157 (discriminator 1),729,0.33
-vclmul_leaf at gf2x_vclmul.c:158,729,0.33
-vclmul_leaf at gf2x_vclmul.c:155,729,0.33
-vclmul_leaf at gf2x_vclmul.c:165,729,0.33
-vclmul_leaf at gf2x_vclmul.c:179,729,0.33
-vclmul_leaf at gf2x_vclmul.c:171,729,0.33
-vclmul_leaf at gf2x_vclmul.c:172,729,0.33
-vclmul_leaf at gf2x_vclmul.c:177,729,0.33
-vclmul_leaf at gf2x_vclmul.c:178,729,0.33
-bench_init_sparse_poly at bench_common.h:118,685,0.31
-rvv_xor3_u64 at gf2x_vclmul.c:102,681,0.31
-rvv_xor3_u64 at gf2x_vclmul.c:103,681,0.31
-rvv_xor3_u64 at gf2x_vclmul.c:104,681,0.31
-rvv_xor3_u64 at gf2x_vclmul.c:117,681,0.31
-rvv_xor3_u64 at gf2x_vclmul.c:107,681,0.31
-rvv_xor3_u64 at gf2x_vclmul.c:118 (discriminator 1),681,0.31
-rvv_xor3_u64 at gf2x_vclmul.c:108,681,0.31
-rvv_xor3_u64 at gf2x_vclmul.c:114,681,0.31
-rvv_xor3_u64 at gf2x_vclmul.c:115,681,0.31
-rvv_xor3_u64 at gf2x_vclmul.c:120,681,0.31
-rvv_xor_u64 at gf2x_vclmul.c:79,666,0.31
-rvv_xor_u64 at gf2x_vclmul.c:80,666,0.31
-rvv_xor_u64 at gf2x_vclmul.c:81,666,0.31
-rvv_xor_u64 at gf2x_vclmul.c:86,666,0.31
-rvv_xor_u64 at gf2x_vclmul.c:83,666,0.31
-rvv_xor_u64 at gf2x_vclmul.c:84,666,0.31
-rvv_xor_u64 at gf2x_vclmul.c:82,666,0.31
-rvv_xor_u64 at gf2x_vclmul.c:82 (discriminator 1),666,0.31
-rvv_xor_u64 at gf2x_vclmul.c:85,666,0.31
-vclmul_leaf at gf2x_vclmul.c:186,664,0.31
-kmul_17 at karatsuba_zvbc_specialized_gen.h:70,650,0.30
-rvv_copy_u64 at gf2x_vclmul.c:59,647,0.30
-rvv_xor3_u64 at gf2x_vclmul.c:110,601,0.28
-rvv_xor3_u64 at gf2x_vclmul.c:111,601,0.28
-rvv_xor3_u64 at gf2x_vclmul.c:112,601,0.28
-vclmul_leaf at gf2x_vclmul.c:263,585,0.27
-reduce at gf2x_vclmul.c:293,561,0.26
-reduce at gf2x_vclmul.c:294 (discriminator 1),561,0.26
-reduce at gf2x_vclmul.c:294,561,0.26
-rvv_xor3_u64 at gf2x_vclmul.c:119 (discriminator 1),547,0.25
-vclmul_leaf at gf2x_vclmul.c:256,455,0.21
-vclmul_leaf at gf2x_vclmul.c:258,390,0.18
-vclmul_leaf at gf2x_vclmul.c:252 (discriminator 1),390,0.18
-kmul_35 at karatsuba_zvbc_specialized_gen.h:292,390,0.18
-kmul_18 at karatsuba_zvbc_specialized_gen.h:85,356,0.16
-rvv_xor_u64 at gf2x_vclmul.c:77,352,0.16
-rvv_xor3_u64 at gf2x_vclmul.c:100,336,0.15
-rvv_copy_u64 at gf2x_vclmul.c:60,333,0.15
-rvv_copy_u64 at gf2x_vclmul.c:61,333,0.15
-rvv_copy_u64 at gf2x_vclmul.c:65,333,0.15
-rvv_copy_u64 at gf2x_vclmul.c:63,333,0.15
-rvv_copy_u64 at gf2x_vclmul.c:62,333,0.15
-rvv_copy_u64 at gf2x_vclmul.c:64,333,0.15
-kmul_17 at karatsuba_zvbc_specialized_gen.h:21,325,0.15
-kmul_17 at karatsuba_zvbc_specialized_gen.h:34,325,0.15
-vclmul_leaf at gf2x_vclmul.c:255,260,0.12
-bench_init_sparse_poly at bench_common.h:117,234,0.11
-bench_init_sparse_poly at bench_common.h:116 (discriminator 1),232,0.11
-kmul_70 at karatsuba_zvbc_specialized_gen.h:437,228,0.10
-kmul_35 at karatsuba_zvbc_specialized_gen.h:284,195,0.09
-kmul_35 at karatsuba_zvbc_specialized_gen.h:285,195,0.09
-vclmul_leaf at gf2x_vclmul.c:253,195,0.09
-vclmul_leaf at gf2x_vclmul.c:254,195,0.09
-vclmul_leaf at gf2x_vclmul.c:260,195,0.09
-vclmul_leaf at gf2x_vclmul.c:261,195,0.09
-vclmul_leaf at gf2x_vclmul.c:271,195,0.09
-vclmul_leaf at gf2x_vclmul.c:264,195,0.09
-vclmul_leaf at gf2x_vclmul.c:265,195,0.09
-vclmul_leaf at gf2x_vclmul.c:268,195,0.09
-vclmul_leaf at gf2x_vclmul.c:269,195,0.09
-vclmul_leaf at gf2x_vclmul.c:252,195,0.09
-kmul_35 at karatsuba_zvbc_specialized_gen.h:295,195,0.09
-kmul_36 at karatsuba_zvbc_specialized_gen.h:311,192,0.09
-kmul_70 at karatsuba_zvbc_specialized_gen.h:445,190,0.09
-kmul_70 at karatsuba_zvbc_specialized_gen.h:460,171,0.08
-kmul_36 at karatsuba_zvbc_specialized_gen.h:319,160,0.07
-kmul_36 at karatsuba_zvbc_specialized_gen.h:334,144,0.07
-kmul_17 at karatsuba_zvbc_specialized_gen.h:17,130,0.06
-kmul_17 at karatsuba_zvbc_specialized_gen.h:22,130,0.06
-kmul_17 at karatsuba_zvbc_specialized_gen.h:30,130,0.06
-kmul_17 at karatsuba_zvbc_specialized_gen.h:31,130,0.06
-kmul_35 at karatsuba_zvbc_specialized_gen.h:289,130,0.06
-kmul_35 at karatsuba_zvbc_specialized_gen.h:290,130,0.06
-kmul_35 at karatsuba_zvbc_specialized_gen.h:304,130,0.06
-rvv_copy_u64 at gf2x_vclmul.c:58,121,0.06
-kmul_70 at karatsuba_zvbc_specialized_gen.h:450,114,0.05
-kmul_36 at karatsuba_zvbc_specialized_gen.h:324,96,0.04
-kmul_71 at karatsuba_zvbc_specialized_gen.h:466,96,0.04
-kmul_71 at karatsuba_zvbc_specialized_gen.h:474,88,0.04
-kmul_71 at karatsuba_zvbc_specialized_gen.h:494,72,0.03
-kmul_35 at karatsuba_zvbc_specialized_gen.h:281,65,0.03
-kmul_35 at karatsuba_zvbc_specialized_gen.h:279,65,0.03
-kmul_35 at karatsuba_zvbc_specialized_gen.h:280,65,0.03
-kmul_17 at karatsuba_zvbc_specialized_gen.h:16,65,0.03
-kmul_35 at karatsuba_zvbc_specialized_gen.h:301,65,0.03
-kmul_140 at karatsuba_zvbc_specialized_gen.h:626,65,0.03
-kmul_70 at karatsuba_zvbc_specialized_gen.h:444,57,0.03
-kmul_70 at karatsuba_zvbc_specialized_gen.h:453,57,0.03
-rvv_xor3_u64 at gf2x_vclmul.c:119,54,0.02
-kmul_141 at karatsuba_zvbc_specialized_gen.h:655,52,0.02
-kmul_140 at karatsuba_zvbc_specialized_gen.h:634,50,0.02
-kmul_140 at karatsuba_zvbc_specialized_gen.h:649,50,0.02
-kmul_36 at karatsuba_zvbc_specialized_gen.h:318,48,0.02
-kmul_36 at karatsuba_zvbc_specialized_gen.h:327,48,0.02
-kmul_71 at karatsuba_zvbc_specialized_gen.h:481,48,0.02
-kmul_141 at karatsuba_zvbc_specialized_gen.h:663,44,0.02
-kmul_141 at karatsuba_zvbc_specialized_gen.h:683,40,0.02
-kmul_70 at karatsuba_zvbc_specialized_gen.h:459,38,0.02
-kmul_36 at karatsuba_zvbc_specialized_gen.h:333,32,0.01
-kmul_280 at karatsuba_zvbc_specialized_gen.h:799,32,0.01
-kmul_140 at karatsuba_zvbc_specialized_gen.h:639,30,0.01
-kmul_281 at karatsuba_zvbc_specialized_gen.h:815,28,0.01
-kmul_71 at karatsuba_zvbc_specialized_gen.h:473,24,0.01
-kmul_71 at karatsuba_zvbc_specialized_gen.h:484,24,0.01
-kmul_71 at karatsuba_zvbc_specialized_gen.h:493,24,0.01
-kmul_141 at karatsuba_zvbc_specialized_gen.h:670,24,0.01
-kmul_281 at karatsuba_zvbc_specialized_gen.h:823,24,0.01
-kmul_281 at karatsuba_zvbc_specialized_gen.h:843,22,0.01
-kmul_280 at karatsuba_zvbc_specialized_gen.h:794,21,0.01
+__riscv_clmulh_64 at riscv_bitmanip.h:221,40078,13.91
+__riscv_clmul_64 at riscv_bitmanip.h:214,39544,13.73
+scalar_combine_refined at karatsuba_combine_refined.h:34,8228,2.86
+scalar_combine_refined at karatsuba_combine_refined.h:35,7095,2.46
+_start,6602,2.29
+kmul_18 at karatsuba_zvbc_specialized_gen.h:4241,6586,2.29
+kmul_18 at karatsuba_zvbc_specialized_gen.h:4242,6586,2.29
+scalar_combine_refined at karatsuba_combine_refined.h:33,6171,2.14
+kmul_18 at karatsuba_zvbc_specialized_gen.h:4250,2492,0.87
+kmul_18 at karatsuba_zvbc_specialized_gen.h:4230,2314,0.80
+reduce at gf2x_vclmul.c:199,2244,0.78
+reduce at gf2x_vclmul.c:196 (discriminator 1),2244,0.78
+kmul_17 at karatsuba_zvbc_specialized_gen.h:4214,2145,0.74
+kmul_17 at karatsuba_zvbc_specialized_gen.h:4213,2080,0.72
+scalar_combine_refined at karatsuba_combine_refined.h:37,2057,0.71
+scalar_combine_refined at karatsuba_combine_refined.h:36,2057,0.71
+rvv_combine_refined at karatsuba_rvv_combine.h:57,1897,0.66
+bench_init_random_poly at bench_common.h:94 (discriminator 1),1697,0.59
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:560,1602,0.56
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:562,1602,0.56
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:823,1602,0.56
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:825,1602,0.56
+rvv_combine_refined at karatsuba_rvv_combine.h:56,1534,0.53
+kmul_35 at karatsuba_zvbc_specialized_gen.h:4333,1170,0.41
+rvv_combine_refined at karatsuba_rvv_combine.h:55,1160,0.40
+bench_init_random_poly at bench_common.h:95,1129,0.39
+rvv_combine_refined at karatsuba_rvv_combine.h:53,1087,0.38
+rvv_combine_refined at karatsuba_rvv_combine.h:54,1030,0.36
+kmul_35 at karatsuba_zvbc_specialized_gen.h:4352,975,0.34
+rvv_combine_refined at karatsuba_rvv_combine.h:59,969,0.34
+rvv_combine_refined at karatsuba_rvv_combine.h:58,966,0.34
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1045,890,0.31
+rvv_xor_u64 at karatsuba_rvv_combine.h:25,872,0.30
+rvv_combine_refined at karatsuba_rvv_combine.h:69,799,0.28
+rvv_combine_refined at karatsuba_rvv_combine.h:68,710,0.25
+bench_init_sparse_poly at bench_common.h:118,685,0.24
+rvv_combine_refined at karatsuba_rvv_combine.h:52,671,0.23
+rvv_xor_u64 at karatsuba_rvv_combine.h:26,666,0.23
+rvv_xor_u64 at karatsuba_rvv_combine.h:27,666,0.23
+rvv_xor_u64 at karatsuba_rvv_combine.h:28,666,0.23
+rvv_xor_u64 at karatsuba_rvv_combine.h:33,666,0.23
+rvv_xor_u64 at karatsuba_rvv_combine.h:30,666,0.23
+rvv_xor_u64 at karatsuba_rvv_combine.h:31,666,0.23
+rvv_xor_u64 at karatsuba_rvv_combine.h:29,666,0.23
+rvv_xor_u64 at karatsuba_rvv_combine.h:29 (discriminator 1),666,0.23
+rvv_xor_u64 at karatsuba_rvv_combine.h:32,666,0.23
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:23,585,0.20
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:25,585,0.20
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:286,585,0.20
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:288,585,0.20
+reduce at gf2x_vclmul.c:197,561,0.19
+reduce at gf2x_vclmul.c:198 (discriminator 1),561,0.19
+reduce at gf2x_vclmul.c:198,561,0.19
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:599,534,0.19
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:668,534,0.19
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:711,534,0.19
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:751,534,0.19
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:804,534,0.19
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:840,534,0.19
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:893,534,0.19
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:974,534,0.19
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:976,534,0.19
+scalar_combine_refined at karatsuba_combine_refined.h:41,520,0.18
+rvv_combine_refined at karatsuba_rvv_combine.h:60,483,0.17
+rvv_combine_refined at karatsuba_rvv_combine.h:61,483,0.17
+rvv_combine_refined at karatsuba_rvv_combine.h:62,483,0.17
+rvv_combine_refined at karatsuba_rvv_combine.h:65,483,0.17
+rvv_combine_refined at karatsuba_rvv_combine.h:61 (discriminator 1),483,0.17
+rvv_combine_refined at karatsuba_rvv_combine.h:62 (discriminator 1),483,0.17
+rvv_combine_refined at karatsuba_rvv_combine.h:63,483,0.17
+rvv_combine_refined at karatsuba_rvv_combine.h:64,483,0.17
+rvv_combine_refined at karatsuba_rvv_combine.h:70,404,0.14
+rvv_xor_u64 at karatsuba_rvv_combine.h:24,401,0.14
+scalar_combine_refined at karatsuba_combine_refined.h:40,390,0.14
+kmul_35 at karatsuba_zvbc_specialized_gen.h:4348,390,0.14
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:556,356,0.12
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:557,356,0.12
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:573,356,0.12
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:583,356,0.12
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:595,356,0.12
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:599 (discriminator 3),356,0.12
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:610,356,0.12
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:626,356,0.12
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:644,356,0.12
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:664,356,0.12
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:668 (discriminator 3),356,0.12
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:687,356,0.12
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:709,356,0.12
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:729,356,0.12
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:731,356,0.12
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:747,356,0.12
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:751 (discriminator 3),356,0.12
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:764,356,0.12
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:778,356,0.12
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:790,356,0.12
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:800,356,0.12
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:804 (discriminator 3),356,0.12
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:809,356,0.12
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:836,356,0.12
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:840 (discriminator 3),356,0.12
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:847,356,0.12
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:859,356,0.12
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:873,356,0.12
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:889,356,0.12
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:893 (discriminator 3),356,0.12
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:908,356,0.12
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:928,356,0.12
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:950,356,0.12
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:972,356,0.12
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:976 (discriminator 3),356,0.12
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:993,356,0.12
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:995,356,0.12
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1011,356,0.12
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1027,356,0.12
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1041,356,0.12
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1045 (discriminator 16),356,0.12
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1054,356,0.12
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1064,356,0.12
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1072,356,0.12
+?? ??:0,328,0.11
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:174,260,0.09
+scalar_combine_refined at karatsuba_combine_refined.h:44,260,0.09
+bench_init_sparse_poly at bench_common.h:117,234,0.08
+bench_init_sparse_poly at bench_common.h:116 (discriminator 1),232,0.08
+kmul_35 at karatsuba_zvbc_specialized_gen.h:4340,195,0.07
+kmul_35 at karatsuba_zvbc_specialized_gen.h:4341,195,0.07
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:62,195,0.07
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:131,195,0.07
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:214,195,0.07
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:267,195,0.07
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:303,195,0.07
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:356,195,0.07
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:439,195,0.07
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:517,195,0.07
+kmul_70 at karatsuba_zvbc_specialized_gen.h:4454,190,0.07
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:556 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:557 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:565,178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:571 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:579 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:580 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:582 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:589 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:590 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:593 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:591 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:594,178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:599 (discriminator 2),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:599 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:599 (discriminator 5),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:599 (discriminator 4),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:599 (discriminator 6),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:602 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:603 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:604 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:607 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:608 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:605 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:609,178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:616 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:617 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:618 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:619 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:622 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:623 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:624 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:620 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:625,178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:632 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:633 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:634 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:635 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:636 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:639 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:640 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:641 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:642 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:637 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:643,178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:650 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:651 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:652 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:653 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:654 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:655 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:658 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:659 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:660 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:661 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:662 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:656 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:663,178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:668 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:668 (discriminator 2),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:668 (discriminator 5),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:668 (discriminator 4),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:668 (discriminator 6),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:671 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:672 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:673 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:674 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:675 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:676 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:677 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:680 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:681 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:682 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:683 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:684 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:685 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:678 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:686,178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:693 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:694 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:695 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:696 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:697 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:698 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:701 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:702 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:703 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:704 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:705 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:706 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:707 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:699 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:708,178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:715 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:716 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:717 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:718 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:719 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:722 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:723 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:724 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:725 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:726 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:727 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:720 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:728,178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:735 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:736 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:737 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:738 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:741 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:742 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:743 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:744 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:745 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:739 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:746,178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:751 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:751 (discriminator 2),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:751 (discriminator 5),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:751 (discriminator 4),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:751 (discriminator 6),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:754 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:755 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:756 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:759 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:760 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:761 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:762 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:757 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:763,178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:770 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:771 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:774 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:775 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:776 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:772 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:777,178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:787 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:784 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:788 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:785 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:789,178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:798 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:796 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:799,178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:804 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:804 (discriminator 2),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:804 (discriminator 5),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:804 (discriminator 4),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:804 (discriminator 6),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:808 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:815,178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:828,178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:834 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:840 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:840 (discriminator 2),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:840 (discriminator 5),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:840 (discriminator 4),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:840 (discriminator 6),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:843 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:844 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:846 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:853 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:854 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:857 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:855 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:858,178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:865 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:866 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:867 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:870 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:871 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:868 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:872,178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:879 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:880 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:881 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:882 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:885 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:886 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:887 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:883 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:888,178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:893 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:893 (discriminator 2),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:893 (discriminator 5),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:893 (discriminator 4),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:893 (discriminator 6),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:896 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:897 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:898 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:899 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:900 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:903 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:904 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:905 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:906 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:901 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:907,178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:914 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:915 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:916 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:917 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:918 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:919 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:922 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:923 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:924 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:925 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:926 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:920 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:927,178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:934 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:935 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:936 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:937 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:938 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:939 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:940 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:943 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:944 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:945 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:946 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:947 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:948 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:941 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:949,178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:956 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:957 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:958 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:959 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:960 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:961 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:964 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:965 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:966 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:967 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:968 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:969 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:970 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:962 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:971 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:976 (discriminator 2),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:976 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:976 (discriminator 5),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:976 (discriminator 4),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:976 (discriminator 6),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:979 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:980 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:981 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:982 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:983 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:986 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:987 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:988 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:989 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:990 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:991 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:984 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:992,178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:999 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1000 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1001 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1002 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1005 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1006 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1007 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1008 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1009 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1003 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1010,178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1017 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1018 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1019 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1022 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1023 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1024 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1025 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1020 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1026,178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1033 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1034 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1037 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1038 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1039 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1035 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1040,178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1045 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1045 (discriminator 4),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1045 (discriminator 2),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1045 (discriminator 5),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1045 (discriminator 7),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1045 (discriminator 3),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1045 (discriminator 6),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1045 (discriminator 8),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1045 (discriminator 9),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1045 (discriminator 10),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1045 (discriminator 13),178,0.06
+kmul_18 at karatsuba_zvbc_specialized_gen.h:4246,178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1045 (discriminator 15),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1045 (discriminator 14),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1045 (discriminator 17),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1048 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1051 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1052 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1049 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1053,178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1062 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1060 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1063,178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1071 (discriminator 1),178,0.06
+fused_comba_9_9 at karatsuba_zvbc_specialized_gen.h:1078,178,0.06
+kmul_70 at karatsuba_zvbc_specialized_gen.h:4462,171,0.06
+rvv_combine_refined at karatsuba_rvv_combine.h:67 (discriminator 1),161,0.06
+kmul_36 at karatsuba_zvbc_specialized_gen.h:4358,160,0.06
+rvv_combine_refined at karatsuba_rvv_combine.h:71,160,0.06
+rvv_combine_refined at karatsuba_rvv_combine.h:72,160,0.06
+kmul_36 at karatsuba_zvbc_specialized_gen.h:4366,144,0.05
+kmul_70 at karatsuba_zvbc_specialized_gen.h:4471,133,0.05
+kmul_35 at karatsuba_zvbc_specialized_gen.h:4336,130,0.05
+kmul_35 at karatsuba_zvbc_specialized_gen.h:4337,130,0.05
+kmul_35 at karatsuba_zvbc_specialized_gen.h:4335,130,0.05
+kmul_17 at karatsuba_zvbc_specialized_gen.h:4216,130,0.05
+kmul_17 at karatsuba_zvbc_specialized_gen.h:4217,130,0.05
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:19,130,0.05
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:20,130,0.05
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:31,130,0.05
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:36,130,0.05
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:46,130,0.05
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:58,130,0.05
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:62 (discriminator 3),130,0.05
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:73,130,0.05
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:89,130,0.05
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:107,130,0.05
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:127,130,0.05
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:131 (discriminator 3),130,0.05
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:150,130,0.05
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:172,130,0.05
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:192,130,0.05
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:194,130,0.05
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:210,130,0.05
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:214 (discriminator 3),130,0.05
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:227,130,0.05
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:241,130,0.05
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:253,130,0.05
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:263,130,0.05
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:267 (discriminator 3),130,0.05
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:272,130,0.05
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:299,130,0.05
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:303 (discriminator 3),130,0.05
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:310,130,0.05
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:322,130,0.05
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:336,130,0.05
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:352,130,0.05
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:356 (discriminator 3),130,0.05
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:371,130,0.05
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:391,130,0.05
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:413,130,0.05
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:435,130,0.05
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:456,130,0.05
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:458,130,0.05
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:474,130,0.05
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:490,130,0.05
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:504,130,0.05
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:508,130,0.05
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:508 (discriminator 2),130,0.05
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:527,130,0.05
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:535,130,0.05
+scalar_combine_refined at karatsuba_combine_refined.h:42,130,0.05
+scalar_combine_refined at karatsuba_combine_refined.h:43,130,0.05
+kmul_35 at karatsuba_zvbc_specialized_gen.h:4345,130,0.05
+kmul_35 at karatsuba_zvbc_specialized_gen.h:4346,130,0.05
+kmul_70 at karatsuba_zvbc_specialized_gen.h:4467,114,0.04
+kmul_36 at karatsuba_zvbc_specialized_gen.h:4375,112,0.04
+kmul_36 at karatsuba_zvbc_specialized_gen.h:4371,96,0.03
+kmul_71 at karatsuba_zvbc_specialized_gen.h:4477,96,0.03
+kmul_71 at karatsuba_zvbc_specialized_gen.h:4485,88,0.03
+rvv_combine_refined at karatsuba_rvv_combine.h:67,80,0.03
+rvv_combine_refined at karatsuba_rvv_combine.h:49,79,0.03
+rvv_combine_refined at karatsuba_rvv_combine.h:50,79,0.03
+kmul_71 at karatsuba_zvbc_specialized_gen.h:4496,72,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:19 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:20 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:28,65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:34 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:42 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:43 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:45 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:52 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:53 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:56 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:54 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:57,65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:62 (discriminator 2),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:62 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:62 (discriminator 5),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:62 (discriminator 4),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:62 (discriminator 6),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:65 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:66 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:67 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:70 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:71 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:68 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:72,65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:79 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:80 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:81 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:82 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:85 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:86 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:87 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:83 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:88,65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:95 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:96 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:97 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:98 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:99 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:102 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:103 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:104 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:105 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:100 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:106,65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:113 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:114 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:115 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:116 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:117 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:118 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:121 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:122 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:123 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:124 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:125 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:119 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:126,65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:131 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:131 (discriminator 2),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:131 (discriminator 5),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:131 (discriminator 4),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:131 (discriminator 6),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:134 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:135 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:136 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:137 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:138 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:139 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:140 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:143 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:144 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:145 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:146 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:147 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:148 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:141 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:149,65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:156 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:157 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:158 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:159 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:160 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:161 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:164 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:165 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:166 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:167 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:168 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:169 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:170 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:162 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:171,65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:178 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:179 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:180 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:181 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:182 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:185 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:186 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:187 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:188 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:189 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:190 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:183 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:191,65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:198 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:199 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:200 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:201 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:204 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:205 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:206 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:207 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:208 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:202 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:209,65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:214 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:214 (discriminator 2),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:214 (discriminator 5),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:214 (discriminator 4),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:214 (discriminator 6),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:217 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:218 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:219 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:222 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:223 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:224 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:225 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:220 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:226,65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:233 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:234 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:237 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:238 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:239 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:235 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:240,65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:247 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:250 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:251 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:248 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:252,65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:261 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:259 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:262,65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:267 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:267 (discriminator 2),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:267 (discriminator 5),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:267 (discriminator 4),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:267 (discriminator 6),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:271 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:278,65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:291,65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:297 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:303 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:303 (discriminator 2),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:303 (discriminator 5),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:303 (discriminator 4),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:303 (discriminator 6),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:306 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:307 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:309 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:316 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:317 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:320 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:318 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:321,65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:328 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:329 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:330 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:333 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:334 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:331 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:335,65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:342 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:343 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:344 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:345 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:348 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:349 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:350 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:346 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:351,65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:356 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:356 (discriminator 2),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:356 (discriminator 5),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:356 (discriminator 4),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:356 (discriminator 6),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:359 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:360 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:361 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:362 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:363 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:366 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:367 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:368 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:369 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:364 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:370,65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:377 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:378 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:379 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:380 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:381 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:382 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:385 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:386 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:387 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:388 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:389 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:383 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:390,65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:397 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:398 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:399 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:400 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:401 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:402 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:403 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:406 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:407 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:408 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:409 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:410 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:411 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:404 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:412,65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:415,65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:419 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:420 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:421 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:422 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:423 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:424 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:427 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:428 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:429 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:430 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:431 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:432 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:433 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:425 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:434,65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:439 (discriminator 2),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:439 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:439 (discriminator 3),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:439 (discriminator 5),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:439 (discriminator 4),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:439 (discriminator 6),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:442 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:443 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:444 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:445 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:446 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:449 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:450 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:451 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:452 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:453 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:454 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:447 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:455,65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:462 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:463 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:464 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:465 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:468 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:469 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:470 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:471 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:472 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:466 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:473,65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:480 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:481 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:482 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:485 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:486 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:487 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:488 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:483 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:489,65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:496 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:497 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:500 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:501 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:502 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:498 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:503,65,0.02
+kmul_17 at karatsuba_zvbc_specialized_gen.h:4220,65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:508 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:511 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:514 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:515 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:512 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:516,65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:525 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:523 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:526,65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:534 (discriminator 1),65,0.02
+fused_comba_9_8 at karatsuba_zvbc_specialized_gen.h:541,65,0.02
+kmul_70 at karatsuba_zvbc_specialized_gen.h:4461,57,0.02
+kmul_140 at karatsuba_zvbc_specialized_gen.h:4598,55,0.02
+kmul_141 at karatsuba_zvbc_specialized_gen.h:4621,52,0.02
+kmul_36 at karatsuba_zvbc_specialized_gen.h:4365,48,0.02
+kmul_71 at karatsuba_zvbc_specialized_gen.h:4492,48,0.02
+kmul_140 at karatsuba_zvbc_specialized_gen.h:4606,45,0.02
+kmul_141 at karatsuba_zvbc_specialized_gen.h:4629,44,0.02
+kmul_140 at karatsuba_zvbc_specialized_gen.h:4615,40,0.01
+kmul_141 at karatsuba_zvbc_specialized_gen.h:4640,40,0.01
+kmul_140 at karatsuba_zvbc_specialized_gen.h:4611,30,0.01
+kmul_281 at karatsuba_zvbc_specialized_gen.h:4742,30,0.01
+kmul_281 at karatsuba_zvbc_specialized_gen.h:4750,26,0.01
+kmul_71 at karatsuba_zvbc_specialized_gen.h:4484,24,0.01
+kmul_141 at karatsuba_zvbc_specialized_gen.h:4636,24,0.01
+kmul_281 at karatsuba_zvbc_specialized_gen.h:4761,24,0.01
 memset at mem.c:81,20,0.01
-kmul_70 at karatsuba_zvbc_specialized_gen.h:439,19,0.01
 memset at mem.c:82,18,0.01
 memset at mem.c:83,18,0.01
 memset at mem.c:85,18,0.01
 memset at mem.c:83 (discriminator 1),18,0.01
 memset at mem.c:84,18,0.01
-kmul_36 at karatsuba_zvbc_specialized_gen.h:313,16,0.01
-kmul_71 at karatsuba_zvbc_specialized_gen.h:478,16,0.01
-kmul_71 at karatsuba_zvbc_specialized_gen.h:479,16,0.01
-kmul_71 at karatsuba_zvbc_specialized_gen.h:490,16,0.01
-kmul_140 at karatsuba_zvbc_specialized_gen.h:633,15,0.01
-kmul_140 at karatsuba_zvbc_specialized_gen.h:642,15,0.01
-vect_mul at gf2x_vclmul.c:304,15,0.01
-kmul_561 at karatsuba_zvbc_specialized_gen.h:927,15,0.01
-kmul_280 at karatsuba_zvbc_specialized_gen.h:793,13,0.01
-vect_mul at gf2x_vclmul.c:322,13,0.01
-kmul_141 at karatsuba_zvbc_specialized_gen.h:662,12,0.01
-kmul_141 at karatsuba_zvbc_specialized_gen.h:668,12,0.01
-kmul_141 at karatsuba_zvbc_specialized_gen.h:673,12,0.01
-kmul_141 at karatsuba_zvbc_specialized_gen.h:682,12,0.01
-kmul_281 at karatsuba_zvbc_specialized_gen.h:830,12,0.01
-kmul_281 at karatsuba_zvbc_specialized_gen.h:842,12,0.01
+kmul_71 at karatsuba_zvbc_specialized_gen.h:4489,16,0.01
+kmul_71 at karatsuba_zvbc_specialized_gen.h:4490,16,0.01
+kmul_280 at karatsuba_zvbc_specialized_gen.h:4727,16,0.01
+kmul_140 at karatsuba_zvbc_specialized_gen.h:4605,15,0.01
+vect_mul at gf2x_vclmul.c:206,15,0.01
+kmul_280 at karatsuba_zvbc_specialized_gen.h:4732,15,0.01
+kmul_281 at karatsuba_zvbc_specialized_gen.h:4757,14,0.00
+vect_mul at gf2x_vclmul.c:227,14,0.00
+kmul_141 at karatsuba_zvbc_specialized_gen.h:4628,12,0.00
+kmul_141 at karatsuba_zvbc_specialized_gen.h:4634,12,0.00
+kmul_561 at karatsuba_zvbc_specialized_gen.h:4822,12,0.00
+kmul_280 at karatsuba_zvbc_specialized_gen.h:4726,11,0.00
 bench_init_sparse_poly at bench_common.h:113,10,0.00
-kmul_140 at karatsuba_zvbc_specialized_gen.h:630,10,0.00
-kmul_140 at karatsuba_zvbc_specialized_gen.h:648,10,0.00
-kmul_561 at karatsuba_zvbc_specialized_gen.h:919,10,0.00
-kmul_561 at karatsuba_zvbc_specialized_gen.h:924,9,0.00
+kmul_140 at karatsuba_zvbc_specialized_gen.h:4602,10,0.00
+reduce at gf2x_vclmul.c:196,10,0.00
+kmul_561 at karatsuba_zvbc_specialized_gen.h:4830,9,0.00
 main at bench_mul.c:385,8,0.00
-kmul_71 at karatsuba_zvbc_specialized_gen.h:468,8,0.00
-kmul_141 at karatsuba_zvbc_specialized_gen.h:659,8,0.00
-kmul_141 at karatsuba_zvbc_specialized_gen.h:667,8,0.00
-kmul_141 at karatsuba_zvbc_specialized_gen.h:679,8,0.00
-kmul_281 at karatsuba_zvbc_specialized_gen.h:827,8,0.00
-kmul_561 at karatsuba_zvbc_specialized_gen.h:925,8,0.00
+kmul_141 at karatsuba_zvbc_specialized_gen.h:4625,8,0.00
+kmul_141 at karatsuba_zvbc_specialized_gen.h:4633,8,0.00
+kmul_281 at karatsuba_zvbc_specialized_gen.h:4754,8,0.00
 main at bench_mul.c:357,6,0.00
-kmul_281 at karatsuba_zvbc_specialized_gen.h:819,6,0.00
-kmul_281 at karatsuba_zvbc_specialized_gen.h:822,6,0.00
-kmul_281 at karatsuba_zvbc_specialized_gen.h:833,6,0.00
-kmul_281 at karatsuba_zvbc_specialized_gen.h:839,6,0.00
-kmul_140 at karatsuba_zvbc_specialized_gen.h:628,5,0.00
-reduce at gf2x_vclmul.c:297,5,0.00
+kmul_281 at karatsuba_zvbc_specialized_gen.h:4746,6,0.00
+kmul_281 at karatsuba_zvbc_specialized_gen.h:4749,6,0.00
+kmul_561 at karatsuba_zvbc_specialized_gen.h:4827,6,0.00
+reduce at gf2x_vclmul.c:201,5,0.00
 bench_median at bench_common.h:163,4,0.00
 main at bench_mul.c:389,4,0.00
 main at bench_mul.c:388,4,0.00
@@ -257,11 +877,9 @@ main at bench_mul.c:424,4,0.00
 main at bench_mul.c:426,4,0.00
 main at bench_mul.c:428,4,0.00
 main at bench_mul.c:430,4,0.00
-kmul_141 at karatsuba_zvbc_specialized_gen.h:657,4,0.00
-kmul_281 at karatsuba_zvbc_specialized_gen.h:817,4,0.00
-kmul_281 at karatsuba_zvbc_specialized_gen.h:818,4,0.00
-kmul_281 at karatsuba_zvbc_specialized_gen.h:828,4,0.00
-kmul_561 at karatsuba_zvbc_specialized_gen.h:920,4,0.00
+kmul_281 at karatsuba_zvbc_specialized_gen.h:4745,4,0.00
+kmul_281 at karatsuba_zvbc_specialized_gen.h:4755,4,0.00
+kmul_561 at karatsuba_zvbc_specialized_gen.h:4823,4,0.00
 main at bench_mul.c:383,3,0.00
 main at bench_mul.c:384,3,0.00
 main at bench_mul.c:386,3,0.00
@@ -275,6 +893,8 @@ main at bench_mul.c:429,3,0.00
 main at bench_mul.c:435,3,0.00
 hqc_htif_exit at bench.c:112,3,0.00
 hqc_htif_exit at bench.c:113,3,0.00
+vect_mul at gf2x_vclmul.c:211,3,0.00
+kmul_561 at karatsuba_zvbc_specialized_gen.h:4828,3,0.00
 memset at mem.c:78,3,0.00
 main at bench_mul.c:387,2,0.00
 main at bench_mul.c:421 (discriminator 1),2,0.00
@@ -285,6 +905,7 @@ hqc_read_mcycle at bench.c:34,2,0.00
 hqc_read_minstret at bench.c:44,2,0.00
 hqc_read_minstret at bench.c:46,2,0.00
 hqc_htif_exit at bench.c:114,1,0.00
+vect_mul at gf2x_vclmul.c:211 (discriminator 1),1,0.00
 memset at mem.c:78 (discriminator 1),1,0.00
 memset at mem.c:78 (discriminator 2),1,0.00
 memset at mem.c:80,1,0.00

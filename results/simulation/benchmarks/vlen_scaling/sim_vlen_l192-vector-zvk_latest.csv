@@ -1,21 +1,17 @@
-# date: 2026-07-02 19:08
-# commit: 7c8d219
+# date: 2026-12-18 21:02
+# commit: 035d354a
 # variant: vector_zvk
 # level: 192
 op,vlen,instructions
-keypair,256,468166
-keypair,512,458821
-keypair,1024,455651
-keypair,2048,454633
-encaps,256,950638
-encaps,512,931943
-encaps,1024,925359
-encaps,2048,923343
-decaps,256,1773703
-decaps,512,1745824
-decaps,1024,1735867
-decaps,2048,1732715
-total,256,3192507
-total,512,3136588
-total,1024,3116877
-total,2048,3110691
+keypair,128,647209
+keypair,256,560096
+keypair,512,515855
+encaps,128,1242251
+encaps,256,1089091
+encaps,512,1011122
+decaps,128,2044411
+decaps,256,1827899
+decaps,512,1715675
+total,128,3933871
+total,256,3477086
+total,512,3242652

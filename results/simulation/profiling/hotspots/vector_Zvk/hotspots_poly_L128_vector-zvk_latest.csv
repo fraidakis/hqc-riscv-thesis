@@ -1,31 +1,34 @@
-# date: 2026-06-30 22:32
-# commit: bdd9cf4
+# date: 2026-12-18 21:02
+# commit: 035d354a
 # variant: vector_zvk
 # level: 128
 function,instructions,percentage
-vclmul_leaf,38785,51.53
-kmul_18,10384,13.80
-kmul_17,8547,11.36
-rvv_xor3_u64,3997,5.31
-reduce,3052,4.06
-_start,2507,3.33
-rvv_xor_u64,2333,3.10
-bench_init_random_poly,1405,1.87
-kmul_35,1188,1.58
-rvv_copy_u64,905,1.20
-bench_init_sparse_poly,772,1.03
-?? ??:0,351,0.47
-kmul_69,280,0.37
-kmul_70,184,0.24
-kmul_34,155,0.21
-kmul_139,118,0.16
-main,93,0.12
-kmul_138,63,0.08
-memset,63,0.08
-kmul_277,35,0.05
-vect_mul,26,0.03
+fused_comba_9_9,20548,20.70
+fused_comba_9_8,16835,16.96
+__riscv_clmulh_64,13298,13.40
+__riscv_clmul_64,13166,13.26
+scalar_combine_refined,8917,8.98
+rvv_combine_refined,4987,5.02
+kmul_18,4488,4.52
+_start,4046,4.08
+kmul_17,3441,3.47
+reduce,3061,3.08
+rvv_xor_u64,2304,2.32
+bench_init_random_poly,1405,1.42
+kmul_35,990,1.00
+bench_init_sparse_poly,772,0.78
+kmul_69,220,0.22
+?? ??:0,145,0.15
+kmul_70,140,0.14
+kmul_34,135,0.14
+kmul_139,100,0.10
+main,93,0.09
+memset,63,0.06
+kmul_138,38,0.04
+vect_mul,31,0.03
+kmul_277,25,0.03
 hqc_htif_exit,7,0.01
-bench_median,4,0.01
-hqc_read_mcycle,4,0.01
-hqc_read_minstret,4,0.01
+bench_median,4,0.00
+hqc_read_mcycle,4,0.00
+hqc_read_minstret,4,0.00
 bench_consume,2,0.00

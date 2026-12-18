@@ -1,7 +1,7 @@
-# date: 2026-12-06 12:00
-# commit: 07cde4a
+# date: 2026-12-18 20:55
+# commit: 035d354a
 # Decode variant: zvbc
 level,op,instructions,codesize
-128,decode,78533,12088
-192,decode,95918,13366
-256,decode,240880,12422
+128,decode,33319,13228
+192,decode,42299,14634
+256,decode,104245,18572

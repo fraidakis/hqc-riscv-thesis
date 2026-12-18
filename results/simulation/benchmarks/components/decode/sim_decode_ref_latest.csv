@@ -1,7 +1,7 @@
-# date: 2026-06-30 16:50
-# commit: 14074be
+# date: 2026-12-18 20:55
+# commit: 035d354a
 # Decode variant: ref
 level,op,instructions,codesize
-128,decode,1052692,12452
-192,decode,1430377,15338
-256,decode,3066751,20456
+128,decode,330324,21442
+192,decode,416810,23486
+256,decode,891888,33410

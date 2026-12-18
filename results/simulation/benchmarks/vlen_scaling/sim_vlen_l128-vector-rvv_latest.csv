@@ -1,21 +1,21 @@
-# date: 2026-07-02 20:16
-# commit: 7c8d219
+# date: 2026-12-18 20:56
+# commit: 035d354a
 # variant: vector_rvv
 # level: 128
 op,vlen,instructions
-keypair,256,294501
-keypair,512,291709
-keypair,1024,290691
-keypair,2048,290371
-encaps,256,589121
-encaps,512,582884
-encaps,1024,580869
-encaps,2048,580239
-decaps,256,1139178
-decaps,512,1129992
-decaps,1024,1126256
-decaps,2048,1125289
-total,256,2022800
-total,512,2004585
-total,1024,1997816
-total,2048,1995899
+keypair,256,266836
+keypair,512,256001
+keypair,1024,247119
+keypair,2048,246557
+encaps,256,514945
+encaps,512,495751
+encaps,1024,480403
+encaps,2048,479312
+decaps,256,880689
+decaps,512,851063
+decaps,1024,827185
+decaps,2048,825558
+total,256,1662470
+total,512,1602815
+total,1024,1554707
+total,2048,1551427

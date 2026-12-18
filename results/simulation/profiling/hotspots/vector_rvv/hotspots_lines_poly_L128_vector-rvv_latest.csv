@@ -1,171 +1,305 @@
-# date: 2026-06-30 22:32
-# commit: bdd9cf4
+# date: 2026-12-18 21:02
+# commit: 035d354a
 # variant: vector_rvv
 # level: 128
 function,instructions,percentage
-clmul_leaf_n9 at clmul_leaf_specialized.h:58,24514,15.97
-clmul_leaf_n9 at clmul_leaf_specialized.h:59,23072,15.03
-__riscv_clmulh_64 at riscv_bitmanip.h:221,19186,12.50
-__riscv_clmul_64 at riscv_bitmanip.h:214,19054,12.42
-clmul_leaf_n9 at clmul_leaf_specialized.h:55 (discriminator 1),3759,2.45
-clmul_leaf_n9 at clmul_leaf_specialized.h:70,3738,2.44
-clmul_leaf_n9 at clmul_leaf_specialized.h:71,3340,2.18
-clmul_leaf_n9 at clmul_leaf_specialized.h:50,3333,2.17
-clmul_leaf_n8 at clmul_leaf_specialized.h:109,3330,2.17
-clmul_leaf_n8 at clmul_leaf_specialized.h:110,3108,2.03
-clmul_leaf_n9 at clmul_leaf_specialized.h:63,2884,1.88
-kmul_18 at karatsuba_rvv_specialized_gen.h:113,2728,1.78
-_start,2507,1.63
-kmul_17 at karatsuba_rvv_specialized_gen.h:51,2294,1.49
-kmul_18 at karatsuba_rvv_specialized_gen.h:123,2244,1.46
-kmul_18 at karatsuba_rvv_specialized_gen.h:91,1584,1.03
-kmul_17 at karatsuba_rvv_specialized_gen.h:61,1443,0.94
-clmul_leaf_n9 at clmul_leaf_specialized.h:57,1442,0.94
-clmul_leaf_n9 at clmul_leaf_specialized.h:64,1442,0.94
-kmul_18 at karatsuba_rvv_specialized_gen.h:92,1232,0.80
-kmul_17 at karatsuba_rvv_specialized_gen.h:27,1147,0.75
-reduce at gf2x_clmul.c:186,1108,0.72
-reduce at gf2x_clmul.c:183 (discriminator 1),1108,0.72
-clmul_leaf_n9 at clmul_leaf_specialized.h:49,1000,0.65
-kmul_17 at karatsuba_rvv_specialized_gen.h:28,888,0.58
-bench_init_random_poly at bench_common.h:94 (discriminator 1),844,0.55
-kmul_18 at karatsuba_rvv_specialized_gen.h:103,792,0.52
-clmul_leaf_n8 at clmul_leaf_specialized.h:106 (discriminator 1),666,0.43
-kmul_17 at karatsuba_rvv_specialized_gen.h:41,666,0.43
-kmul_18 at karatsuba_rvv_specialized_gen.h:125,616,0.40
-kmul_17 at karatsuba_rvv_specialized_gen.h:14,592,0.39
-kmul_18 at karatsuba_rvv_specialized_gen.h:78,572,0.37
-bench_init_random_poly at bench_common.h:95,561,0.37
-clmul_leaf_n8 at clmul_leaf_specialized.h:121,555,0.36
-clmul_leaf_n8 at clmul_leaf_specialized.h:101,518,0.34
-clmul_leaf_n8 at clmul_leaf_specialized.h:122,518,0.34
-kmul_17 at karatsuba_rvv_specialized_gen.h:72,518,0.34
-bench_init_sparse_poly at bench_common.h:118,451,0.29
-clmul_leaf_n8 at clmul_leaf_specialized.h:114,444,0.29
-clmul_leaf_n9 at clmul_leaf_specialized.h:75,412,0.27
-rvv_xor3_u64 at gf2x_clmul.c:147,406,0.26
-rvv_xor_u64 at gf2x_clmul.c:115,290,0.19
-rvv_xor3_u64 at gf2x_clmul.c:157,277,0.18
-reduce at gf2x_clmul.c:184,277,0.18
-reduce at gf2x_clmul.c:185 (discriminator 1),277,0.18
-reduce at gf2x_clmul.c:185,277,0.18
-kmul_35 at karatsuba_rvv_specialized_gen.h:277,264,0.17
-clmul_leaf_n8 at clmul_leaf_specialized.h:100,259,0.17
-clmul_leaf_n9 at clmul_leaf_specialized.h:44,250,0.16
-clmul_leaf_n9 at clmul_leaf_specialized.h:76,250,0.16
-kmul_35 at karatsuba_rvv_specialized_gen.h:285,242,0.16
-rvv_xor3_u64 at gf2x_clmul.c:142,238,0.16
-rvv_copy_u64 at gf2x_clmul.c:95,237,0.15
-clmul_leaf_n8 at clmul_leaf_specialized.h:108,222,0.14
-clmul_leaf_n8 at clmul_leaf_specialized.h:115,222,0.14
-kmul_17 at karatsuba_rvv_specialized_gen.h:70,222,0.14
-rvv_xor3_u64 at gf2x_clmul.c:143,218,0.14
-rvv_xor3_u64 at gf2x_clmul.c:144,218,0.14
-rvv_xor3_u64 at gf2x_clmul.c:145,218,0.14
-rvv_xor3_u64 at gf2x_clmul.c:158,218,0.14
-rvv_xor3_u64 at gf2x_clmul.c:148,218,0.14
-rvv_xor3_u64 at gf2x_clmul.c:159 (discriminator 1),218,0.14
-rvv_xor3_u64 at gf2x_clmul.c:149,218,0.14
-rvv_xor3_u64 at gf2x_clmul.c:155,218,0.14
-rvv_xor3_u64 at gf2x_clmul.c:156,218,0.14
-rvv_xor3_u64 at gf2x_clmul.c:161,218,0.14
-rvv_xor_u64 at gf2x_clmul.c:116,210,0.14
-rvv_xor_u64 at gf2x_clmul.c:117,210,0.14
-rvv_xor_u64 at gf2x_clmul.c:118,210,0.14
-rvv_xor_u64 at gf2x_clmul.c:123,210,0.14
-rvv_xor_u64 at gf2x_clmul.c:120,210,0.14
-rvv_xor_u64 at gf2x_clmul.c:121,210,0.14
-rvv_xor_u64 at gf2x_clmul.c:119,210,0.14
-rvv_xor_u64 at gf2x_clmul.c:119 (discriminator 1),210,0.14
-rvv_xor_u64 at gf2x_clmul.c:122,210,0.14
-clmul_leaf_n9 at clmul_leaf_specialized.h:45,206,0.13
-clmul_leaf_n9 at clmul_leaf_specialized.h:51,206,0.13
-clmul_leaf_n9 at clmul_leaf_specialized.h:69,206,0.13
-kmul_35 at karatsuba_rvv_specialized_gen.h:305,198,0.13
-rvv_xor3_u64 at gf2x_clmul.c:151,188,0.12
-rvv_xor3_u64 at gf2x_clmul.c:152,188,0.12
-rvv_xor3_u64 at gf2x_clmul.c:153,188,0.12
-rvv_xor3_u64 at gf2x_clmul.c:160 (discriminator 1),160,0.10
-bench_init_sparse_poly at bench_common.h:117,157,0.10
-bench_init_sparse_poly at bench_common.h:116 (discriminator 1),154,0.10
-rvv_xor_u64 at gf2x_clmul.c:114,152,0.10
-?? ??:0,145,0.09
-rvv_xor3_u64 at gf2x_clmul.c:141,139,0.09
-kmul_35 at karatsuba_rvv_specialized_gen.h:292,132,0.09
-kmul_17 at karatsuba_rvv_specialized_gen.h:30,111,0.07
-rvv_copy_u64 at gf2x_clmul.c:96,105,0.07
-rvv_copy_u64 at gf2x_clmul.c:97,105,0.07
-rvv_copy_u64 at gf2x_clmul.c:101,105,0.07
-rvv_copy_u64 at gf2x_clmul.c:99,105,0.07
-rvv_copy_u64 at gf2x_clmul.c:98,105,0.07
-rvv_copy_u64 at gf2x_clmul.c:100,105,0.07
-kmul_69 at karatsuba_rvv_specialized_gen.h:403,80,0.05
-clmul_leaf_n8 at clmul_leaf_specialized.h:95,74,0.05
-clmul_leaf_n8 at clmul_leaf_specialized.h:126,74,0.05
-kmul_17 at karatsuba_rvv_specialized_gen.h:31,74,0.05
-kmul_35 at karatsuba_rvv_specialized_gen.h:284,66,0.04
-kmul_35 at karatsuba_rvv_specialized_gen.h:295,66,0.04
-kmul_35 at karatsuba_rvv_specialized_gen.h:304,66,0.04
-kmul_69 at karatsuba_rvv_specialized_gen.h:431,65,0.04
-kmul_34 at karatsuba_rvv_specialized_gen.h:256,55,0.04
-kmul_70 at karatsuba_rvv_specialized_gen.h:437,48,0.03
-kmul_35 at karatsuba_rvv_specialized_gen.h:289,44,0.03
-kmul_35 at karatsuba_rvv_specialized_gen.h:290,44,0.03
-kmul_35 at karatsuba_rvv_specialized_gen.h:301,44,0.03
-rvv_copy_u64 at gf2x_clmul.c:94,40,0.03
-kmul_70 at karatsuba_rvv_specialized_gen.h:445,40,0.03
-clmul_leaf_n8 at clmul_leaf_specialized.h:96,37,0.02
-clmul_leaf_n8 at clmul_leaf_specialized.h:102,37,0.02
-clmul_leaf_n8 at clmul_leaf_specialized.h:120,37,0.02
-clmul_leaf_n8 at clmul_leaf_specialized.h:127,37,0.02
-kmul_70 at karatsuba_rvv_specialized_gen.h:460,36,0.02
-kmul_34 at karatsuba_rvv_specialized_gen.h:255,30,0.02
-kmul_34 at karatsuba_rvv_specialized_gen.h:261,30,0.02
-kmul_69 at karatsuba_rvv_specialized_gen.h:418,30,0.02
-rvv_xor3_u64 at gf2x_clmul.c:160,28,0.02
-kmul_139 at karatsuba_rvv_specialized_gen.h:592,26,0.02
-kmul_70 at karatsuba_rvv_specialized_gen.h:450,24,0.02
-kmul_35 at karatsuba_rvv_specialized_gen.h:279,22,0.01
-kmul_139 at karatsuba_rvv_specialized_gen.h:600,22,0.01
-kmul_139 at karatsuba_rvv_specialized_gen.h:620,20,0.01
-kmul_138 at karatsuba_rvv_specialized_gen.h:576,19,0.01
-vect_mul at gf2x_clmul.c:193,16,0.01
-kmul_69 at karatsuba_rvv_specialized_gen.h:410,15,0.01
-kmul_69 at karatsuba_rvv_specialized_gen.h:411,15,0.01
-kmul_34 at karatsuba_rvv_specialized_gen.h:264,15,0.01
-kmul_69 at karatsuba_rvv_specialized_gen.h:421,15,0.01
-kmul_69 at karatsuba_rvv_specialized_gen.h:430,15,0.01
-kmul_138 at karatsuba_rvv_specialized_gen.h:571,13,0.01
-kmul_70 at karatsuba_rvv_specialized_gen.h:444,12,0.01
-kmul_70 at karatsuba_rvv_specialized_gen.h:453,12,0.01
-kmul_139 at karatsuba_rvv_specialized_gen.h:607,12,0.01
-vect_mul at gf2x_clmul.c:211,12,0.01
-kmul_277 at karatsuba_rvv_specialized_gen.h:767,11,0.01
+__riscv_clmulh_64 at riscv_bitmanip.h:221,20496,15.68
+__riscv_clmul_64 at riscv_bitmanip.h:214,19054,14.58
+_start,4046,3.10
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:249,2884,2.21
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:506,2884,2.21
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:397,2678,2.05
+scalar_combine_refined at karatsuba_combine_refined.h:35,2620,2.00
+scalar_combine_refined at karatsuba_combine_refined.h:34,2620,2.00
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:375,2266,1.73
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:417,2266,1.73
+scalar_combine_refined at karatsuba_combine_refined.h:33,1965,1.50
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:250,1854,1.42
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:252,1854,1.42
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:353,1648,1.26
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:435,1648,1.26
+kmul_18 at karatsuba_rvv_specialized_gen.h:57,1584,1.21
+kmul_18 at karatsuba_rvv_specialized_gen.h:58,1584,1.21
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:333,1442,1.10
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:451,1442,1.10
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:315,1236,0.95
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:465,1236,0.95
+kmul_17 at karatsuba_rvv_specialized_gen.h:27,1184,0.91
+kmul_17 at karatsuba_rvv_specialized_gen.h:28,1184,0.91
+reduce at gf2x_clmul.c:100,1108,0.85
+reduce at gf2x_clmul.c:97 (discriminator 1),1108,0.85
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:299,1030,0.79
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:377,1030,0.79
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:477,1030,0.79
+bench_init_random_poly at bench_common.h:94 (discriminator 1),844,0.65
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:285,824,0.63
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:399,824,0.63
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:487,824,0.63
+scalar_combine_refined at karatsuba_combine_refined.h:37,655,0.50
+scalar_combine_refined at karatsuba_combine_refined.h:36,655,0.50
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:273,618,0.47
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:495,618,0.47
+rvv_combine_refined at karatsuba_rvv_combine.h:57,596,0.46
+bench_init_random_poly at bench_common.h:95,561,0.43
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:242,518,0.40
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:29,481,0.37
+bench_init_sparse_poly at bench_common.h:118,451,0.35
+kmul_18 at karatsuba_rvv_specialized_gen.h:44,440,0.34
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:263,412,0.32
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:400,412,0.32
+rvv_combine_refined at karatsuba_rvv_combine.h:56,393,0.30
+?? ??:0,388,0.30
+kmul_17 at karatsuba_rvv_specialized_gen.h:14,370,0.28
+rvv_combine_refined at karatsuba_rvv_combine.h:55,351,0.27
+rvv_combine_refined at karatsuba_rvv_combine.h:53,338,0.26
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:153,333,0.25
+rvv_combine_refined at karatsuba_rvv_combine.h:59,331,0.25
+rvv_combine_refined at karatsuba_rvv_combine.h:54,324,0.25
+kmul_18 at karatsuba_rvv_specialized_gen.h:66,308,0.24
+rvv_combine_refined at karatsuba_rvv_combine.h:69,299,0.23
+rvv_combine_refined at karatsuba_rvv_combine.h:58,298,0.23
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:30,296,0.23
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:32,296,0.23
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:133,296,0.23
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:135,296,0.23
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:171,296,0.23
+scalar_combine_refined at karatsuba_combine_refined.h:41,296,0.23
+rvv_xor_u64 at karatsuba_rvv_combine.h:25,290,0.22
+reduce at gf2x_clmul.c:98,277,0.21
+reduce at gf2x_clmul.c:99 (discriminator 1),277,0.21
+reduce at gf2x_clmul.c:99,277,0.21
+kmul_35 at karatsuba_rvv_specialized_gen.h:153,264,0.20
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:113,259,0.20
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:187,259,0.20
+kmul_17 at karatsuba_rvv_specialized_gen.h:38,259,0.20
+kmul_35 at karatsuba_rvv_specialized_gen.h:161,242,0.19
+rvv_combine_refined at karatsuba_rvv_combine.h:68,242,0.19
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:95,222,0.17
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:201,222,0.17
+scalar_combine_refined at karatsuba_combine_refined.h:40,222,0.17
+kmul_18 at karatsuba_rvv_specialized_gen.h:52,220,0.17
+kmul_18 at karatsuba_rvv_specialized_gen.h:62,220,0.17
+rvv_xor_u64 at karatsuba_rvv_combine.h:26,210,0.16
+rvv_xor_u64 at karatsuba_rvv_combine.h:27,210,0.16
+rvv_xor_u64 at karatsuba_rvv_combine.h:28,210,0.16
+rvv_xor_u64 at karatsuba_rvv_combine.h:33,210,0.16
+rvv_xor_u64 at karatsuba_rvv_combine.h:30,210,0.16
+rvv_xor_u64 at karatsuba_rvv_combine.h:31,210,0.16
+rvv_xor_u64 at karatsuba_rvv_combine.h:29,210,0.16
+rvv_xor_u64 at karatsuba_rvv_combine.h:29 (discriminator 1),210,0.16
+rvv_xor_u64 at karatsuba_rvv_combine.h:32,210,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:255,206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:257,206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:261 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:269 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:270 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:279 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:280 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:281 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:291 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:292 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:293 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:294 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:305 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:306 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:307 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:308 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:309 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:321 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:322 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:323 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:324 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:325 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:326 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:335,206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:339 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:340 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:341 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:342 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:343 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:344 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:345 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:355,206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:359 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:360 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:361 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:362 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:363 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:364 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:365 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:366 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:378,206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:381 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:382 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:383 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:384 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:385 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:386 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:387 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:403 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:404 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:405 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:406 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:407 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:408 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:419,206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:423 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:424 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:425 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:426 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:427 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:437,206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:441 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:442 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:443 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:444 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:457 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:458 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:459 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:471 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:472 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:483 (discriminator 1),206,0.16
+clmul_leaf_comba_n9 at clmul_leaf_comba_gen.h:501,206,0.16
+rvv_combine_refined at karatsuba_rvv_combine.h:52,203,0.16
+kmul_35 at karatsuba_rvv_specialized_gen.h:172,198,0.15
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:79,185,0.14
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:115,185,0.14
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:213,185,0.14
+kmul_17 at karatsuba_rvv_specialized_gen.h:22,185,0.14
+kmul_17 at karatsuba_rvv_specialized_gen.h:34,185,0.14
+bench_init_sparse_poly at bench_common.h:117,157,0.12
+bench_init_sparse_poly at bench_common.h:116 (discriminator 1),154,0.12
+rvv_combine_refined at karatsuba_rvv_combine.h:70,151,0.12
+rvv_combine_refined at karatsuba_rvv_combine.h:60,149,0.11
+rvv_combine_refined at karatsuba_rvv_combine.h:61,149,0.11
+rvv_combine_refined at karatsuba_rvv_combine.h:62,149,0.11
+rvv_combine_refined at karatsuba_rvv_combine.h:65,149,0.11
+rvv_combine_refined at karatsuba_rvv_combine.h:61 (discriminator 1),149,0.11
+rvv_combine_refined at karatsuba_rvv_combine.h:62 (discriminator 1),149,0.11
+rvv_combine_refined at karatsuba_rvv_combine.h:63,149,0.11
+rvv_combine_refined at karatsuba_rvv_combine.h:64,149,0.11
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:65,148,0.11
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:223,148,0.11
+scalar_combine_refined at karatsuba_combine_refined.h:42,148,0.11
+kmul_35 at karatsuba_rvv_specialized_gen.h:168,132,0.10
+rvv_xor_u64 at karatsuba_rvv_combine.h:24,124,0.09
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:53,111,0.08
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:173,111,0.08
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:231,111,0.08
+kmul_18 at karatsuba_rvv_specialized_gen.h:51,88,0.07
+kmul_69 at karatsuba_rvv_specialized_gen.h:249,75,0.06
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:43,74,0.06
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:155,74,0.06
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:189,74,0.06
+kmul_17 at karatsuba_rvv_specialized_gen.h:21,74,0.06
+kmul_17 at karatsuba_rvv_specialized_gen.h:30,74,0.06
+kmul_17 at karatsuba_rvv_specialized_gen.h:31,74,0.06
+scalar_combine_refined at karatsuba_combine_refined.h:44,74,0.06
+scalar_combine_refined at karatsuba_combine_refined.h:43,74,0.06
+kmul_35 at karatsuba_rvv_specialized_gen.h:160,66,0.05
+rvv_combine_refined at karatsuba_rvv_combine.h:67 (discriminator 1),61,0.05
+rvv_combine_refined at karatsuba_rvv_combine.h:71,60,0.05
+rvv_combine_refined at karatsuba_rvv_combine.h:72,60,0.05
+kmul_69 at karatsuba_rvv_specialized_gen.h:268,60,0.05
+kmul_34 at karatsuba_rvv_specialized_gen.h:138,55,0.04
+kmul_35 at karatsuba_rvv_specialized_gen.h:165,44,0.03
+kmul_35 at karatsuba_rvv_specialized_gen.h:166,44,0.03
+kmul_70 at karatsuba_rvv_specialized_gen.h:274,40,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:35,37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:37,37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:41 (discriminator 1),37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:49 (discriminator 1),37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:50 (discriminator 1),37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:59 (discriminator 1),37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:60 (discriminator 1),37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:61 (discriminator 1),37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:71 (discriminator 1),37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:72 (discriminator 1),37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:73 (discriminator 1),37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:74 (discriminator 1),37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:85 (discriminator 1),37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:86 (discriminator 1),37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:87 (discriminator 1),37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:88 (discriminator 1),37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:89 (discriminator 1),37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:97,37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:101 (discriminator 1),37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:102 (discriminator 1),37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:103 (discriminator 1),37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:104 (discriminator 1),37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:105 (discriminator 1),37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:106 (discriminator 1),37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:119 (discriminator 1),37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:120 (discriminator 1),37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:121 (discriminator 1),37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:122 (discriminator 1),37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:123 (discriminator 1),37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:124 (discriminator 1),37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:125 (discriminator 1),37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:139 (discriminator 1),37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:140 (discriminator 1),37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:141 (discriminator 1),37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:142 (discriminator 1),37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:143 (discriminator 1),37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:144 (discriminator 1),37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:159 (discriminator 1),37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:160 (discriminator 1),37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:161 (discriminator 1),37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:162 (discriminator 1),37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:163 (discriminator 1),37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:177 (discriminator 1),37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:178 (discriminator 1),37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:179 (discriminator 1),37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:180 (discriminator 1),37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:193 (discriminator 1),37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:194 (discriminator 1),37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:195 (discriminator 1),37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:203,37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:207 (discriminator 1),37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:208 (discriminator 1),37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:219 (discriminator 1),37,0.03
+clmul_leaf_comba_n8 at clmul_leaf_comba_gen.h:237,37,0.03
+kmul_70 at karatsuba_rvv_specialized_gen.h:282,36,0.03
+rvv_combine_refined at karatsuba_rvv_combine.h:67,30,0.02
+kmul_34 at karatsuba_rvv_specialized_gen.h:137,30,0.02
+kmul_34 at karatsuba_rvv_specialized_gen.h:143,30,0.02
+kmul_69 at karatsuba_rvv_specialized_gen.h:264,30,0.02
+rvv_combine_refined at karatsuba_rvv_combine.h:49,29,0.02
+rvv_combine_refined at karatsuba_rvv_combine.h:50,29,0.02
+kmul_70 at karatsuba_rvv_specialized_gen.h:291,28,0.02
+kmul_139 at karatsuba_rvv_specialized_gen.h:393,26,0.02
+kmul_70 at karatsuba_rvv_specialized_gen.h:287,24,0.02
+kmul_139 at karatsuba_rvv_specialized_gen.h:401,22,0.02
+kmul_139 at karatsuba_rvv_specialized_gen.h:412,20,0.02
+vect_mul at gf2x_clmul.c:107,17,0.01
+kmul_69 at karatsuba_rvv_specialized_gen.h:256,15,0.01
+kmul_69 at karatsuba_rvv_specialized_gen.h:257,15,0.01
+kmul_138 at karatsuba_rvv_specialized_gen.h:383,15,0.01
+kmul_138 at karatsuba_rvv_specialized_gen.h:378,13,0.01
+vect_mul at gf2x_clmul.c:125,13,0.01
+kmul_70 at karatsuba_rvv_specialized_gen.h:281,12,0.01
+kmul_139 at karatsuba_rvv_specialized_gen.h:408,12,0.01
 memset at mem.c:81,11,0.01
 bench_init_sparse_poly at bench_common.h:113,10,0.01
-kmul_69 at karatsuba_rvv_specialized_gen.h:406,10,0.01
-kmul_34 at karatsuba_rvv_specialized_gen.h:251,10,0.01
-kmul_34 at karatsuba_rvv_specialized_gen.h:270,10,0.01
-kmul_69 at karatsuba_rvv_specialized_gen.h:415,10,0.01
-kmul_69 at karatsuba_rvv_specialized_gen.h:416,10,0.01
-kmul_69 at karatsuba_rvv_specialized_gen.h:427,10,0.01
-kmul_138 at karatsuba_rvv_specialized_gen.h:570,10,0.01
-kmul_277 at karatsuba_rvv_specialized_gen.h:759,9,0.01
+kmul_34 at karatsuba_rvv_specialized_gen.h:132,10,0.01
+kmul_34 at karatsuba_rvv_specialized_gen.h:133,10,0.01
+kmul_69 at karatsuba_rvv_specialized_gen.h:261,10,0.01
+kmul_69 at karatsuba_rvv_specialized_gen.h:262,10,0.01
+kmul_138 at karatsuba_rvv_specialized_gen.h:377,10,0.01
+kmul_277 at karatsuba_rvv_specialized_gen.h:521,9,0.01
+reduce at gf2x_clmul.c:97,9,0.01
 memset at mem.c:82,9,0.01
 memset at mem.c:83,9,0.01
 memset at mem.c:85,9,0.01
 memset at mem.c:83 (discriminator 1),9,0.01
 memset at mem.c:84,9,0.01
 main at bench_mul.c:385,8,0.01
-kmul_70 at karatsuba_rvv_specialized_gen.h:459,8,0.01
 main at bench_mul.c:357,6,0.00
-kmul_139 at karatsuba_rvv_specialized_gen.h:599,6,0.00
-kmul_139 at karatsuba_rvv_specialized_gen.h:605,6,0.00
-kmul_139 at karatsuba_rvv_specialized_gen.h:610,6,0.00
-kmul_139 at karatsuba_rvv_specialized_gen.h:619,6,0.00
-kmul_34 at karatsuba_rvv_specialized_gen.h:250,5,0.00
-kmul_69 at karatsuba_rvv_specialized_gen.h:405,5,0.00
-reduce at gf2x_clmul.c:188,5,0.00
+kmul_139 at karatsuba_rvv_specialized_gen.h:400,6,0.00
+kmul_139 at karatsuba_rvv_specialized_gen.h:406,6,0.00
+kmul_69 at karatsuba_rvv_specialized_gen.h:253,5,0.00
+kmul_277 at karatsuba_rvv_specialized_gen.h:529,5,0.00
+reduce at gf2x_clmul.c:102,5,0.00
 bench_median at bench_common.h:163,4,0.00
 main at bench_mul.c:389,4,0.00
 main at bench_mul.c:388,4,0.00
@@ -177,11 +311,9 @@ main at bench_mul.c:424,4,0.00
 main at bench_mul.c:426,4,0.00
 main at bench_mul.c:428,4,0.00
 main at bench_mul.c:430,4,0.00
-kmul_70 at karatsuba_rvv_specialized_gen.h:439,4,0.00
-kmul_139 at karatsuba_rvv_specialized_gen.h:596,4,0.00
-kmul_139 at karatsuba_rvv_specialized_gen.h:604,4,0.00
-kmul_139 at karatsuba_rvv_specialized_gen.h:616,4,0.00
-kmul_277 at karatsuba_rvv_specialized_gen.h:764,4,0.00
+kmul_139 at karatsuba_rvv_specialized_gen.h:397,4,0.00
+kmul_139 at karatsuba_rvv_specialized_gen.h:405,4,0.00
+kmul_277 at karatsuba_rvv_specialized_gen.h:526,4,0.00
 main at bench_mul.c:383,3,0.00
 main at bench_mul.c:384,3,0.00
 main at bench_mul.c:386,3,0.00
@@ -204,9 +336,8 @@ hqc_read_mcycle at bench.c:32,2,0.00
 hqc_read_mcycle at bench.c:34,2,0.00
 hqc_read_minstret at bench.c:44,2,0.00
 hqc_read_minstret at bench.c:46,2,0.00
-kmul_139 at karatsuba_rvv_specialized_gen.h:594,2,0.00
-kmul_277 at karatsuba_rvv_specialized_gen.h:760,2,0.00
-kmul_277 at karatsuba_rvv_specialized_gen.h:765,2,0.00
+kmul_277 at karatsuba_rvv_specialized_gen.h:522,2,0.00
+kmul_277 at karatsuba_rvv_specialized_gen.h:527,2,0.00
 hqc_htif_exit at bench.c:114,1,0.00
 memset at mem.c:78 (discriminator 1),1,0.00
 memset at mem.c:78 (discriminator 2),1,0.00

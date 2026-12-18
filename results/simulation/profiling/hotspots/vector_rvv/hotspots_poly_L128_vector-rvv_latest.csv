@@ -1,33 +1,33 @@
-# date: 2026-06-30 22:31
-# commit: bdd9cf4
+# date: 2026-12-18 21:00
+# commit: 035d354a
 # variant: vector_rvv
 # level: 128
 function,instructions,percentage
-clmul_leaf_n9,70054,45.65
-__riscv_clmulh_64,19186,12.50
-__riscv_clmul_64,19054,12.42
-clmul_leaf_n8,10138,6.61
-kmul_18,9768,6.36
-kmul_17,7955,5.18
-rvv_xor3_u64,3992,2.60
-reduce,3052,1.99
-_start,2507,1.63
-rvv_xor_u64,2332,1.52
-bench_init_random_poly,1405,0.92
-kmul_35,1188,0.77
-rvv_copy_u64,907,0.59
-bench_init_sparse_poly,772,0.50
-kmul_69,280,0.18
-kmul_70,184,0.12
-kmul_34,155,0.10
-?? ??:0,145,0.09
-kmul_139,118,0.08
-main,93,0.06
-memset,63,0.04
-kmul_138,42,0.03
-vect_mul,28,0.02
-kmul_277,28,0.02
-hqc_htif_exit,7,0.00
+clmul_leaf_comba_n9,47792,36.57
+__riscv_clmulh_64,20496,15.68
+__riscv_clmul_64,19054,14.58
+scalar_combine_refined,9329,7.14
+clmul_leaf_comba_n8,7178,5.49
+rvv_combine_refined,4987,3.82
+kmul_18,4444,3.40
+_start,4046,3.10
+kmul_17,3589,2.75
+reduce,3061,2.34
+rvv_xor_u64,2304,1.76
+bench_init_random_poly,1405,1.08
+kmul_35,990,0.76
+bench_init_sparse_poly,772,0.59
+?? ??:0,388,0.30
+kmul_69,220,0.17
+kmul_70,140,0.11
+kmul_34,135,0.10
+kmul_139,100,0.08
+main,93,0.07
+memset,63,0.05
+kmul_138,38,0.03
+vect_mul,30,0.02
+kmul_277,22,0.02
+hqc_htif_exit,7,0.01
 bench_median,4,0.00
 hqc_read_mcycle,4,0.00
 hqc_read_minstret,4,0.00
