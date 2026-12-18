@@ -133,6 +133,31 @@ checked statically in CI. The cost is −3.8% to +2.8% KEM cycles on the K3,
 and Tier 3 gets faster at every level. Published Tier 1/2 KEM figures shift by
 less than 3%; Tier 3 numbers improve by 2.6-5.6%.
 
+## Re-measure on the final designs (session f1, 2026-12-18)
+
+Sessions z1/z2 compared BASE and NEW builds of the decoders and samplers of that time; all of
+them have been replaced since (message-only RS, batched RVV RM, SWAR sampler, fused Zvbc
+nodes). `build_spec_final.sh` keeps today's sources (checkout 2ad16574 = 1a7f95f8 sources) and
+changes only the build: `T<n>F` = the pre-Zkt build (`_zbb_zbs` in every march, `_zba` on the
+vector tracks, vector_zvk without `-fno-tree-vectorize`, Keccak still `fips202_zbb.c`),
+`T<n>N` = Makefile.hw as shipped. K3, cores 3/7, 5 interleaved rounds, N=1000 per run;
+T1N is byte-identical to a plain `make -B`. Summary: `data/k3/summary-final.md`.
+
+KEM cycles, N vs F (positive = the Zkt-safe build is slower):
+
+| Track | HQC-128 | HQC-192 | HQC-256 |
+|---|---|---|---|
+| Tier 1 (scalar_zb) | +0.45% | +0.25% | -0.05% |
+| Tier 2 (vector_rvv) | +0.16% | +0.89% | +0.04% |
+| Tier 3 (vector_zvk) | -12.1% | -12.2% | -3.3% |
+
+The Zkt restriction now costs at most 0.9% of the KEM. For Tier 3 the shipped build is faster:
+with auto-vectorization on, GCC vectorizes parts of the polymul on its own (78k vs 93k
+instructions at L128) and the multiplication gets 1.31x / 1.31x / 1.10x slower (49.2k vs
+37.6k cycles at L128); at L128 the polymul accounts for ~90% of the KEM difference
+(~6 calls x 11.6k). Polymul alone, N vs F: Tier 1 +0.6 / +1.1 / +1.7%, Tier 2 -0.1 / -0.3 /
+-0.0%.
+
 ## Data
 
 Tracked: `data/k3/summary-z1.md` (`summarize_k3.py` tables for the screen and
@@ -146,6 +171,12 @@ Archived outside the repo: `~/Thesis/archive/zkt-march-raw-2026-12-10.tar.gz`
 Session z2: `~/Thesis/archive/zkt-march-raw-z2-2026-12-10.tar.gz` (60 CSVs in
 `data/k3/raw-z2-t1/`; tags T1W/T1N, kinds keccak/kem), same `tar xzf` and
 `summarize_k3.py experiments/EXP-zkt-march/data/k3/raw-z2-t1 --base T1W`.
+
+Session f1 (2026-12-18): tracked `data/k3/summary-final.md`; raw rounds, build log and the
+Keccak step runs (`results/hardware/k3/attribution/keccak-steps-1a7f95f8.md`) in
+`~/Thesis/archive/zkt-march-raw-f1-2026-12-18.tar.gz` (192 files: `data/k3/raw-f1/`,
+`data/k3/raw-keccak-steps/`). Regenerate: `tar xzf … -C experiments` then
+`summarize_k3.py experiments/EXP-zkt-march/data/k3/raw-f1`.
 
 ## Reproduce
 

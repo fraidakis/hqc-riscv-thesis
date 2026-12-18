@@ -28,3 +28,18 @@ KEM cycles = the sum of the `TOTAL` rows (keypair + encaps + decaps) of `*_plain
 | 256 | 292,364,145 | 3,953,083 | 2,530,549 | 2,324,930 | 1.562 | 1.088 |
 
 gem5 times `vclmul` with a generic vector latency. Treat the T3 numbers as the potential of a fast `vclmul`, not as evidence. Polymul instruction counts are identical to the previous run (3de879d8, `EXP-t3t2-attrib/data/gem5/tiers-3de879d8-gcc15_summary.csv`). The KEM is 0–8% faster than in that run, because of the packed duplicate check in the samplers (EXP-sample-swar).
+
+## Row-wise Zvbc leaf (T3RW, 2026-12-18)
+
+`final-1a7f95f8-rowwise_summary.csv`: the first Zvbc design (row-wise `vclmul` leaf,
+`experiments/dropped/snapshots/karatsuba_zvbc_pre_comba/`, RVV RM + scalar RS,
+`rv64gcv_zbc_zba_zvbc`), built like the other tiers with the K3 GCC 15.2 (tag `T3RW` of
+`gem5_tiers_build.sh`, checkout 2ad16574 = 1a7f95f8 sources) and run with the same config. It
+replaces the GCC 16.1 runs of EXP-zvbc-comba (summary-g1), whose rocket tuning bloated the
+RVV-step code at L256. Raw stats: `~/Thesis/archive/final-1a7f95f8-rowwise-raw-2026-12-18.tar.gz`.
+
+| L | T3RW KEM cycles | T3RW/T2 KEM cycles | T3RW/T2 polymul cycles | T3RW/T2 KEM instr | T3RW/T2 polymul instr |
+|---|---|---|---|---|---|
+| 128 | 608,048 | 1.169 | 1.384 | 0.802 | 0.569 |
+| 192 | 1,547,751 | 1.239 | 1.451 | 0.756 | 0.561 |
+| 256 | 2,698,548 | 1.066 | 1.104 | 0.626 | 0.395 |
