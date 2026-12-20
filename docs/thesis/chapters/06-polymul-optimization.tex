@@ -778,52 +778,101 @@ $T$ κοστίζει $T^2$ γινόμενα, έναντι $3\,(T/2)^2$ αν εφ
 \section{Αποτίμηση: Ανακατανομή Προφίλ μετά τη Βελτιστοποίηση}
 \label{sec:polymul-assessment}
 
-Οι βελτιστοποιήσεις στις~\cref{sec:polymul-scalar,sec:polymul-base-rvv,sec:polymul-zvbc}
-μειώνουν τον πολυωνυμικό πολλαπλασιασμό HQC-128 κατά \speedup{266} ως
-προς την αναφορά \code{scalar\_ref} στο Tier~3. Η μείωση αυτή μετασχηματίζει ριζικά 
-την κατανομή υπολογιστικού κόστους ολόκληρου του \gls{kem}, αποκαλύπτοντας νέα 
-bottlenecks που στο baseline αποτελούσαν αμελητέο ποσοστό.
+Στο K3, ο πολυωνυμικός πολλαπλασιασμός του Tier~1 είναι
+\speedup{121.7}, \speedup{117.0} και \speedup{137.5} ταχύτερος από το
+\code{scalar\_ref} στα HQC-128/192/256 (\cref{tab:scalar-ablation}). Το
+Tier~3 φτάνει τα \speedup{145.6}, \speedup{148.3} και \speedup{170.3}, δηλαδή
+είναι \speedup{1.20}–\speedup{1.27} ταχύτερο από το Tier~1. Μια μείωση αυτής
+της τάξης αλλάζει την κατανομή του κόστους σε ολόκληρο το \gls{kem}: πυρήνες
+με αμελητέο μερίδιο στο baseline γίνονται πλέον ορατοί.
 
-Στο reference HQC-128, ο πολυωνυμικός πολλαπλασιασμός καταναλώνει
-$\approx$\pct{97} του συνολικού \instret (βλ.~\cref{sec:baseline-profiling}).
-Ήδη από το Tier~1 (\code{scalar\_zb}), το ποσοστό αυτό συρρικνώνεται σε
-$\approx$\pct{33} και ενώ παραμένει σημαντικό bottleneck, πλέον δεν κυριαρχεί
-μονοπωλιακά. Ταυτόχρονα, ο Keccak/SHA-3 ανέρχεται από $<$\pct{1} σε $\approx$\pct{34} 
-του συνόλου, δηλαδή ισοδύναμος με τον polymul, ενώ η αποκωδικοποίηση
-(\gls{rm} + \gls{rs}) από $<$\pct{0.5} σε $\approx$\pct{15}.
-Στο Tier~3 (\code{vector\_zvk}) η ανακατανομή γίνεται ακόμη εντονότερη:
-ο polymul συρρικνώνεται σε $\approx$\pct{22}, ο Keccak κυριαρχεί πλέον
-με $\approx$\pct{49} και η decode ανέρχεται σε $\approx$\pct{24},
-αντιστρέφοντας πλήρως τη σχέση κυριαρχίας. Το \cref{fig:pie-redistribution} 
-απεικονίζει αυτή τη μετατόπιση, αντιπαραβάλλοντας το Tier~1 με το Tier~3.
+Ο \cref{tab:kem-split-shares} δίνει το μερίδιο κάθε συνιστώσας στους κύκλους
+του \gls{kem} (keypair, encaps και decaps μαζί), όπως μετρήθηκε στο K3
+μέσα στο πλήρες \gls{kem}. Στο \code{scalar\_ref} ο polymul καταλαμβάνει
+\pct{97.2}–\pct{98.5} των κύκλων, σε συμφωνία με το \pct{97} του \instret
+στο Spike (\cref{sec:baseline-profiling}). Στο Tier~1 το μερίδιο αυτό πέφτει
+στο \pct{32.9} στο HQC-128. Ο polymul παραμένει η μεγαλύτερη συνιστώσα, αλλά
+δεν κυριαρχεί πλέον. Η δειγματοληψία (fixed-weight sampling και εγγραφή του
+support σε bit-vector) καταλαμβάνει \pct{28.7}, ο Keccak \pct{21.2} και η
+αποκωδικοποίηση (\gls{rm} $+$ \gls{rs}) \pct{11.1}. Στα μεγαλύτερα επίπεδα το
+μερίδιο του polymul αυξάνεται (\pct{41.1} και \pct{44.2}). Από το HQC-128
+στο HQC-256 οι κύκλοι του polymul αυξάνονται \speedup{6.6} και της
+δειγματοληψίας \speedup{5.8}, ενώ του Keccak μόλις \speedup{2.9}.
+
+Στο Tier~3 το μερίδιο του polymul \emph{αυξάνεται} στο \pct{40.2} στο
+HQC-128, παρότι ο ίδιος ο polymul είναι ταχύτερος. Η αιτία είναι ότι οι
+διανυσματικές παραλλαγές περιλαμβάνουν και τις βελτιστοποιήσεις του
+\cref{ch:kernel-optimization}: η αποκωδικοποίηση μειώνεται από
+\num{91064} σε \num{21246} κύκλους και η δειγματοληψία από \num{234877} σε
+\num{94545}. Ο Keccak, αντίθετα, είναι ο ίδιος scalar κώδικας και στα δύο
+tiers (\num{173972} και \num{173462} κύκλοι), οπότε το μερίδιό του αυξάνεται
+στο \pct{31.2} μόνο επειδή μικραίνει το σύνολο. Στο HQC-256 ο polymul
+φτάνει το \pct{54.8} του \gls{kem}. Το \cref{fig:pie-redistribution}
+αντιπαραβάλλει τα δύο προφίλ στο HQC-128.
+
+% Source: results/hardware/k3/attribution/final-1a7f95f8.md, table "kem_split" (commit 1a7f95f8,
+%   K3 X100 core 7, 5 interleaved rounds, median cycles per component summed over keypair +
+%   encaps + decaps). Decode = rm + rs + fft; Sampling = "sample"; Other = encode + other.
+%   Shares are of the kem_split TOTAL column.
+\begin{table}[htbp]
+  \centering
+  \caption[Μερίδιο κάθε συνιστώσας στους κύκλους του KEM]{Μερίδιο κάθε
+    συνιστώσας στους κύκλους του \gls{kem} στο K3 (\%, keypair $+$ encaps
+    $+$ decaps). Η δειγματοληψία περιλαμβάνει το fixed-weight sampling και
+    την εγγραφή του support· η κατηγορία «Λοιπά» περιλαμβάνει την
+    κωδικοποίηση και τον υπόλοιπο κώδικα του \gls{kem}.}
+  \label{tab:kem-split-shares}
+  \small
+  \begin{thesistblr}{
+    colspec = {l l r r r r r},
+    hline{2,5,8} = {0.4pt, figtablerule},
+  }
+    Επίπεδο & Υλοποίηση & {Polymul} & {Keccak} & {Δειγματ.} & {Decode} & {Λοιπά} \\
+    \SetCell[r=3]{l} HQC-128 & \code{scalar\_ref} & \num{97.2} & \num{0.9} & \num{1.1} & \num{0.7} & \num{0.2} \\
+      & Tier~1 & \num{32.9} & \num{21.2} & \num{28.7} & \num{11.1} & \num{6.1} \\
+      & Tier~3 & \num{40.2} & \num{31.2} & \num{17.0} & \num{3.8} & \num{7.8} \\
+    \SetCell[r=3]{l} HQC-192 & \code{scalar\_ref} & \num{98.1} & \num{0.5} & \num{0.9} & \num{0.3} & \num{0.1} \\
+      & Tier~1 & \num{41.1} & \num{16.1} & \num{32.9} & \num{5.8} & \num{4.1} \\
+      & Tier~3 & \num{49.8} & \num{24.0} & \num{18.1} & \num{2.1} & \num{6.0} \\
+    \SetCell[r=3]{l} HQC-256 & \code{scalar\_ref} & \num{98.5} & \num{0.4} & \num{0.8} & \num{0.2} & \num{0.1} \\
+      & Tier~1 & \num{44.2} & \num{12.6} & \num{34.1} & \num{5.2} & \num{3.9} \\
+      & Tier~3 & \num{54.8} & \num{19.0} & \num{18.6} & \num{2.1} & \num{5.4} \\
+  \end{thesistblr}
+\end{table}
 
 \begin{figure}[htbp]
   \centering
   \makebox[\textwidth][c]{%
-    \begin{subfigure}[b]{0.40\textwidth}
+    \begin{subfigure}[b]{0.42\textwidth}
       \centering
       \resizebox{\linewidth}{!}{\input{figures/ch6-polymul/pie-scalar-zb}}
       \caption{Tier~1 (\code{scalar\_zb}).}
       \label{fig:pie-post-polymul-t1}
     \end{subfigure}
     \hspace{0.06\textwidth}%
-    \begin{subfigure}[b]{0.40\textwidth}
+    \begin{subfigure}[b]{0.42\textwidth}
       \centering
       \resizebox{\linewidth}{!}{\input{figures/ch6-polymul/pie-vector-zvk}}
       \caption{Tier~3 (\code{vector\_zvk}).}
       \label{fig:pie-post-polymul-t3}
     \end{subfigure}
   }%
-  \caption[Ανακατανομή instret μετά βελτιστοποίηση polymul]{Ανακατανομή \instret στο HQC-128 KEM μετά τη βελτιστοποίηση του polymul.}
+  \caption[Κατανομή κύκλων του HQC-128 KEM ανά συνιστώσα]{Κατανομή των
+    κύκλων του HQC-128 \gls{kem} ανά συνιστώσα στο K3, για το Tier~1 και
+    το Tier~3.}
   \label{fig:pie-redistribution}
 \end{figure}
 
-\enlargethispage{\baselineskip}   % +1 γραμμή σε αυτή τη σελίδα μόνο
 \paragraph{Σύνοψη κεφαλαίου.}
 Στο παρόν κεφάλαιο ο πολυωνυμικός πολλαπλασιασμός βελτιστοποιήθηκε σε τρία
-διαδοχικά tiers: scalar \clmul{}, διανυσματική ανασύνθεση και \vclmul{} leaf. Το βασικό εύρημα
-είναι η σωρευτική επιτάχυνση \speedup{266} ως προς το \code{scalar\_ref}
-(HQC-128), η οποία ανακατανέμει πλήρως το προφίλ εκτέλεσης του \gls{kem}: ο
-polymul παύει να κυριαρχεί, ενώ ο Keccak και η αποκωδικοποίηση αναδεικνύονται
-σε νέα bottlenecks. Κατά συνέπεια, το \cref{ch:kernel-optimization}
-εστιάζει στη βελτιστοποίηση αυτών των δύο πυρήνων.
+διαδοχικά tiers. Το Tier~1 αντικαθιστά τον bit-serial πολλαπλασιασμό με
+Comba leaves πάνω στο \clmul{}, στατικό δέντρο Karatsuba και ανασύνθεση ενός
+περάσματος. Το Tier~2 μεταφέρει την προετοιμασία και την ανασύνθεση των
+ανώτερων κόμβων σε RVV. Το Tier~3 συγχωνεύει τους κατώτερους κόμβους σε
+fused κόμβους που μοιράζουν τα γινόμενα ανάμεσα σε \vclmul{} και scalar
+\clmul{}. Στο K3 ο polymul του Tier~3 είναι
+\speedup{145.6}–\speedup{170.3} ταχύτερος από το \code{scalar\_ref}. Ο polymul
+παραμένει η μεγαλύτερη συνιστώσα του \gls{kem}, όμως στο Tier~1 η
+δειγματοληψία, ο Keccak και η αποκωδικοποίηση καταλαμβάνουν μαζί το
+\pct{61} των κύκλων στο HQC-128. Το \cref{ch:kernel-optimization}
+εξετάζει αυτούς τους πυρήνες.
