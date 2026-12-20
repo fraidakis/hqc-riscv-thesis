@@ -15,20 +15,20 @@
 minimal scalar cores έως πλήρεις vector-crypto πλατφόρμες. Αντί μίας
 μονολιθικής υλοποίησης που απαιτεί όλες τις επεκτάσεις του \gls{isa}, η παρούσα
 εργασία οργανώνει τη βελτιστοποίηση σε τρία \defterm{tiers}, αξιοποιώντας σε
-κάθε επίπεδο αποκλειστικά επικυρωμένες επεκτάσεις.
+κάθε επίπεδο αποκλειστικά επικυρωμένες επεκτάσεις (\cref{fig:polymul-tiers}).
 
 Η οργάνωση αυτή σε tiers εξυπηρετεί δύο σκοπούς. Πρώτον, εξασφαλίζει
 φορητότητα (portability): κάθε tier εκτελείται σε οποιονδήποτε επεξεργαστή
 υλοποιεί τις αντίστοιχες επεκτάσεις.
 Δεύτερον, επιτρέπει την αξιολόγηση της οριακής συνεισφοράς κάθε επέκτασης:
 η διαφορά μεταξύ Tier~1 και Tier~2 απομονώνει το κέρδος της διανυσματικής
-μονάδας, ενώ η διαφορά μεταξύ Tier~2 και Tier~3 απομονώνει το κέρδος των
-vector-crypto επεκτάσεων (\gls{zvbc}/\gls{zvbb}).
+μονάδας, ενώ η διαφορά μεταξύ Tier~2 και Tier~3 απομονώνει το κέρδος της
+vector-crypto επέκτασης \gls{zvbc}.
 
 \begin{figure}[htbp]
   \centering
   \input{figures/ch6-polymul/polymul-tiers.tex}
-  \caption[Ιεραρχία ISA tiers]{Σχέση υπερσυνόλου των τριών tiers. Κάθε tier κληρονομεί το ISA του προηγουμένου και προσθέτει νέες επεκτάσεις. Η αρχιτεκτονική πολυπλοκότητα αυξάνεται από Tier~1 (scalar) προς Tier~3 (full vector-crypto).}
+  \caption[Ιεραρχία ISA tiers]{Σχέση υπερσυνόλου των τριών tiers. Κάθε tier κληρονομεί το ISA του προηγουμένου και προσθέτει νέες επεκτάσεις. Μέσα στα πλαίσια το \code{-march} κάθε variant, δεξιά οι χαρακτηριστικές εντολές του πολυωνυμικού πολλαπλασιασμού. Κανένα tier δεν περιλαμβάνει τη \Zbb{} στο \code{-march} (μόνο η μετάθεση του Keccak την ενεργοποιεί τοπικά), και από τη \Zvbb{} ο μεταγλωττιστής δεν εκπέμπει καμία εντολή.}
   \label{fig:polymul-tiers}
 \end{figure}
 
@@ -523,62 +523,70 @@ fused κόμβων του Tier~3 (\cref{sec:polymul-zvbc}).
 \section{Base-RVV Path: Διανυσματοποίηση Ανασύνθεσης}
 \label{sec:polymul-base-rvv}
 
-Το Tier~2 εφαρμόζει υβριδική scalar/vector στρατηγική: οι γραμμικού κόστους $\BigO{n}$ 
-βρόχοι ανασύνθεσης του δέντρου αναδρομής εκτελούνται με inline RVV intrinsics
-αντί για scalar element-wise C loops, ενώ ο carry-less multiply leaf kernel
-διατηρείται scalar.
+Το Tier~2 εφαρμόζει υβριδική scalar/vector στρατηγική. Το δέντρο αναδρομής,
+οι Comba leaves και η direct-write ανασύνθεση είναι εκείνα του Tier~1
+(\cref{sec:polymul-scalar}). Χωρίς \gls{zvbc}, ο τετραγωνικού κόστους leaf
+παραμένει scalar. Η
+διανυσματική μονάδα αναλαμβάνει μόνο τους γραμμικού κόστους βρόχους των
+ανώτερων κόμβων: την προετοιμασία των τελεστέων $t_a$, $t_b$ και την
+ανασύνθεση.
 
-Ο specialized generator σε \code{rvv} mode εκπέμπει inline RVV intrinsic
-loops απευθείας εντός κάθε παραγόμενης \code{kmul\_N} συνάρτησης. Ο κρίσιμος
-βρόχος ανασύνθεσης αντικαθιστά τον scalar βρόχο XOR (\cref{lst:combine-scalar}) 
-με διανυσματικά \insn{vxor.vv} (\cref{lst:combine-xor}).
+Ο specialized generator σε \code{rvv} mode εκπέμπει τους βρόχους αυτούς ως
+inline RVV intrinsics μέσα σε κάθε παραγόμενη \code{kmul\_N} συνάρτηση. Η
+ανασύνθεση είναι η επί τόπου ανασύνθεση ενός περάσματος του Tier~1
+(\cref{lst:tree-recompose-direct}), με κάθε strip των vl λέξεων να
+επεξεργάζεται τις έξι εισόδους και τις δύο εξόδους με διανυσματικές εντολές
+(\cref{lst:combine-rvv}). Επειδή $\text{vl} \leq n_0$, τα stores ενός strip
+δεν επικαλύπτουν τα δικά του loads, και κανένα επόμενο strip δεν διαβάζει
+λέξη που έγραψε προηγούμενο, όπως και στη scalar εκδοχή. Η ανασύνθεση
+χρησιμοποιεί $\LMUL = $ m2, ώστε οι έξι ομάδες τελεστέων να καταλαμβάνουν
+\num{12} καταχωρητές. Η απλούστερη προετοιμασία $t_a$, $t_b$ (ένα XOR ανά
+λέξη) χρησιμοποιεί m4, δηλαδή \num{16} λέξεις ανά strip στα \num{256} bits.
 
 \begin{lstlisting}[language=C,
-  caption={Scalar combine XOR (πριν).},
-  label={lst:combine-scalar}]
-for (size_t i = 0; i < rem; i++)
-    dst[i] ^= zm_p[i] ^ z0_p[i] ^ z2_p[i];
-\end{lstlisting}
-
-\begin{lstlisting}[language=C,
-  caption={Inline RVV combine XOR (μετά).},
-  label={lst:combine-xor}]
-while (rem > 0) {
-    size_t vl = __riscv_vsetvl_e64m4(rem);
-    vuint64m4_t v_dst = __riscv_vle64_v_u64m4(dst, vl);
-    vuint64m4_t v_zm = __riscv_vle64_v_u64m4(zm_p, vl);
-    vuint64m4_t v_z0 = __riscv_vle64_v_u64m4(z0_p, vl);
-    vuint64m4_t v_z2 = __riscv_vle64_v_u64m4(z2_p, vl);
-    vuint64m4_t v_acc = __riscv_vxor_vv_u64m4(v_zm, v_z0, vl);
-    v_acc = __riscv_vxor_vv_u64m4(v_acc, v_z2, vl);
-    v_dst  = __riscv_vxor_vv_u64m4(v_dst, v_acc, vl);
-    __riscv_vse64_v_u64m4(dst, v_dst, vl);
-    dst += vl; zm_p += vl; z0_p += vl; z2_p += vl;
-    rem -= vl;
+  caption={RVV ανασύνθεση ενός περάσματος (Tier~2, κόμβοι $n > 29$): η εκδοχή του \cref{lst:tree-recompose-direct} ανά strip, με $\LMUL = $ m2.},
+  label={lst:combine-rvv}]
+while (i < m) {                            /* m = 2*n1 - n0 */
+    vl  = vsetvl_e64m2(m - i);
+    z0l = vle64(r + i, vl);         z0h = vle64(r + n0 + i, vl);
+    z2l = vle64(r + 2*n0 + i, vl);  z2h = vle64(r + 3*n0 + i, vl);
+    mlo = vle64(zm + i, vl);        mhi = vle64(zm + n0 + i, vl);
+    t   = vxor(z0h, z2l, vl);              /* z0_hi ^ z2_lo */
+    vse64(r + n0 + i,   vxor(vxor(t, z0l, vl), mlo, vl), vl);
+    vse64(r + 2*n0 + i, vxor(vxor(t, z2h, vl), mhi, vl), vl);
+    i  += vl;
 }
+/* odd-n tail (z2 high half absent, at most 2 words): scalar */
 \end{lstlisting}
 
-Οι RVV βρόχοι χρησιμοποιούν ομοιόμορφα \LMUL=m4 (κάθε vector register group
-καταλαμβάνει \num{4} registers, \num{16} words των \num{64}-bit ανά iteration
-σε \VLEN=\num{256}): η επιλογή μεγιστοποιεί τα elements ανά iteration χωρίς
-να προκαλεί spills στον in-order X60 core.
+Η διανυσματοποίηση δεν εφαρμόζεται σε όλα τα επίπεδα του δέντρου. Στους
+κόμβους με $n \leq 29$ ισχύει $n_0 \leq 15$, οπότε οι RVV βρόχοι θα
+εκτελούσαν μόλις ένα ή δύο strips. Σε αυτό το μήκος το σταθερό κόστος του
+διανυσματικού βρόχου (\insn{vsetvli}, loads και stores ολόκληρων ομάδων)
+δεν αποσβένεται, και ο scalar βρόχος είναι ταχύτερος. Για τον λόγο αυτό η
+υλοποίηση εισάγει ένα \defterm{hybrid threshold} $H=29$: κόμβοι με
+$n \leq H$ χρησιμοποιούν την scalar προετοιμασία και ανασύνθεση του
+Tier~1, ενώ κόμβοι με $n > H$ τις RVV εκδοχές τους.
 
-Η διανυσματοποίηση των βρόχων ανασύνθεσης δεν εφαρμόζεται ομοιόμορφα σε όλα τα επίπεδα του δέντρου.
-Αυτό γίνεται διότι αν επεκτεινόταν σε όλους τους κόμβους Karatsuba, οι
-κόμβοι με $n \leq 29$ θα εκτελούσαν αυτούς τους βρόχους (μήκους
-$\lceil n/2 \rceil \leq 16$ words) σε ένα μόνο vector iteration. Σε αυτό
-το όριο το σταθερό κόστος εκκίνησης του διανυσματικού βρόχου δεν
-αποσβένεται και έτσι ακυρώνει το κέρδος του παραλληλισμού δεδομένων. Για τον
-λόγο αυτό η υλοποίηση εισάγει ένα \defterm{hybrid threshold} $H=29$:
-κόμβοι με $n \leq H$ χρησιμοποιούν scalar recomposition, ενώ κόμβοι με
-$n > H$ διατηρούν τα inline RVV intrinsics.
-
-Συνολικά, σε σχέση με την τελική βελτιστοποιημένη υλοποίηση του Tier~1, ενώ η inlined 
-RVV ανασύνθεση μειώνει το \instret κατά \speedup{1.21}, το πραγματικό κέρδος κύκλων
-περιορίζεται σε \speedup{1.03} (η απόκλιση μεταξύ \instret και πραγματικών κύκλων 
-αναλύεται στο \cref{ssec:hw-spike-vs-hw}). O scalar \clmul/\clmulh leaf kernel παραμένει 
-ο \defterm{κυρίαρχος περιορισμός} (binding constraint), με κόστος $\BigO{n^2}$ 
-ανά κλήση έναντι $\BigO{n}$ της ανασύνθεσης.
+% Sources: results/hardware/k3/benchmarks/components/poly_mul/hw_mul_{scalar-zb,vector-rvv,
+%   vector-rvv-d}_latest.csv (1a7f95f, K3 X100 core 7, median cycles / instret):
+%   scalar_zb 45,041 / 142,438 / 295,765; vector_rvv 43,091 / 130,308 / 264,138
+%   (instret 123,690 / 371,818 / 823,803); vector_rvv_D (same TU, all-scalar tree)
+%   44,657 / 136,490 / 275,414 (instret 145,928 / 450,890 / 964,639).
+\paragraph{Κέρδος του Tier~2.}
+Στο K3 ο polymul του Tier~2 είναι \speedup{1.05}, \speedup{1.09} και
+\speedup{1.12} ταχύτερος από τον polymul του Tier~1 (HQC-128/192/256). Η
+συνεισφορά της διανυσματικής μονάδας απομονώνεται με ένα build του ίδιου
+κώδικα στο οποίο οι RVV βρόχοι του δέντρου αντικαθίστανται από τους
+scalar. Οι RVV βρόχοι αφαιρούν \pct{15}–\pct{18} των εντολών, αλλά μόλις
+\pct{4}–\pct{5} των κύκλων (\speedup{1.04}, \speedup{1.05},
+\speedup{1.04}). Η υπόλοιπη διαφορά από το Tier~1 προέρχεται από τη
+διαφορετική μεταγλώττιση του ίδιου scalar κώδικα στο build του Tier~2
+(μεταξύ άλλων, εντολές \gls{zba} για τον υπολογισμό διευθύνσεων). Ο scalar
+\clmul/\clmulh leaf kernel παραμένει ο \defterm{κυρίαρχος περιορισμός}
+(binding constraint), με κόστος $\BigO{n^2}$ ανά κλήση έναντι $\BigO{n}$
+της ανασύνθεσης. Το Tier~3 (\cref{sec:polymul-zvbc}) στρέφεται επομένως
+στους leaves.
 
 %% ============================================================================
 \section{Vector-Crypto Path: Fused Κόμβοι με \Zvbc}
