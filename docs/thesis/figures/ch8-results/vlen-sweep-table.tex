@@ -1,21 +1,23 @@
-% VLEN sweep results table (vector_zvk + vector_rvv, full KEM)
-% Source: results/simulation/benchmarks/vlen_scaling/sim_vlen_l{128,192,256}-vector-{zvk,rvv}_latest.csv
-%   vector_zvk: commit 7c8d219 | vector_rvv: commit 7c8d219 (sweep incl. VLEN=2048, 2026-07-02)
+% VLEN sweep, Spike: total KEM instret for vector_rvv and vector_zvk
+% Source: results/simulation/benchmarks/vlen_scaling/sim_vlen_l{128,192,256}-vector-{rvv,zvk}_latest.csv
+%   commit 035d354a (sources = freeze 1a7f95f8), 2026-12-18
+% vector_rvv swept 256..2048; vector_zvk only at 128/256/512 (fused leaf shapes exist only for those VLENs)
+% Small numbers: change vs VLEN = 256, in %.
 \begin{thesistblr}{
-  colspec = {l r r r r},
-  cell{1}{2} = {c=4}{c},
-  cell{3}{1} = {c=5}{l},
-  cell{7}{1} = {c=5}{l},
+  colspec = {l r r r r r},
+  cell{1}{2} = {c=5}{c},
+  cell{3}{1} = {c=6}{l},
+  cell{7}{1} = {c=6}{l},
   hline{3,7} = {0.4pt, figtablerule},
 }
- & {Total \KEM \instret (\% ως προς \VLEN$= \num{256}$)} & & & \\
-{Security Level} & {\VLEN=256} & {\VLEN=512} & {\VLEN=1024} & {\VLEN=2048} \\
-{\textbf{Tier 2 (\code{vector\_rvv})}} & & & & \\
-HQC-128 & \num{2022800} & \num{2004585} {\footnotesize$-0.9$} & \num{1997816} {\footnotesize$-1.2$} & \num{1995899} {\footnotesize$-1.3$} \\
-HQC-192 & \num{4725645} & \num{4670391} {\footnotesize$-1.2$} & \num{4650795} {\footnotesize$-1.6$} & \num{4644712} {\footnotesize$-1.7$} \\
-HQC-256 & \num{9684744} & \num{9594957} {\footnotesize$-0.9$} & \num{9564516} {\footnotesize$-1.2$} & \num{9554333} {\footnotesize$-1.3$} \\
-{\textbf{Tier 3 (\code{vector\_zvk})}} & & & & \\
-HQC-128 & \num{1491550} & \num{1473002} {\footnotesize$-1.2$} & \num{1466123} {\footnotesize$-1.7$} & \num{1464102} {\footnotesize$-1.8$} \\
-HQC-192 & \num{3192507} & \num{3136588} {\footnotesize$-1.8$} & \num{3116877} {\footnotesize$-2.4$} & \num{3110691} {\footnotesize$-2.6$} \\
-HQC-256 & \num{5138700} & \num{5045386} {\footnotesize$-1.8$} & \num{5014831} {\footnotesize$-2.4$} & \num{5004353} {\footnotesize$-2.6$} \\
+ & {Total \KEM \instret (μεταβολή \% ως προς \texttt{VLEN=256})} & & & & \\
+{Level} & {\texttt{VLEN=128}} & {\texttt{VLEN=256}} & {\texttt{VLEN=512}} & {\texttt{VLEN=1024}} & {\texttt{VLEN=2048}} \\
+{\textbf{Tier 2 (\code{vector\_rvv})}} & & & & & \\
+HQC-128 & — & \num{1662470} & \num{1602815} {\footnotesize$-3.6$} & \num{1554707} {\footnotesize$-6.5$} & \num{1551427} {\footnotesize$-6.7$} \\
+HQC-192 & — & \num{4051628} & \num{3817194} {\footnotesize$-5.8$} & \num{3735407} {\footnotesize$-7.8$} & \num{3668456} {\footnotesize$-9.5$} \\
+HQC-256 & — & \num{9873429} & \num{9402553} {\footnotesize$-4.8$} & \num{9208050} {\footnotesize$-6.7$} & \num{9120272} {\footnotesize$-7.6$} \\
+{\textbf{Tier 3 (\code{vector\_zvk})}} & & & & & \\
+HQC-128 & \num{1633320} {\footnotesize$+10.7$} & \num{1475360} & \num{1415705} {\footnotesize$-4.0$} & — & — \\
+HQC-192 & \num{3933871} {\footnotesize$+13.1$} & \num{3477086} & \num{3242652} {\footnotesize$-6.7$} & — & — \\
+HQC-256 & \num{8326594} {\footnotesize$+19.6$} & \num{6962955} & \num{6492079} {\footnotesize$-6.8$} & — & — \\
 \end{thesistblr}

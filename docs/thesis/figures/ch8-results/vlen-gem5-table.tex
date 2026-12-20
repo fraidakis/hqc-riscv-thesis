@@ -1,0 +1,23 @@
+% VLEN sweep, gem5 O3 4-wide (SE, 1.5 GHz): total KEM cycles (keypair + encaps + decaps, *_plain)
+% Source: results/gem5/o3_4w/final-1a7f95f8-vlen_summary.csv (sources 1a7f95f8, built at bf17d730
+%   with the K3 GCC 15.2), 2026-12-20. VLEN 256 = results/gem5/o3_4w/final-1a7f95f8_summary.csv.
+% Tier 3 = vector_zvk minus Zvbb (gem5 lacks it), one binary per VLEN; Tier 2 = one VLA binary.
+% Small numbers: change vs VLEN = 256, in %.
+\begin{thesistblr}{
+  colspec = {l r r r},
+  cell{1}{2} = {c=3}{c},
+  cell{3}{1} = {c=4}{l},
+  cell{7}{1} = {c=4}{l},
+  hline{3,7} = {0.4pt, figtablerule},
+}
+ & {Κύκλοι \KEM (\% ως προς \texttt{VLEN=256})} & & \\
+{Level} & {\texttt{VLEN=128}} & {\texttt{VLEN=256}} & {\texttt{VLEN=512}} \\
+{\textbf{Tier 2 (\code{vector\_rvv})}} & & & \\
+HQC-128 & \num{583904} {\footnotesize$+12.3$} & \num{519926} & \num{493706} {\footnotesize$-5.0$} \\
+HQC-192 & \num{1445785} {\footnotesize$+15.7$} & \num{1249669} & \num{1153726} {\footnotesize$-7.7$} \\
+HQC-256 & \num{2869514} {\footnotesize$+13.4$} & \num{2530549} & \num{2348211} {\footnotesize$-7.2$} \\
+{\textbf{Tier 3 (\code{vector\_zvk})}} & & & \\
+HQC-128 & \num{559257} {\footnotesize$+17.3$} & \num{476609} & \num{442408} {\footnotesize$-7.2$} \\
+HQC-192 & \num{1418703} {\footnotesize$+21.1$} & \num{1171483} & \num{1049615} {\footnotesize$-10.4$} \\
+HQC-256 & \num{4417552} {\footnotesize$+90.0$} & \num{2324930} & \num{2061446} {\footnotesize$-11.3$} \\
+\end{thesistblr}
