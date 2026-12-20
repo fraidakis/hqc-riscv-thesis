@@ -78,13 +78,16 @@ fused κόμβους βάσης με \gls{zvbc} (\cref{sec:polymul-zvbc}, Tier~3
 \label{ssec:tier1}
 
 Το Tier~1 στοχεύει πλατφόρμες χωρίς διανυσματική μονάδα, που υλοποιούν μόνο
-τις scalar bit-manipulation επεκτάσεις (Zbc/Zbb). Η \gls{zbc} παρέχει
+τη scalar επέκταση carry-less πολλαπλασιασμού \gls{zbc}. Η \gls{zbc} παρέχει
 carry-less multiply: ένα ζεύγος \clmul/\clmulh υπολογίζει το πλήρες
 \num{128}-bit carry-less γινόμενο δύο \num{64}-bit πολυωνύμων σε δύο εντολές. 
 Πάνω σε αυτή τη βάση, το scalar path αντικαθιστά τον
 bit-serial schoolbook με word-level Karatsuba leaf, παράγει στατικά ολόκληρο
-το δέντρο αναδρομής και εφαρμόζει assign-on-first-write πολιτική. 
-Το ISA string \code{rv64gc\_zbc\_zbb} μεταγλωττίζεται με
+το δέντρο αναδρομής, εφαρμόζει assign-on-first-write πολιτική και
+υπολογίζει τα leaves με product-scanning (Comba). Το ISA string
+\code{rv64gc\_zbc} δεν περιλαμβάνει τη Zbb, ώστε ο μεταγλωττιστής να μην
+εκπέμπει πάνω σε μυστικά δεδομένα εντολές εκτός της λίστας Zkt (εντολές
+με latency ανεξάρτητη από τα δεδομένα), και μεταγλωττίζεται με
 \code{-fno-tree-vectorize}, εξασφαλίζοντας ότι ο μεταγλωττιστής δεν εκπέμπει
 RVV εντολές και ότι η μέτρηση αντικατοπτρίζει αποκλειστικά scalar εκτέλεση.
 Η πλήρης ανάπτυξη ακολουθεί στην \cref{sec:polymul-scalar}.
@@ -127,8 +130,8 @@ scalar/vector προσέγγιση}, με κέρδος φραγμένο από �
 Η scalar υλοποίηση αποτελεί τη θεμελιώδη βελτιστοποίηση του πολυωνυμικού
 πολλαπλασιασμού, εφαρμόσιμη σε κάθε RISC-V πλατφόρμα που υλοποιεί την επέκταση
 \gls{zbc}, ανεξαρτήτως ύπαρξης διανυσματικής μονάδας.
-Τα τρία στάδια αναπτύσσονται στη συνέχεια και η σωρευτική τους συνεισφορά
-συνοψίζεται στον \cref{tab:scalar-ablation}.
+Τα τέσσερα στάδια αναπτύσσονται στη συνέχεια και η σωρευτική τους συνεισφορά
+συνοψίζεται στον \cref{tab:scalar-ablation}, σε κύκλους στο K3.
 
 \subsection{Μετάβαση από Bit-Serial σε Word-Level Πολλαπλασιασμό}
 \label{ssec:bit-to-word}
@@ -171,8 +174,9 @@ iterations ανά λέξη $a[i]$ του εξωτερικού βρόχου. Το
 κρίσιμη για constant-time εκτέλεση).
 
 \paragraph{Κέρδος της μετάβασης σε word-level.}
-Η μετάβαση σε word-level \clmul{} leaf kernel οδηγεί σε επιτάχυνση \speedup{38.62}
-του \instret έναντι του bit-serial baseline (HQC-128), το μεγαλύτερο κέρδος
+Η μετάβαση σε word-level \clmul{} leaf kernel οδηγεί σε επιτάχυνση
+\speedup{37.0}, \speedup{36.4} και \speedup{43.8} σε κύκλους στο K3
+(HQC-128/192/256) έναντι του bit-serial baseline, το μεγαλύτερο κέρδος
 μεμονωμένου σταδίου κατά την scalar βελτιστοποίηση.
 
 \subsection{Στατική Παραγωγή του Δέντρου Αναδρομής Karatsuba}
@@ -229,8 +233,8 @@ operations εντός του κόμβου που τις καλεί, με unified
 \paragraph{Υποστήριξη πολλαπλών backends.}
 Ο generator υποστηρίζει τρία modes μέσω της παραμέτρου
 \code{-{}-mode}: \code{zbc} (scalar combine loops), \code{rvv}
-(inline RVV intrinsics στους combine loops) και \code{zvbc} (vector
-leaf dispatch). Η λογική διάσχισης του δέντρου
+(inline RVV intrinsics στους combine loops) και \code{zvbc} (fused κόμβοι
+βάσης, \cref{sec:polymul-zvbc}). Η λογική διάσχισης του δέντρου
 αναδρομής είναι κοινή, μόνο ο κώδικας combine και leaf dispatch
 διαφοροποιείται ανά mode. Η αρχιτεκτονική αυτή εξασφαλίζει ότι
 αλλαγές στη δομή αναδρομής (threshold, split rule) εφαρμόζονται
@@ -269,11 +273,11 @@ static void kmul_34(uint64_t *r, const uint64_t *a, const uint64_t *b, uint64_t 
 \end{lstlisting}
 
 \paragraph{Κέρδος του στατικού δέντρου.}
-Η στατική παραγωγή του δέντρου αναδρομής αποδίδει
-\speedup{1.99} έναντι του word-level \clmul{} σταδίου (HQC-128),
-αποτελώντας τη δεύτερη μεγαλύτερη συνεισφορά της scalar διαδρομής.
-Σωρευτικά, η επιτάχυνση σε σχέση με τον κώδικα αναφοράς
-ανέρχεται πλέον στο \speedup{76.7}.
+Η στατική παραγωγή του δέντρου αναδρομής αποδίδει \speedup{1.69},
+\speedup{1.68} και \speedup{1.43} έναντι του word-level \clmul{} σταδίου
+(HQC-128/192/256). Σωρευτικά, η επιτάχυνση σε σχέση με τον κώδικα
+αναφοράς ανέρχεται πλέον σε \speedup{62.7}, \speedup{61.0} και
+\speedup{62.7}.
 
 \subsection{Η Πολιτική Assign-on-First-Write}
 \label{ssec:memset-elimination}
@@ -321,12 +325,24 @@ copy loops, καθώς οι κλήσεις επόμενου επιπέδου γ�
 απευθείας στις τελικές τους θέσεις. Συνολικά, ο προσωρινός χώρος εργασίας
 μειώνεται από $16{\times}N$ σε $4{\times}N$ words.
 
-\begin{lstlisting}[language=C,caption={Direct-write ανασύνθεση: οι κλήσεις επόμενου επιπέδου γράφουν απευθείας στο $r$.},label={lst:tree-recompose-direct}]
+Η ανασύνθεση γίνεται έπειτα επί τόπου, σε ένα μόνο πέρασμα
+(\cref{lst:tree-recompose-direct}). Κάθε επανάληψη $i$ διαβάζει τις λέξεις
+$r[i]$, $r[n_0+i]$, $r[2n_0+i]$ και $r[3n_0+i]$ και γράφει μόνο τις
+$r[n_0+i]$ και $r[2n_0+i]$, τις οποίες καμία επόμενη επανάληψη δεν
+διαβάζει. Δεν χρειάζεται επομένως αντίγραφο του τμήματος που
+επικαλύπτεται, και η κοινή ποσότητα $t = z_0^{hi} \xorop z_2^{lo}$
+υπολογίζεται μία φορά για τις δύο λέξεις εξόδου.
+
+\begin{lstlisting}[language=C,caption={Direct-write ανασύνθεση: οι κλήσεις επόμενου επιπέδου γράφουν απευθείας στο $r$, και ένα πέρασμα ολοκληρώνει το γινόμενο επί τόπου.},label={lst:tree-recompose-direct}]
 /* Direct-write: next-level calls write z0/z2 straight into r */
-kmul_n0(r,        a_lo, b_lo, child_buf);  /* z0 -> r[0..]   */
-kmul_n1(r + 2*n0, a_hi, b_hi, child_buf);  /* z2 -> r[2n0..] */
-kmul_n0(zmid,     ta,   tb,   child_buf);  /* zmid -> tmp    */
-for (i = 0; i < 2*n0; i++)  r[n0+i] ^= zmid[i] ^ r[i] ^ r[2*n0+i];
+kmul_n0(r,        a_lo, b_lo, child_buf);  /* z0 -> r[0..2n0)    */
+kmul_n1(r + 2*n0, a_hi, b_hi, child_buf);  /* z2 -> r[2n0..)     */
+kmul_n0(zmid,     ta,   tb,   child_buf);  /* zmid -> tmp        */
+for (i = 0; i < n0; i++) {                 /* one pass, in place */
+    t         = r[n0+i] ^ r[2*n0+i];       /* z0_hi ^ z2_lo      */
+    r[n0+i]   = t ^ r[i]      ^ zmid[i];
+    r[2*n0+i] = t ^ r[3*n0+i] ^ zmid[n0+i];  /* r[3n0+i] = 0 past z2 */
+}
 \end{lstlisting}
 
 Η ίδια ταυτότητα αξιοποιείται και στους leaf kernels, αν και εκεί η εφαρμογή
@@ -397,30 +413,109 @@ void clmul_leaf_n9(uint64_t *r, const uint64_t *a, const uint64_t *b) {
 
 \paragraph{Κέρδος της assign-on-first-write.}
 Η εφαρμογή assign-on-first-write στο leaf και στην ανασύνθεση δέντρου
-δίνει επιτάχυνση \speedup{1.25} σε \instret σε σχέση με το στάδιο του στατικού 
-δέντρου αναδρομής (HQC-128), αυξάνοντας τη σωρευτική scalar επιτάχυνση σε
-\speedup{96.0}.
+δίνει επιτάχυνση \speedup{1.39}, \speedup{1.33} και \speedup{1.26} σε
+κύκλους στο K3 (HQC-128/192/256) σε σχέση με το στάδιο του στατικού δέντρου
+αναδρομής, αυξάνοντας τη σωρευτική scalar επιτάχυνση σε
+\speedup{87.2}, \speedup{81.1} και \speedup{78.9} αντίστοιχα.
 
+\subsection{Product-Scanning (Comba) Leaf Kernel}
+\label{ssec:comba-leaf}
+
+% Source: experiments/EXP-zbc-regleaf/notes.md (Hypothesis: row-wise n=9 leaf on the X100,
+%   162 clmul/clmulh at ~0.8/cycle).
+Μετά τα τρία πρώτα στάδια, τον leaf kernel τον περιορίζει η κίνηση
+δεδομένων και όχι ο πολλαπλασιαστής. Ο row-wise leaf
+(\cref{lst:clmul-leaf-n9}) διατρέχει τα γινόμενα γραμμή προς γραμμή, και
+κάθε γινόμενο ενημερώνει δύο λέξεις του $r$ στη μνήμη με read-modify-write
+(τις \code{r[i+j]} και \code{r[i+j+1]}). Στο X100 ο leaf
+$n = 9$ εκτελεί έτσι τις \num{162} \clmul/\clmulh με ρυθμό περίπου
+\num{0.8} ανά κύκλο, ενώ ο scalar πολλαπλασιαστής αντέχει περίπου
+\num{2.7}. Το τελευταίο στάδιο αλλάζει επομένως τη σειρά με την οποία ο
+leaf διατρέχει τα γινόμενα, ώστε τα ενδιάμεσα αποτελέσματα να μένουν σε
+καταχωρητές.
+
+Ο \defterm{product-scanning} (Comba) leaf υπολογίζει κάθε λέξη εξόδου
+$r[k]$ ως στήλη: συλλέγει όλα τα γινόμενα $a_i b_j$ με $i + j = k$ (χαμηλά
+μισά) και $i + j = k-1$ (υψηλά μισά) σε δύο αλυσίδες XOR και αποθηκεύει τη
+λέξη μία μόνο φορά (\cref{lst:leaf-scalar}). Οι $2n$ τελεστέοι φορτώνονται
+μία φορά και μένουν σε καταχωρητές. Για $n = 9$ ο leaf εκτελεί τις ίδιες
+\num{162} \clmul/\clmulh, αλλά μόνο \num{18} loads και \num{18} stores. Κάθε
+λέξη εξόδου γράφεται με απλή ανάθεση, οπότε ο Comba leaf τηρεί από τη φύση
+του την πολιτική assign-on-first-write.
+
+\begin{lstlisting}[language=C,caption={Scalar \Zbc{} leaf kernel (Comba): κάθε λέξη εξόδου υπολογίζεται σε καταχωρητές και αποθηκεύεται μία φορά.},label={lst:leaf-scalar}]
+for (k = 0; k < 2*n; k++) {        /* fully unrolled in the generated code */
+  lo = hi = 0;
+  for (i + j == k)      lo ^= clmul (a[i], b[j]);
+  for (i + j == k - 1)  hi ^= clmulh(a[i], b[j]);
+  r[k] = lo ^ hi;                  /* each output word stored once */
+}
+\end{lstlisting}
+
+Ο generator εκπέμπει πλήρως unrolled Comba leaves για τα τέσσερα μεγέθη
+($n \in \{8, 9, 14, 15\}$), με δύο πρακτικές προσαρμογές. Πρώτον, τα
+γινόμενα διαφορετικών στηλών είναι ανεξάρτητα, και ο μεταγλωττιστής τείνει
+να τα υπολογίζει νωρίς, πριν από τις στήλες στις οποίες ανήκουν. Τα
+ενδιάμεσα αποτελέσματα δεν χωρούν τότε στους καταχωρητές και γίνονται
+spills. Ένα κενό \code{asm volatile} ανάμεσα στις στήλες, που δεν παράγει
+καμία εντολή, διατηρεί τη σειρά των στηλών. Δεύτερον, στα leaves με
+$n \geq 12$ οι $2n$ τελεστέοι δεν χωρούν ταυτόχρονα στους καταχωρητές
+γενικού σκοπού. Τα leaves αυτά χωρίζονται σε μπλοκ γραμμών, ώστε κάθε
+μπλοκ να κρατά το πολύ \num{19} τελεστέους σε καταχωρητές, και μόνο οι
+στήλες που μοιράζονται δύο μπλοκ γίνονται read-modify-write. Τα leaves
+μένουν εκτός γραμμής (\code{noinline}). Στο HQC-256, η ενσωμάτωση των
+leaves $n = 14$/$15$ στο δέντρο κοστίζει περισσότερο από όσο εξοικονομεί.
+
+% Sources: results/hardware/k3/benchmarks/components/poly_mul/hw_mul_scalar-zb{-acb,}_latest.csv
+%   (1a7f95f): ACB 62,839 / 205,549 / 515,487 -> scalar_zb 45,041 / 142,438 / 295,765 cycles.
+% experiments/EXP-zbc-regleaf/data/k3/perf_stat_promo_comba.md (perf stat, row-wise T1R vs
+%   Comba, both with the refined combine): loads 1.82 / 1.82 / 2.74x, stores 2.40 / 2.37 / 2.71x,
+%   instructions 1.28 / 1.31 / 1.52x, IPC 2.93 -> 3.10 (L128), 2.96 -> 3.35 (L256).
+\paragraph{Κέρδος του Comba leaf.}
+Ο Comba leaf επιταχύνει τον polymul κατά \speedup{1.40}, \speedup{1.44} και
+\speedup{1.74} στο K3 σε σχέση με το στάδιο της assign-on-first-write. Οι
+μετρητές απόδοσης δείχνουν την πηγή του κέρδους. Τα L1D loads μειώνονται
+κατά \pct{45}–\pct{64} και τα stores κατά \pct{58}–\pct{63}, ενώ οι
+εντολές μειώνονται κατά \pct{22}–\pct{34} και το IPC αυξάνεται (από
+\num{2.93} σε \num{3.10} στο HQC-128, από \num{2.96} σε \num{3.35} στο
+HQC-256). Το κέρδος είναι μεγαλύτερο στο HQC-256, όπου τα leaves των
+\num{14}/\num{15} words έχουν περισσότερα γινόμενα ανά λέξη εξόδου, άρα και
+περισσότερη κίνηση μνήμης προς εξάλειψη. Ο ίδιος leaf χρησιμοποιείται
+αυτούσιος στο Tier~2, και οι στήλες του αποτελούν το scalar σκέλος των
+fused κόμβων του Tier~3 (\cref{sec:polymul-zvbc}).
+
+% Source: results/hardware/k3/benchmarks/components/poly_mul/hw_mul_{scalar-ref,scalar-zb-a,
+%   scalar-zb-ac,scalar-zb-acb,scalar-zb}_latest.csv (commit 1a7f95f, K3 X100 core 7, GCC 15.2,
+%   N_ITER=10000, median cycles). Small numbers: speedup vs the previous row.
 \paragraph{Σύνοψη της scalar διαδρομής.}
-Συνολικά, η scalar βελτιστοποίηση συνδυάζει τρία διαδοχικά στάδια. Ο
-\cref{tab:scalar-ablation} συνοψίζει τη σωρευτική συνεισφορά τους:
-μετάβαση σε word-level \clmul{} leaf, στατικό δέντρο αναδρομής, και
-assign-on-first-write (tree + leaf).
+Συνολικά, η scalar βελτιστοποίηση συνδυάζει τέσσερα διαδοχικά στάδια, των
+οποίων τη σωρευτική συνεισφορά συνοψίζει ο \cref{tab:scalar-ablation}. Η
+μετάβαση σε word-level \clmul{} δίνει το μεγαλύτερο κέρδος
+(\speedup{36.4}–\speedup{43.8}). Τα τρία επόμενα στάδια μαζί
+επιταχύνουν τον polymul κατά \speedup{3.1}–\speedup{3.3} ακόμη. Η
+σωρευτική επιτάχυνση έναντι της υλοποίησης αναφοράς φτάνει τα
+\speedup{121.7}, \speedup{117.0} και \speedup{137.5} στα HQC-128/192/256.
 
 \begin{table}[htbp]
   \centering
-  \caption[Σωρευτική συνεισφορά scalar βελτιστοποιήσεων]{Σωρευτική συνεισφορά των scalar βελτιστοποιήσεων στον
-  πολυωνυμικό πολλαπλασιασμό (HQC-128, \instret, median), σε φθίνουσα
-  συνεισφορά.}
+  \caption[Σωρευτική συνεισφορά scalar βελτιστοποιήσεων]{Κύκλοι του
+    πολυωνυμικού πολλαπλασιασμού στο K3 ανά στάδιο της scalar
+    βελτιστοποίησης (median). Τα μικρά νούμερα δίνουν την επιτάχυνση έναντι
+    του προηγούμενου σταδίου. Το στάδιο~4 είναι το τελικό Tier~1
+    (\code{scalar\_zb}).}
   \label{tab:scalar-ablation}
   \small
   \begin{thesistblr}{
-    colspec = {l l c c},
+    colspec = {l l r r r},
+    hline{2,7} = {0.4pt, figtablerule},
   }
-    Στάδιο & Βελτιστοποίηση & vs prev & vs ref \\
-    1 & word-level \clmul{} leaf kernel  & \speedup{38.62} & \speedup{38.62} \\
-    2 & στατικό δέντρο αναδρομής   & \speedup{1.99}  & \speedup{76.7}  \\
-    3 & assign-on-first-write      & \speedup{1.25}  & \best{\speedup{96.0}} \\
+    Στάδιο & Βελτιστοποίηση & {HQC-128} & {HQC-192} & {HQC-256} \\
+    0 & bit-serial (\code{scalar\_ref}) & \num{5481065} & \num{16662745} & \num{40676418} \\
+    1 & word-level \clmul{} leaf & \num{148095} {\footnotesize\speedup{37.0}} & \num{457903} {\footnotesize\speedup{36.4}} & \num{929454} {\footnotesize\speedup{43.8}} \\
+    2 & στατικό δέντρο αναδρομής & \num{87439} {\footnotesize\speedup{1.69}} & \num{272951} {\footnotesize\speedup{1.68}} & \num{648824} {\footnotesize\speedup{1.43}} \\
+    3 & assign-on-first-write & \num{62839} {\footnotesize\speedup{1.39}} & \num{205549} {\footnotesize\speedup{1.33}} & \num{515487} {\footnotesize\speedup{1.26}} \\
+    4 & Comba leaf & \num{45041} {\footnotesize\speedup{1.40}} & \num{142438} {\footnotesize\speedup{1.44}} & \num{295765} {\footnotesize\speedup{1.74}} \\
+    \SetCell[c=2]{l} Σωρευτικά έναντι αναφοράς & & \best{\speedup{121.7}} & \best{\speedup{117.0}} & \best{\speedup{137.5}} \\
   \end{thesistblr}
 \end{table}
 
@@ -502,23 +597,12 @@ scalar leaves.
 \label{ssec:vclmul-leaf}
 
 \paragraph{Το σημείο αναφοράς: ο scalar Comba leaf.}
-Ο leaf kernel των Tier~1/2 είναι \defterm{product-scanning} (Comba): αντί
-να διατρέχει τα γινόμενα γραμμή προς γραμμή, υπολογίζει κάθε λέξη εξόδου
-$r[k]$ ως στήλη, δηλαδή ως το XOR όλων των γινομένων που πέφτουν σε αυτήν
-(\cref{lst:leaf-scalar}). Οι τελεστέοι και το άθροισμα της στήλης μένουν σε
-καταχωρητές, και κάθε λέξη εξόδου γράφεται στη μνήμη μία μόνο φορά. Ένας
+Ο leaf kernel των Tier~1/2 είναι ο product-scanning (Comba) leaf της
+\cref{ssec:comba-leaf}: υπολογίζει κάθε λέξη εξόδου $r[k]$ ως στήλη σε
+καταχωρητές και τη γράφει στη μνήμη μία μόνο φορά (\cref{lst:leaf-scalar}). Ένας
 leaf μεγέθους $n$ εκτελεί $n^2$ ζεύγη \clmul/\clmulh. Στο X100 η \clmul{}
 έχει throughput περίπου \num{2.7} εντολών ανά κύκλο. Οποιοσδήποτε
 διανυσματικός σχεδιασμός πρέπει να ξεπεράσει αυτό το σημείο αναφοράς.
-
-\begin{lstlisting}[language=C,caption={Scalar \Zbc{} leaf kernel (Tier~1/2, Comba): κάθε λέξη εξόδου υπολογίζεται σε καταχωρητές και αποθηκεύεται μία φορά.},label={lst:leaf-scalar}]
-for (k = 0; k < 2*n; k++) {        /* fully unrolled in the generated code */
-  lo = hi = 0;
-  for (i + j == k)      lo ^= clmul (a[i], b[j]);
-  for (i + j == k - 1)  hi ^= clmulh(a[i], b[j]);
-  r[k] = lo ^ hi;                  /* each output word stored once */
-}
-\end{lstlisting}
 
 % Sources: experiments/EXP-zvbc-comba/notes.md (Spike stage 1, clang; K3 screen s1,
 %   data/k3/summary-s1.md: T3_R = row-wise leaf on the Tier 2 tree);
