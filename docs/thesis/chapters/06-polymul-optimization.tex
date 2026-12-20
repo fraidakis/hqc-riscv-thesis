@@ -41,7 +41,7 @@ vector-crypto επεκτάσεων (\gls{zvbc}/\gls{zvbb}).
 
 \begin{table}[htbp]
   \centering
-  \caption[Στρατηγική διανυσματοποίησης ανά tier]{Διαφοροποίηση υλοποίησης ανά tier: ο leaf kernel διανυσματοποιείται μόνο στο Tier~3, ενώ οι βρόχοι ανασύνθεσης ήδη από το Tier~2.}
+  \caption[Στρατηγική διανυσματοποίησης ανά tier]{Διαφοροποίηση υλοποίησης ανά tier: οι βρόχοι ανασύνθεσης διανυσματοποιούνται ήδη από το Tier~2, ενώ στο Tier~3 οι κόμβοι βάσης μοιράζουν τα leaves ανάμεσα στη \Zvbc{} και στη \Zbc{}.}
   \label{tab:tier-differentiation}
   \begin{tabular}{lll}
     \toprule
@@ -52,7 +52,7 @@ vector-crypto επεκτάσεων (\gls{zvbc}/\gls{zvbb}).
       & Scalar unrolled XOR \\
     2 & Scalar \clmul/\clmulh (Zbc)
       & Inlined RVV (\insn{vxor.vv}, tuned LMUL) \\
-    3 & Vector \vclmul/\vclmulh (Zvbc)
+    3 & Fused: \vclmul{} (Zvbc) $+$ \clmul{} (Zbc)
       & Inlined RVV (\insn{vxor.vv}, tuned LMUL) \\
     \bottomrule
   \end{tabular}
@@ -63,15 +63,15 @@ vector-crypto επεκτάσεων (\gls{zvbc}/\gls{zvbb}).
 ανασύνθεσης εκτελούνται με scalar εντολές. Στο Tier~2, η διανυσματοποίηση
 επιταχύνει μόνο τους γραμμικού κόστους $\BigO{n}$ βρόχους ανασύνθεσης, ενώ ο
 κυρίαρχος, τετραγωνικού κόστους $\BigO{n^2}$, leaf kernel παραμένει scalar.
-Στο Tier~3, η διανυσματοποίηση εισχωρεί στα ίδια
-τα leaf kernels: μία \vclmul{} εντολή υπολογίζει πολλαπλά \num{64}-bit carry-less
-γινόμενα ταυτόχρονα, εκμεταλλευόμενη τον \gls{dlp} της διανυσματικής
-μονάδας και αποδίδοντας μεγαλύτερη επιτάχυνση.
+Στο Tier~3, η διανυσματική μονάδα αναλαμβάνει και μέρος των leaf
+kernels: σε κάθε κόμβο βάσης ένα από τα τρία υπο-γινόμενα υπολογίζεται με
+\vclmul{}, ταυτόχρονα με τα δύο scalar, ώστε να εργάζονται παράλληλα ο
+scalar και ο διανυσματικός πολλαπλασιαστής.
 
 Οι ακόλουθες υποενότητες σκιαγραφούν συνοπτικά κάθε tier. Η αναλυτική
 ανάπτυξη ακολουθεί στο scalar path (\cref{sec:polymul-scalar}, Tier~1), στη
 διανυσματοποίηση της ανασύνθεσης (\cref{sec:polymul-base-rvv}, Tier~2) και στη
-διανυσματοποίηση των leaf kernels (\cref{sec:polymul-zvbc}, Tier~3).
+fused κόμβους βάσης με \gls{zvbc} (\cref{sec:polymul-zvbc}, Tier~3).
 
 %% ----------------------------------------------------------------------------
 \paragraph{Tier~1: Scalar πυρήνας με \Zbc.}
@@ -103,16 +103,22 @@ scalar/vector προσέγγιση}, με κέρδος φραγμένο από �
 ($\BigO{n^2}$) scalar leaf kernel. Αναλυτικά στην \cref{sec:polymul-base-rvv}.
 
 %% ----------------------------------------------------------------------------
-\paragraph{Tier~3: Διανυσματικός leaf kernel με \Zvbc.}
+\paragraph{Tier~3: Fused κόμβοι βάσης με \Zvbc.}
 \label{ssec:tier3}
 
-Το Tier~3 αξιοποιεί τις vector-crypto επεκτάσεις. Η προσθήκη της
-\gls{zvbc} καθιστά διαθέσιμες τις \vclmul/\vclmulh, που υπολογίζουν πολλαπλά
-\num{64}$\times$\num{64}-bit carry-less γινόμενα παράλληλα. Έτσι η
-διανυσματοποίηση εισχωρεί στον ίδιο τον leaf kernel: ο \code{vclmul\_leaf}
-(\cref{ssec:vclmul-leaf}) διανυσματοποιεί ολόκληρο τον schoolbook leaf kernel
-μεγέθους $n=16$: σε \VLEN = \num{256} με \LMUL = m4 το vector register group
-καλύπτει \num{16} λωρίδες των \num{64} bit. Εκτενέστερη ανάλυση στην \cref{sec:polymul-zvbc}.
+Το Tier~3 προσθέτει την \gls{zvbc}, της οποίας οι \vclmul/\vclmulh
+υπολογίζουν πολλαπλά \num{64}$\times$\num{64}-bit carry-less γινόμενα σε
+μία εντολή. Η άμεση διανυσματοποίηση του leaf kernel μειώνει τις εντολές,
+αλλά στο X100 είναι βραδύτερη από τον scalar leaf του Tier~2. Η
+\vclmul{} δεν πολλαπλασιάζει ταχύτερα από τη scalar \clmul{}, και η
+συσσώρευση των γραμμών μέσω της μνήμης δημιουργεί αλυσίδες store→load.
+Το Tier~3 χρησιμοποιεί επομένως τη \gls{zvbc} δίπλα στη \gls{zbc}, όχι στη
+θέση της. Σε κάθε κόμβο βάσης του δέντρου, ένα από τα τρία υπο-γινόμενα
+υπολογίζεται με \vclmul{} και συσσώρευση σε καταχωρητές, και τα άλλα
+δύο με scalar \clmul{}, με τις εντολές των δύο μονάδων παρεμβαλλόμενες
+ώστε να εκτελούνται ταυτόχρονα. Στο K3 ο polymul γίνεται έτσι
+\speedup{1.11}–\speedup{1.16} ταχύτερος από τον polymul του Tier~2.
+Εκτενέστερη ανάλυση στην \cref{sec:polymul-zvbc}.
 
 %% ============================================================================
 \section{Scalar Path: Word-Level Karatsuba με \Zbc}
@@ -480,60 +486,144 @@ RVV ανασύνθεση μειώνει το \instret κατά \speedup{1.21}, �
 ανά κλήση έναντι $\BigO{n}$ της ανασύνθεσης.
 
 %% ============================================================================
-\section{Vector-Crypto Path: \Zvbc Leaf Kernels}
+\section{Vector-Crypto Path: Fused Κόμβοι με \Zvbc}
 \label{sec:polymul-zvbc}
 
-Η μετάβαση από Tier~2 σε Tier~3 αντιπροσωπεύει τη θεμελιώδη αρχιτεκτονική
-αλλαγή στον πολυωνυμικό πολλαπλασιασμό: η διανυσματοποίηση εισχωρεί στον
-ίδιο τον leaf kernel, τον τετραγωνικού κόστους $\BigO{n^2}$ πυρήνα. Η εντολή \vclmul{} της \gls{zvbc}
-υπολογίζει πολλαπλά \num{64}$\times$\num{64}-bit carry-less γινόμενα
-παράλληλα σε ένα vector register group.
+Το Tier~3 προσθέτει την \gls{zvbc}, της οποίας η \vclmul{} υπολογίζει
+πολλαπλά \num{64}$\times$\num{64}-bit carry-less γινόμενα σε μία εντολή.
+Η προφανής χρήση της είναι η διανυσματοποίηση ολόκληρου του leaf kernel.
+Ο σχεδιασμός αυτός μετρήθηκε πρώτος και μειώνει τις εντολές, αλλά σε
+πραγματικό υλικό είναι βραδύτερος από τον scalar leaf του Tier~2. Το
+τελικό Tier~3 χρησιμοποιεί την \gls{zvbc} διαφορετικά: εκτελεί ένα από τα
+τρία leaves κάθε κόμβου βάσης στη διανυσματική μονάδα, ταυτόχρονα με τα δύο
+scalar leaves.
 
-\subsection{Διανυσματοποίηση Schoolbook Leaf Kernel μέσω \vclmul}
+\subsection{Από τον Row-wise Leaf στους Fused Κόμβους}
 \label{ssec:vclmul-leaf}
 
-Ο \code{vclmul\_leaf} ακολουθεί ένα scalar-vector pattern μέσω της \code{.vx}
-μορφής της \vclmul/\vclmulh: για κάθε εξωτερικό index $i$, η scalar τιμή $a[i]$
-πολλαπλασιάζεται carry-less με ολόκληρο τον εσωτερικό πίνακα $b[0 \ldots n{-}1]$,
-ο οποίος έχει φορτωθεί ως ένα vector register group. Σε \VLEN = \num{256} με
-\LMUL = m4 ισχύει $\VLMAX = (256/64) \times 4 = 16$, ακριβώς ίσο με το Karatsuba
-threshold $T=16$. Συνεπώς ο εσωτερικός $j$-βρόχος συμπτύσσεται σε μία μόνο vector
-iteration ανά $i$, εξαλείφοντας πλήρως τον scalar inner loop, ενώ τα lo/hi
-αποτελέσματα συσσωρεύονται με vector load-XOR-store στον output buffer.
-Ο \cref{lst:leaf-scalar} και ο \cref{lst:leaf-vclmul} αντιπαραβάλλουν τις δύο
-δομές: τον scalar \gls{zbc} leaf kernel των Tier~1/2, όπου ο εμφωλευμένος $i,j$ βρόχος
-εκτελεί $n^2$ διαδοχικές \clmul/\clmulh, έναντι του \gls{zvbc} leaf kernel του Tier~3,
-όπου ο inner βρόχος αντικαθίσταται από ένα ζεύγος \vclmul/\vclmulh επί ολόκληρου
-του $b$.
+\paragraph{Το σημείο αναφοράς: ο scalar Comba leaf.}
+Ο leaf kernel των Tier~1/2 είναι \defterm{product-scanning} (Comba): αντί
+να διατρέχει τα γινόμενα γραμμή προς γραμμή, υπολογίζει κάθε λέξη εξόδου
+$r[k]$ ως στήλη, δηλαδή ως το XOR όλων των γινομένων που πέφτουν σε αυτήν
+(\cref{lst:leaf-scalar}). Οι τελεστέοι και το άθροισμα της στήλης μένουν σε
+καταχωρητές, και κάθε λέξη εξόδου γράφεται στη μνήμη μία μόνο φορά. Ένας
+leaf μεγέθους $n$ εκτελεί $n^2$ ζεύγη \clmul/\clmulh. Στο X100 η \clmul{}
+έχει throughput περίπου \num{2.7} εντολών ανά κύκλο. Οποιοσδήποτε
+διανυσματικός σχεδιασμός πρέπει να ξεπεράσει αυτό το σημείο αναφοράς.
 
-\begin{lstlisting}[language=C,caption={Scalar \Zbc{} leaf kernel (Tier~1/2): εμφωλευμένος $i,j$ βρόχος, $n^2$ scalar \clmul/\clmulh.},label={lst:leaf-scalar}]
-for (i = 0; i < n; i++)
-  for (j = 0; j < n; j++) {           /* inner loop: n scalar clmul */
-    r[i+j]   ^= clmul (a[i], b[j]);
-    r[i+j+1] ^= clmulh(a[i], b[j]);
-  }
+\begin{lstlisting}[language=C,caption={Scalar \Zbc{} leaf kernel (Tier~1/2, Comba): κάθε λέξη εξόδου υπολογίζεται σε καταχωρητές και αποθηκεύεται μία φορά.},label={lst:leaf-scalar}]
+for (k = 0; k < 2*n; k++) {        /* fully unrolled in the generated code */
+  lo = hi = 0;
+  for (i + j == k)      lo ^= clmul (a[i], b[j]);
+  for (i + j == k - 1)  hi ^= clmulh(a[i], b[j]);
+  r[k] = lo ^ hi;                  /* each output word stored once */
+}
 \end{lstlisting}
 
-\begin{lstlisting}[language=C,caption={Vector \Zvbc{} leaf kernel (Tier~3): ο inner $j$-βρόχος συμπτύσσεται σε ένα ζεύγος \vclmul/\vclmulh ανά $i$.},label={lst:leaf-vclmul}]
+% Sources: experiments/EXP-zvbc-comba/notes.md (Spike stage 1, clang; K3 screen s1,
+%   data/k3/summary-s1.md: T3_R = row-wise leaf on the Tier 2 tree);
+%   results/gem5/o3_4w/final-1a7f95f8-rowwise_summary.csv and final-1a7f95f8_summary.csv
+%   (T3RW / T2 polymul: cycles 1.384 / 1.451 / 1.104, instructions 0.569 / 0.561 / 0.395).
+\paragraph{Πρώτος σχεδιασμός: row-wise \vclmul{} leaf.}
+Ο πρώτος σχεδιασμός διανυσματοποιεί τον εσωτερικό βρόχο του schoolbook
+(\cref{lst:leaf-vclmul}). Το $b$ φορτώνεται μία φορά σε ομάδα
+καταχωρητών, και για κάθε $a[i]$ ένα ζεύγος \vclmul/\vclmulh παράγει τα $n$
+γινόμενα της γραμμής $i$. Η γραμμή προστίθεται στο $r$ με vector
+load-XOR-store. Στις εντολές ο σχεδιασμός κερδίζει καθαρά: στο gem5 ο
+polymul εκτελεί \pct{43}–\pct{61} λιγότερες εντολές από τον polymul του
+Tier~2. Στους κύκλους όμως χάνει: στο gem5 χρειάζεται \speedup{1.10}–\speedup{1.45}
+τους κύκλους του Tier~2, και στο K3 \speedup{2.2}–\speedup{2.8}.
+
+\begin{lstlisting}[language=C,caption={Row-wise \Zvbc{} leaf kernel (πρώτος σχεδιασμός Tier~3): ένα \vclmul{} και ένα \vclmulh{} ανά γραμμή, με συσσώρευση μέσω της μνήμης.},label={lst:leaf-vclmul}]
 vb = vle64(b, n);                      /* load b once */
 for (i = 0; i < n; i++) {
   vlo = vclmul_vx (vb, a[i]);          /* n carry-less products at once */
   vhi = vclmulh_vx(vb, a[i]);
-  /* XOR-accumulate: vlo into r[i..], vhi into r[i+1..] */
+  /* load r, XOR vlo into r[i..] and vhi into r[i+1..], store r */
 }
 \end{lstlisting}
 
-\paragraph{Κέρδος του \vclmul{} leaf kernel.}
-Η διανυσματοποίηση του leaf kernel αποδίδει επιτάχυνση \speedup{2.12} σε σχέση με
-το Tier~2 (HQC-128), ανεβάζοντας τη σωρευτική επιτάχυνση ως προς
-\code{scalar\_ref} σε \speedup{264.1}. Το κέρδος εξαρτάται από το μέγεθος των
-leaves: τα HQC-192 και HQC-256 έχουν το ίδιο
-βάθος αναδρομής (6 επίπεδα, \num{729} leaf calls), όμως στο HQC-256 τα leaves
-έχουν $n \in \{14, 15\}$ words και καλύπτουν σχεδόν και τις \num{16} λωρίδες του
-vector register group, έναντι $n \in \{8, 9\}$ στα HQC-128/192. Επειδή ο scalar
-leaf kernel εκτελεί $n^2$ ζεύγη \clmul/\clmulh, ενώ ο \code{vclmul\_leaf} μόλις
-$n$ ζεύγη \vclmul/\vclmulh, το κέρδος ανά leaf αυξάνεται ανάλογα με το $n$ και
-φτάνει το \speedup{3.27} στο HQC-256 (έναντι \speedup{2.17} στο HQC-192).
+% Source (X100): experiments/EXP-t3t2-attrib/data/k3/probe2_run1.csv (x100_probe2, VLEN=256):
+%   vclmul.vx 2/4/8 cycles at m1/m2/m4 for any vl; scalar clmul 0.354-0.375 cycles each;
+%   vse->vle chain 39.5 cycles vs 18.0 for vse alone; 2 x vclmul m4 = 16 cycles with or
+%   without 16/32 scalar clmuls alongside.
+Μικρο-μετρήσεις στο X100 εξηγούν την απόκλιση. Πρώτον, η \vclmul{}
+επεξεργάζεται δύο στοιχεία των \num{64} bit ανά κύκλο, ανεξάρτητα από το
+vl, ενώ η scalar \clmul{} περίπου \num{2.7}. Η διανυσματική μονάδα δεν
+πολλαπλασιάζει επομένως ταχύτερα από τη scalar. Δεύτερον, κάθε γραμμή
+διαβάζει από το $r$ ό,τι μόλις έγραψε η προηγούμενη, άρα οι γραμμές
+σχηματίζουν μια αλυσίδα store→load μέσω της μνήμης. Ένα vector store που
+ακολουθείται από vector load της ίδιας διεύθυνσης κοστίζει περίπου
+\num{39} κύκλους, έναντι \num{18} για το store μόνο του, και η αλυσίδα
+καθυστερεί και τις scalar εντολές που ακολουθούν. Ο row-wise leaf
+αντικαθιστά λοιπόν φθηνές scalar εντολές με λιγότερες αλλά ακριβότερες
+διανυσματικές.
+
+\paragraph{Τελικός σχεδιασμός: fused κόμβοι βάσης.}
+Το τελικό Tier~3 αξιοποιεί μια τρίτη μέτρηση: η scalar \clmul{} εκτελείται
+παράλληλα με τη διανυσματική. Δύο \vclmul{} με \LMUL $=$ m4 κοστίζουν
+\num{16} κύκλους, και \num{16} ή \num{32} scalar \clmul{} δίπλα τους δεν
+προσθέτουν κανέναν κύκλο. Ο σχεδιασμός μοιράζει επομένως τη δουλειά στους
+δύο πολλαπλασιαστές αντί να τη μεταφέρει από τον έναν στον άλλο. Κάθε
+κόμβος του οποίου και τα τρία παιδιά είναι leaves ($n = 17$/$18$ στα
+HQC-128/192, $n = 28$/$29$ στο HQC-256) γίνεται μία \defterm{fused}
+συνάρτηση, που υπολογίζει και τα τρία υπο-γινόμενα:
+\begin{itemize}
+  \item Το $z_2$ υπολογίζεται με \gls{zvbc}, γραμμή προς γραμμή όπως στον
+    row-wise leaf, αλλά οι γραμμές συσσωρεύονται σε καταχωρητές. Η γραμμή
+    $i$ (\vclmul{} του $a_i$ XOR το \vclmulh{} της γραμμής $i-1$)
+    τοποθετείται στη σωστή θέση με \insn{vslideup}/\insn{vslidedown}, και
+    το $z_2$ γράφεται στη μνήμη με δύο vector stores στο τέλος, χωρίς
+    αλυσίδα store→load.
+  \item Τα $z_0$ και $z_{mid}$ υπολογίζονται με τις scalar Comba στήλες του
+    \cref{lst:leaf-scalar}, το ένα μετά το άλλο.
+  \item Οι διανυσματικές γραμμές του $z_2$ μοιράζονται ομοιόμορφα ανάμεσα
+    στις scalar στήλες (\cref{lst:fused-node}), ώστε κάθε τμήμα του κώδικα
+    να περιέχει εργασία και για τους δύο πολλαπλασιαστές.
+\end{itemize}
+
+\begin{lstlisting}[language=C,caption={Fused κόμβος βάσης (HQC-128, $n = 17$): το $z_2$ ($8 \times 8$) στη \Zvbc{} με συσσώρευση σε καταχωρητές, ανάμεσα στις Comba στήλες των $z_0$ και $z_{mid}$ ($9 \times 9$).},label={lst:fused-node}]
+vb   = vle64(b2, 8);                    /* z2 on Zvbc, VLMAX = 8 */
+accL = vclmul_vx(vb, a2[0]);  vhi = vclmulh_vx(vb, a2[0]);  accH = 0;
+rz0[0..3] = comba_columns(a0, b0);      /* z0 on Zbc */
+t    = vclmul_vx(vb, a2[1]) ^ vhi;      /* z2 row 1 */
+vhi  = vclmulh_vx(vb, a2[1]);
+accL ^= vslideup(t, 1);  accH ^= vslidedown(t, 7);
+rz0[4..7] = comba_columns(a0, b0);
+/* ... rows 2..7 spread over the other z0 and zmid columns ... */
+vse64(rz2, accL);  vse64(rz2 + 8, accH ^ vhi);   /* two stores for z2 */
+rzm[14..17] = comba_columns(am, bm);    /* zmid on Zbc */
+\end{lstlisting}
+
+Η διανυσματική μονάδα αναλαμβάνει έτσι \pct{28}–\pct{33} των γινομένων
+του κόμβου, και τα υπόλοιπα μένουν στον ταχύτερο scalar πολλαπλασιαστή.
+Ο σχεδιασμός διατηρεί το δέντρο, την
+ανασύνθεση και τα scalar leaves του Tier~2. Αλλάζει μόνο ο τρόπος με
+τον οποίο εκτελούνται οι κόμβοι βάσης.
+
+% Sources: results/hardware/k3/benchmarks/components/poly_mul/hw_mul_vector-{rvv,zvk}_latest.csv
+%   (1a7f95f, core 7, N=10000): T2 43,091 / 130,308 / 264,138; T3 37,637 / 112,388 / 238,824 median
+%   cycles; instret T3/T2 0.750 / 0.744 / 0.767.
+% results/hardware/k3/benchmarks/kem/hw_kem_vector-{rvv,zvk}_latest.csv: KEM (kp+enc+dec)
+%   T2 586,179 / 1,469,004 / 2,815,942; T3 556,954 / 1,366,578 / 2,663,079 -> 0.950 / 0.930 / 0.946.
+% results/gem5/o3_4w/final-1a7f95f8_summary.csv (*_split polymul): T3/T2 cycles 0.808 / 0.880 / 0.862.
+% K3 screen s1 (experiments/EXP-zvbc-comba/data/k3/summary-s1.md): T3_FC vs T3_R (row-wise)
+%   37,538 vs 123,178 / 113,064 vs 370,735 / 239,015 vs 588,202.
+% Spike (clang, EXP-zvbc-comba stage 1): vect_mul T3_FC 92,742 vs T3_R 69,650 at HQC-128.
+\paragraph{Κέρδος των fused κόμβων.}
+Στο K3 ο polymul του Tier~3 χρειάζεται \cycles{37637}, \cycles{112388}
+και \cycles{238824} κύκλους στα HQC-128/192/256, έναντι \cycles{43091},
+\cycles{130308} και \cycles{264138} του Tier~2, δηλαδή είναι
+\speedup{1.14}, \speedup{1.16} και \speedup{1.11} ταχύτερος. Σε σχέση με
+τον row-wise leaf η επιτάχυνση είναι \speedup{2.5}–\speedup{3.3}. Στο
+gem5 ο polymul του Tier~3 χρειάζεται \pct{81}–\pct{88} των κύκλων του
+Tier~2. Στο πλήρες \gls{kem} το κέρδος μειώνεται σε
+\pct{5}–\pct{7} στο K3, επειδή ο polymul είναι μόνο ένα μέρος του
+\gls{kem}. Το Spike δεν αποτυπώνει αυτό το κέρδος: ο fused σχεδιασμός
+επιστρέφει τα δύο τρίτα περίπου των γινομένων στη scalar μονάδα και εκτελεί
+\pct{33} περισσότερες εντολές από τον row-wise leaf (HQC-128). Το κέρδος
+του προέρχεται από την ταυτόχρονη εκτέλεση στις δύο μονάδες, την οποία
+μια μέτρηση εντολών δεν βλέπει.
 
 \subsection{Όρια Κλιμάκωσης του Leaf Kernel με το VLEN}
 \label{ssec:leaf-vlen-tradeoff}
@@ -547,23 +637,9 @@ threshold $T=16$ αφήνει leaves με $n \in \{8, 9\}$ words στα HQC-128/
 των γινομένων. Το \VLEN μπορεί επομένως να επηρεάσει μόνο το πόσες
 εντολές, και πόσους κύκλους, κοστίζει κάθε διανυσματική γραμμή.
 
-Στο τελικό Tier~3 το \VLEN χρησιμοποιείται μόνο από ένα από τα τρία
-leaves κάθε κόμβου βάσης. Κάθε κόμβος του οποίου και τα τρία παιδιά είναι
-leaves ($n = 17$/$18$ στα HQC-128/192, $n = 28$/$29$ στο HQC-256)
-εκτελείται ως μία \defterm{fused} συνάρτηση. Το υπο-γινόμενο $z_2$
-υπολογίζεται με \gls{zvbc}: κάθε γραμμή $i$ παράγει με ένα ζεύγος
-\vclmul/\vclmulh το γινόμενο του $a_i$ με ολόκληρο το $b$, και οι γραμμές
-συσσωρεύονται σε καταχωρητές μέσω \insn{vslideup}/\insn{vslidedown}, χωρίς
-ενδιάμεσες εγγραφές στη μνήμη. Τα $z_0$ και $z_{mid}$ υπολογίζονται
-scalar με \gls{zbc}, σε στήλες \defterm{product-scanning} (Comba), και οι
-διανυσματικές γραμμές παρεμβάλλονται ανάμεσα στις scalar στήλες ώστε ο
-scalar και ο διανυσματικός πολλαπλασιαστής να εργάζονται ταυτόχρονα. Ο
-σχεδιασμός αυτός αντικατέστησε τον row-wise \code{vclmul\_leaf} της
-\cref{ssec:vclmul-leaf}, ο οποίος στο K3 ήταν βραδύτερος σε κύκλους από
-τον scalar Comba leaf του Tier~2.
-
-Μέσα στον fused κόμβο, το \VLEN καθορίζει μόνο το \LMUL της διανυσματικής
-γραμμής. Η γραμμή έχει \num{8} words (leaves $n = 8$/$9$) ή \num{16}
+Στους fused κόμβους του Tier~3 (\cref{ssec:vclmul-leaf}) το \VLEN
+χρησιμοποιείται μόνο από το $z_2$, ένα από τα τρία leaves κάθε κόμβου
+βάσης, και καθορίζει μόνο το \LMUL της διανυσματικής γραμμής του. Η γραμμή έχει \num{8} words (leaves $n = 8$/$9$) ή \num{16}
 words ($n = 14$/$15$), και ο κώδικας επιλέγει κατά τη μεταγλώττιση το
 \LMUL ώστε η ομάδα καταχωρητών να χωρά ακριβώς μία γραμμή ($\VLMAX = 8$ ή
 $16$). Στα \num{256} bits αυτό σημαίνει m2 και m4, στα \num{128} m4 και
