@@ -121,236 +121,246 @@ pipeline, αναλύεται στην \cref{ssec:hw-spike-vs-hw}. Η scalar \Zbb
 \section{Βελτιστοποίηση Decode (Reed-Muller + Reed-Solomon)}
 \label{sec:decode-optimization}
 
-Το υποσύστημα αποκωδικοποίησης εκτελείται αποκλειστικά κατά το \Decaps και
+Το υποσύστημα αποκωδικοποίησης εκτελείται μόνο κατά το \Decaps και
 αποτελείται από δύο διαδοχικά στάδια, τον εσωτερικό κώδικα \gls{rm}(1,7) και
-τον εξωτερικό κώδικα \gls{rs} επί του $\GF{2^8}$, όπως αναλύθηκε
-στην~\cref{sec:ecc-theory}. Μετά τη
-βελτιστοποίηση του πολυωνυμικού πολλαπλασιασμού (\cref{ch:polymul-optimization})
-και του Keccak (\cref{sec:keccak-optimization}), το decode pipeline αποτελεί
-τον δεύτερο μεγαλύτερο πυρήνα, αφού το ποσοστό του στο συνολικό \gls{kem} 
-αυξάνεται καταναλώνοντας σε \pct{16}–\pct{27} ανάλογα με το tier.
-Η βελτιστοποίηση ακολουθεί τρία tiers αυξανόμενης ISA
-πολυπλοκότητας: scalar με \gls{zbc} \clmul{} (Tier~1), Base-\RVV
-διανυσματοποίηση \gls{rm} και \gls{rs} syndromes (Tier~2), και πλήρης
-\gls{zvbc} vectorization όλων των αξόνων \gls{rs} (Tier~3). 
+τον εξωτερικό κώδικα \gls{rs} επί του $\GF{2^8}$
+(\cref{sec:ecc-theory}). Η ενότητα ακολουθεί τα τρία tiers, όμως το
+αποτέλεσμα διαφέρει από τον πολυωνυμικό πολλαπλασιασμό. Το Tier~1
+βελτιστοποιεί και τους δύο αποκωδικοποιητές με scalar κώδικα και \gls{zbc}.
+Το Tier~2 διανυσματοποιεί μόνο τον \gls{rm} αποκωδικοποιητή και κρατά τον
+\gls{rs} αποκωδικοποιητή του Tier~1. Το Tier~3 χρησιμοποιεί τον ίδιο
+αποκωδικοποιητή με το Tier~2, χωρίς καμία εντολή \gls{zvbc}.
+
+Όλες οι αλλαγές δίνουν έξοδο ίδια bit προς bit με τον αποκωδικοποιητή
+αναφοράς για κάθε αποκωδικοποιήσιμη λέξη, και ελέγχθηκαν για σταθερό χρόνο
+με το trace του Spike και με dudect στο K3. Οι κύκλοι της ενότητας
+μετρήθηκαν στο K3 με το microbenchmark της αποκωδικοποίησης (\gls{rm} $+$
+\gls{rs}, μία κλήση). Κάθε βήμα συγκρίνεται με τον κώδικα που
+αντικατέστησε, στην ίδια σειρά μετρήσεων.
 
 %% --------------------------------------------------------------------------
-\subsection{Scalar Path: Αξιοποίηση \Zbc στη \code{gf\_mul}}
+\subsection{Scalar Path: Αποκωδικοποίηση με \Zbc}
 \label{sec:decode-scalar}
 
-Η μοναδική βελτιστοποίηση στο scalar path αφορά τον πυρήνα αριθμητικής
-$\GF{2^8}$. Η \code{gf\_mul} πολλαπλασιάζει δύο
-στοιχεία του $\GF{2^8}$ και καλείται σε όλα τα αλγεβρικά στάδια του \gls{rs}
-αποκωδικοποιητή (syndromes, Berlekamp-Massey, Forney). Ο πολλαπλασιασμός στο
-$\GF{2^8}$ ισοδυναμεί με carry-less (πολυωνυμικό επί $\GF{2}$) γινόμενο δύο
+\paragraph{Πολλαπλασιασμός στο $\GF{2^8}$ με μία \clmul{}.}
+Ο πολλαπλασιασμός στο $\GF{2^8}$ ισοδυναμεί με carry-less γινόμενο δύο
 τελεστέων βαθμού $\leq 7$, ακολουθούμενο από αναγωγή modulo το ανάγωγο
-πολυώνυμο του $\GF{2^8}$. Το carry-less γινόμενο είναι το ακριβό βήμα και
-αποτελεί τον στόχο της βελτιστοποίησης.
+πολυώνυμο του σώματος. Χωρίς εντολή carry-less πολλαπλασιασμού, η υλοποίηση
+αναφοράς (\code{gf\_carryless\_mul}) συνθέτει το γινόμενο με μια ακολουθία
+shift-and-XOR δεκάδων εντολών. Με τη \gls{zbc} το γινόμενο είναι μία
+\clmul{}: έχει βαθμό $\leq 14$ και χωρά στα κάτω \num{64} bits, οπότε η
+\clmulh{} δεν χρειάζεται. Η αναγωγή γίνεται με δύο γύρους shift και XOR.
 
-\paragraph{Baseline: software carry-less multiply.}
-Επειδή η base ISA δεν διαθέτει εντολή carry-less πολλαπλασιασμού, η υλοποίηση
-αναφοράς (\code{gf\_carryless\_mul}) εξομοιώνει το γινόμενο σε software μέσω
-μιας ολόκληρης ακολουθίας shift-and-XOR εντολών (branchless για constant-time
-συμπεριφορά). Η σύνθεση ενός μόνο $8\times8$-bit γινομένου απαιτεί έτσι δεκάδες
-εντολές, κόστος που πολλαπλασιάζεται με το πλήθος των \code{gf\_mul} κλήσεων
-στον αποκωδικοποιητή.
+\paragraph{Reed-Muller: SWAR μετασχηματισμός Hadamard.}
+Οι \num{128} συντελεστές μιας κωδικής λέξης πακετάρονται σε \num{32} λέξεις
+των \num{64} bits, με τέσσερα πεδία των \num{16} bits η καθεμία (SWAR). Η
+διάταξη επιλέγεται ώστε η επέκταση (expand-and-sum) να κοστίζει ένα shift,
+ένα AND και μία πρόσθεση ανά λέξη και αντίγραφο. Τα πέντε στάδια του FHT
+(\cref{eq:fht-butterfly}) που αφορούν τον δείκτη της λέξης γίνονται με
+απλές προσθέσεις και αφαιρέσεις \num{64} bits ανάμεσα σε ολόκληρες λέξεις,
+χωρίς μάσκες. Η πρόσθεση και η αφαίρεση είναι γραμμικές, οπότε τα κρατούμενα
+ανάμεσα στα πεδία δεν αλλοιώνουν το αποτέλεσμα: κάθε τιμή μένει στο
+$[-2^{15}, 2^{15})$ και ανακτάται ακριβώς στο τέλος. Τα δύο τελευταία
+στάδια γίνονται μετά την αποσυσκευασία.
 
-\paragraph{Βελτιστοποίηση: μία \clmul{} μέσω \Zbc.}
-Στο Tier~1 ο software βρόχος αντικαθίσταται από μία μόνο εντολή \clmul{}. 
-Επειδή οι τελεστέοι έχουν βαθμό $\leq 7$ (8 bits), το carry-less γινόμενο έχει
-βαθμό $\leq 14$ και χωρά εξ ολοκλήρου στα κάτω \num{64} bits του αποτελέσματος.
-Η \clmul{} επιστρέφει ακριβώς αυτό το κάτω μέρος, οπότε η \clmulh{} (υψηλά
-\num{64} bits) είναι σταθερά μηδέν, σε αντίθεση με τον word-level
-πολυωνυμικό πολλαπλασιασμό \num{64}-bit τελεστέων (\cref{lst:leaf-scalar}), όπου
-το \num{127}-bit γινόμενο απαιτεί και τις δύο εντολές.
+Η εύρεση κορυφής κωδικοποιεί κάθε συντελεστή $t_i$ σε ένα κλειδί
+\begin{equation}
+  k_i = |t_i| \cdot 2^8 + (127-i) \cdot 2 + [t_i > 0],
+\end{equation}
+ώστε το μέγιστο κλειδί να έχει τη μέγιστη απόλυτη τιμή, με ισοπαλίες υπέρ
+του μικρότερου δείκτη όπως στον κώδικα αναφοράς, και το χαμηλότερο bit να
+φέρει το πρόσημο. Τα κλειδιά είναι διακριτά, οπότε τέσσερα ανεξάρτητα
+μέγιστα σπάνε την αλυσίδα εξαρτήσεων. Το μέγιστο υπολογίζεται με επιλογή
+μέσω μάσκας και όχι με την εντολή \insn{max} της \gls{zbb}, η οποία δεν
+ανήκει στη λίστα εντολών σταθερού χρόνου της Zkt. Οι δύο αλλαγές μαζί
+επιταχύνουν την αποκωδικοποίηση \speedup{1.60}, \speedup{1.84} και
+\speedup{1.60} στα HQC-128/192/256. Το μεγαλύτερο μέρος του κέρδους
+οφείλεται στον SWAR μετασχηματισμό.
 
-\paragraph{Κέρδος της \Zbc{} \clmul{}.}
-Η αντικατάσταση του software carry-less multiply με μία \clmul{} δίνει
-επιτάχυνση \speedup{1.74} σε \instret στον πυρήνα decode (HQC-128, Spike).
+% Source: experiments/EXP-rm-swar/notes.md (K3 session rm1b, decode bench SHIPPED -> RMSP,
+%   234,621 -> 147,039 / 359,881 -> 195,847 / 613,392 -> 383,626 cycles).
+\paragraph{Reed-Solomon: διόρθωση μόνο στις θέσεις του μηνύματος.}
+Ο αποκωδικοποιητής επιστρέφει μόνο τα $k$ σύμβολα του μηνύματος, όχι τα
+σύμβολα ισοτιμίας. Ο κώδικας αναφοράς όμως βρίσκει τις ρίζες του $\sigma(x)$
+με additive FFT σε όλα τα $2^8$ στοιχεία του σώματος (Στάδιο~C) και
+υπολογίζει τιμές σφάλματος σε όλες τις $n_1$ θέσεις (Στάδιο~D). Η
+βελτιστοποιημένη έκδοση αποτιμά τα $\sigma(x)$ και $z(x)$ μόνο στα $k$
+δημόσια σημεία $x = \alpha^{-p}$ των θέσεων του μηνύματος (Chien search
+περιορισμένο στο μήνυμα). Ο παρονομαστής του Forney προκύπτει από το περιττό
+μέρος $\sigma_{\text{odd}}(x)$, που υπολογίζεται στην ίδια αποτίμηση, και
+όλοι οι παρονομαστές αντιστρέφονται με μία μόνο αντιστροφή στο σώμα (batch
+inversion). Για κάθε αποκωδικοποιήσιμη λέξη το αποτέλεσμα είναι ίδιο με του
+κώδικα αναφοράς. Το βήμα αυτό αφαιρεί το FFT από όλα τα tiers και επιταχύνει
+την αποκωδικοποίηση του Tier~1 κατά \speedup{1.11}–\speedup{1.12}.
 
+% Source: experiments/EXP-rs-msg-only/notes.md (K3 session r1, T1_MO decode 1.12x / 1.11x / 1.11x).
+\paragraph{Reed-Solomon: Berlekamp-Massey χωρίς αντιστροφές.}
+Ο \gls{bm} εκτελεί $2\delta$ επαναλήψεις (\num{30}, \num{32} και \num{58})
+και σε καθεμία αντιστρέφει την προηγούμενη διαφορά $d_p$. Μία αντιστροφή
+είναι αλυσίδα \num{11} εξαρτημένων πολλαπλασιασμών και τετραγωνισμών, περίπου
+\num{165} κύκλοι στο X100. Η μορφή χωρίς αντιστροφές πολλαπλασιάζει το
+$\sigma$ με $d_p$ αντί να διαιρεί με αυτό, κρατά $\Lambda = c \cdot \sigma$
+για ένα γνωστό μη μηδενικό $c$, και κανονικοποιεί με μία αντιστροφή στο
+τέλος. Το $\sigma$ που προκύπτει είναι ίδιο με του κώδικα αναφοράς για κάθε
+είσοδο. Η αλλαγή αποδίδει μόνο σε συνδυασμό με \defterm{lazy reduction}: τα
+γινόμενα \clmul{} κάθε αθροίσματος (βαθμού $\leq 14$) αθροίζονται με XOR
+χωρίς αναγωγή, και το άθροισμα ανάγεται μία φορά. Μόνη της, η μορφή χωρίς
+αντιστροφές κοστίζει σε επιπλέον πολλαπλασιασμούς περίπου όσο εξοικονομεί σε
+αντιστροφές. Με τα δύο μαζί ο \gls{bm} γίνεται \num{2.4}–\num{3.6} φορές
+ταχύτερος, και η αποκωδικοποίηση του Tier~1 κατά \pct{8.9}–\pct{10.4}.
+
+% Source: experiments/EXP-rs-ibm/notes.md (K3 session s1 stage split; campaign c1, T1 decode
+%   124,680 -> 113,627 / 167,154 -> 149,762 / 330,136 -> 297,090 cycles).
+\paragraph{Reed-Solomon: πακεταρισμένα syndromes και αποτιμήσεις.}
+Τα syndromes (Στάδιο~A) και οι αποτιμήσεις στις θέσεις του μηνύματος
+αποτιμούν πολυώνυμα σε δημόσια σημεία, οπότε οι δυνάμεις των σημείων
+υπολογίζονται από πριν. Τέσσερις δυνάμεις $p_0, \ldots, p_3$ πακετάρονται σε
+μία λέξη των \num{64} bits, μία ανά πεδίο των \num{16} bits. Μία \clmul{}
+με ένα μυστικό σύμβολο $c$ δίνει τέσσερα γινόμενα ταυτόχρονα:
+\begin{equation}
+  \operatorname{clmul}\Bigl(\textstyle\sum_{l=0}^{3} p_l\, x^{16l},\; c\Bigr)
+  = \sum_{l=0}^{3} (p_l \cdot c)\, x^{16l},
+\end{equation}
+επειδή κάθε γινόμενο έχει βαθμό $\leq 14$ και δεν ξεπερνά το πεδίο του. Τα
+γινόμενα αθροίζονται χωρίς αναγωγή, και μία πακεταρισμένη αναγωγή ανάγει
+τέσσερα αθροίσματα μαζί. Στο HQC-128 τα syndromes πέφτουν από \num{12203} σε
+\num{499} κύκλους και οι αποτιμήσεις από \num{7364} σε \num{331}. Η
+αποκωδικοποίηση του Tier~1 επιταχύνεται κατά \pct{17.7}, \pct{19.1} και
+\pct{29.7}.
+
+% Source: experiments/EXP-rs-lazy/notes.md (K3 stage split with LTO; campaign c1, decode
+%   107,210 -> 87,946 / 141,408 -> 114,214 / 274,129 -> 193,081 cycles).
 %% --------------------------------------------------------------------------
-\subsection{Base-RVV Path: Διανυσματοποίηση RM και RS Syndromes}
+\subsection{Base-RVV Path: Reed-Muller ανά Ομάδα Κωδικών Λέξεων}
 \label{sec:decode-rvv}
 
-Το Tier~2 εισάγει πλήρη \RVV vectorization του \gls{rm} αποκωδικοποιητή και
-vectorized syndrome computation (Στάδιο~A) του \gls{rs}.
-Ο \gls{rm} αποκωδικοποιητής διανυσματοποιείται σε τρία διαδοχικά βήματα, που
-ακολουθούν τη ροή του αλγορίθμου: bit-extraction (\code{expand\_and\_sum}),
-Fast Hadamard Transform, και εντοπισμό κορυφής (\code{find\_peaks}).
+Η πρώτη RVV υλοποίηση του \gls{rm} αποκωδικοποιητή διανυσματοποιούσε το
+εσωτερικό μιας κωδικής λέξης. Κάθε στάδιο του FHT ήταν δύο strided loads,
+πρόσθεση, αφαίρεση και δύο stores, και εξαρτιόταν από το προηγούμενο μέσω
+της μνήμης. Η εύρεση κορυφής κατέληγε σε δέντρο \insn{vslidedown}. Στο K3 ο
+κώδικας αυτός εκτελούσε \num{0.16} εντολές ανά κύκλο: στο HQC-128 ο \gls{rm}
+αποκωδικοποιητής κόστιζε \num{93500} κύκλους για \num{14689} εντολές, και ο
+αποκωδικοποιητής του Tier~2 δεν ήταν ταχύτερος από του Tier~1.
 
-\paragraph{Reed-Muller, βήμα 1: \code{expand\_and\_sum} (vectorized bit-extraction).}
-Η \code{expand\_and\_sum} εξάγει τα bits από τα \code{MULTIPLICITY} αντίγραφα
-του codeword. Η κωδική λέξη των \num{128} bits αποθηκεύεται ως τέσσερα \code{uint32} words. 
-Η scalar reference εξάγει τα bits ένα προς ένα, με εμφωλευμένο βρόχο στα τέσσερα words 
-και στα \num{32} bits καθενός. Η vectorized
-εκδοχή χρησιμοποιεί \insn{vid} για παραγωγή των shift amounts
-$[0, 1, \ldots, 31]$ (SEW=32, LMUL=4, $\text{vl}=32$) και εξάγει και τα
-\num{32} bits ενός \code{uint32} word σε μία πράξη μέσω
-\insn{vsrl.vv}~+~\insn{vand}, επαναλαμβάνοντας για τα τέσσερα words ώστε 
-να καλυφθούν και τα \num{128} bits.
-Η επιτάχυνση ανέρχεται σε \speedup{1.9} σε σχέση με το optimized scalar path decode.
+Η τελική υλοποίηση διανυσματοποιεί \emph{ανάμεσα} σε κωδικές λέξεις: κάθε
+lane είναι μία κωδική λέξη και κάθε καταχωρητής ένας συντελεστής. Με
+$\SEW = 16$ και $\LMUL = 1$ ένας καταχωρητής χωρά \num{16} κωδικές λέξεις στο
+$\VLEN = \num{256}$, και οι $n_1$ κωδικές λέξεις επεξεργάζονται σε \num{3},
+\num{4} και \num{6} ομάδες στα HQC-128/192/256. Ο αποκωδικοποιητής έχει
+τρία βήματα:
+\begin{enumerate}
+  \item \textbf{Επέκταση και τα πρώτα τέσσερα στάδια του FHT.} Ένα strided
+    load ανά αντίγραφο φέρνει το ίδιο μισό μιας λέξης των \num{32} bits από
+    όλες τις κωδικές λέξεις της ομάδας. Τα αντίγραφα αθροίζονται ανά τετράδα
+    bits, $\text{acc}_r = \sum_c (w_c \gg r) \wedge \texttt{0x1111}$, και η
+    τετράδα $q$ του $\text{acc}_r$ δίνει το πλήθος για το bit $4q + r$. Οι
+    \num{16} συντελεστές μπαίνουν σε \num{16} καταχωρητές και τα τέσσερα
+    στάδια του FHT γίνονται με \insn{vadd}/\insn{vsub} μεταξύ καταχωρητών.
+  \item \textbf{Τα τρία τελευταία στάδια του FHT} στις γραμμές $l + 16k$,
+    $k = 0, \ldots, 7$, για κάθε $l$, πάλι μεταξύ καταχωρητών.
+  \item \textbf{Εύρεση κορυφής} ανά lane, με σύγκριση και \insn{vmerge}
+    (\cref{lst:rm-peaks-batch}).
+\end{enumerate}
 
-\paragraph{Reed-Muller, βήμα 2: \code{hadamard} (vectorized FHT).}
-Ο 7-pass Fast Hadamard Transform είναι ο κυρίαρχος υπολογισμός του \gls{rm}
-αποκωδικοποιητή. Κάθε pass εκτελεί \num{64} butterfly ζεύγη (\cref{eq:fht-butterfly}) 
-με πρόσβαση βήματος 2, δηλαδή τα ζυγά στοιχεία $x[2i]$ και τα μονά $x[2i+1]$ σε δύο 
-χωριστά διανύσματα (κάθε στοιχείο \code{int16}, \num{2} bytes, οπότε το βήμα 
-2 στοιχείων ισοδυναμεί με byte-stride \num{4}),
-pattern που αντιστοιχεί απευθείας στην εντολή \insn{vlse16} (strided load). Στο
-\VLEN{}=\num{256}, SEW=16, LMUL=4, το ενεργό $\text{vl}$ φτάνει \num{64}
-στοιχεία, επαρκεί για κάλυψη όλων των butterfly ζευγών σε μία vector πράξη
-(\cref{lst:hadamard-rvv}):
-
-\begin{lstlisting}[language=C, caption={Vectorized FHT butterfly pass.},
-  label={lst:hadamard-rvv}]
-size_t vl = __riscv_vsetvl_e16m4(64);
-vint16m4_t even = vlse16_v(in,     stride=4); // p1[0,2,...,126]
-vint16m4_t odd  = vlse16_v(in + 1, stride=4); // p1[1,3,...,127]
-vse16_v(out,      vadd_vv(even, odd, vl));     // sums
-vse16_v(out + 64, vsub_vv(even, odd, vl));     // diffs
+\begin{lstlisting}[language=C, caption={Εύρεση κορυφής ανά lane στον
+  RVV αποκωδικοποιητή Reed-Muller (απλοποιημένο).}, label={lst:rm-peaks-batch}]
+for (i = 0; i < 128; i++) {                  // public index
+  t = vle16(T + i * vl);                     // coefficient i, vl codewords
+  s = vsra(t, 15);  a = vsub(vxor(t, s), s); // |t|
+  m = vmsgt(a, best_a);                      // strict >: smallest i wins
+  best_a = vmerge(best_a, a, m);
+  best_t = vmerge(best_t, t, m);
+  best_i = vmerge(best_i, vmv_v_x(i), m);
+}
 \end{lstlisting}
 
-Κάθε pass απαιτεί ακριβώς \num{6} vector εντολές (2 strided loads, 2
-αριθμητικές και 2 stores), σύνολο \num{42} vector εντολές, 
-έναντι \num{896} scalar πράξεων πρόσθεσης/αφαίρεσης (και
-ισάριθμων stores) της reference υλοποίησης. Το βήμα αυτό προσθέτει επιτάχυνση
-\speedup{1.24} σε σχέση με το βήμα~1, ανεβάζοντας τη σωρευτική επιτάχυνση σε
-\speedup{2.4} έναντι του scalar path.
+Η αυστηρή σύγκριση σε αύξουσα σειρά δεικτών δίνει τον κανόνα ισοπαλίας του
+κώδικα αναφοράς. Καμία εντολή δεν μεταφέρει δεδομένα ανάμεσα σε lanes, άρα
+δεν χρειάζονται reductions, \insn{vmv.x.s} ή \insn{vcpop}, που δεν ανήκουν
+στη λίστα εντολών σταθερού χρόνου της Zvkt. Ο \gls{rm} αποκωδικοποιητής
+γίνεται \num{6.7}–\num{7.4} φορές ταχύτερος και εκτελεί \num{0.77} εντολές
+ανά κύκλο. Η αποκωδικοποίηση του Tier~2 επιταχύνεται \speedup{3.01},
+\speedup{3.37} και \speedup{2.84}.
 
-\paragraph{Reed-Muller, βήμα 3: \code{find\_peaks} (vectorized argmax).}
-Η \code{find\_peaks} εντοπίζει τη θέση και το πρόσημο της μέγιστης απόλυτης 
-τιμής μεταξύ των \num{128} μετασχηματισμένων συντελεστών. 
-Κάθε συντελεστής $t_i$ πακετάρεται σε ένα 32-bit κλειδί
- $|t_i| \cdot 2^8 + (127-i) \cdot 2 + [t_i > 0]$ (\SEW=32, \LMUL=8):
-το μέγιστο κλειδί αντιστοιχεί στη μέγιστη απόλυτη τιμή και το
-χαμηλότερο bit φέρει το πρόσημο της κορυφής. Το μέγιστο υπολογίζεται με
-αριθμητική επιλογή, $\max(A,B) = B \oplus \bigl((A \oplus B) \wedge
-((B-A) \gg_a 31)\bigr)$, πρώτα μεταξύ strips και στη συνέχεια με δέντρο
-υποδιπλασιασμού \insn{vslidedown} εντός του register. 
-Προσθέτει \speedup{1.38} σε σχέση με το βήμα~2 (σωρευτικά \speedup{3.3}, 
-ολοκληρώνοντας την \gls{rm} vectorization).
+% Source: experiments/EXP-rm-rvv-batch/notes.md (K3 run_split.sh: RM 93.5k -> 13.9k cycles at L128,
+%   IPC 0.16 -> 0.77; session r1 decode bench T2 118,593 -> 39,458 / 164,583 -> 48,891 /
+%   289,518 -> 101,770 cycles).
+\paragraph{Reed-Solomon: ο αποκωδικοποιητής του Tier~1.}
+Το Tier~2 είχε αρχικά διανυσματικά syndromes και αποτιμήσεις: ένα syndrome
+ανά lane, κανόνας Horner πάνω στα $n_1$ σύμβολα, και πολλαπλασιασμό στο
+$\GF{2^8}$ bit-sliced ως προς τα οκτώ bits του μυστικού τελεστέου. Κάθε βήμα
+Horner εξαρτάται όμως από το προηγούμενο, και στο K3 τα syndromes έτρεχαν με
+\num{0.43} εντολές ανά κύκλο (\num{3782} κύκλοι στο HQC-128). Τα
+πακεταρισμένα syndromes του Tier~1 κοστίζουν \num{499}. Το \code{-march}
+του Tier~2 περιλαμβάνει τη \gls{zbc}, οπότε ο \gls{rs} αποκωδικοποιητής του
+Tier~1 μεταγλωττίζεται εκεί χωρίς αλλαγές. Η αντικατάσταση επιταχύνει την
+αποκωδικοποίηση του Tier~2 κατά \pct{22.0}, \pct{24.1} και \pct{17.4}. Ο
+\gls{bm} παραμένει επίσης scalar: ο εξωτερικός του βρόχος είναι σειριακός
+και οι εσωτερικοί βρόχοι έχουν μήκος από \num{1} έως $\delta$.
 
-\paragraph{Reed-Solomon Στάδιο~A: Vectorized Syndrome Computation.}
-Το Στάδιο~A υπολογίζει $2\delta$ syndromes $S_i = \text{cdw}(\alpha^{i+1})$,
-αμοιβαία ανεξάρτητα. Η διανυσματοποίηση αναθέτει ένα syndrome ανά lane
-(\SEW=8, \LMUL=2) και αποτιμά όλα μαζί το πολυώνυμο της κωδικής λέξης με τον
-κανόνα Horner πάνω στα $N_1$ σύμβολα:
-\begin{equation}
-  S \leftarrow S \cdot x \oplus c_j, \qquad j = N_1 - 1, \ldots, 0,
-\end{equation}
-όπου $x_i = \alpha^{i+1}$ δημόσια σταθερά ανά lane και $c_j$ το $j$-οστό
-σύμβολο, κοινό σε όλα τα lanes (\insn{vxor.vx}). Το γινόμενο
-$S \cdot x$ υπολογίζεται bit-sliced ως προς τα οκτώ bits του μυστικού τελεστέου:
-\begin{equation}
-  S \cdot x = \bigoplus_{k=0}^{7} \text{mask}_k(S) \wedge (x \cdot \alpha^k),
-  \qquad \text{mask}_k(S) = (S \ll (7-k)) \gg_a 7,
-\end{equation}
-όπου τα οκτώ διανύσματα $x \cdot \alpha^k$ υπολογίζονται από πριν και η
-$\text{mask}_k(S)$ ισούται με \code{0x00} ή \code{0xFF} ανά lane.
-
-Το Στάδιο~A προσθέτει \speedup{1.31} σε σχέση με το πλήρως vectorized \gls{rm}
-(σωρευτικά \speedup{4.3}).
-
-\paragraph{Γιατί μόνο το Στάδιο~A του RS.}
-Από τα τέσσερα στάδια του \gls{rs} αποκωδικοποιητή, μόνο ο υπολογισμός
-syndromes διανυσματοποιείται αποδοτικά με τη βασική V extension. Τα Στάδια~B
-(Berlekamp-Massey), C (FFT root-finding) και D (Forney) παραμένουν scalar στο
-Tier~2 για δύο λόγους. Πρώτον, ο εξωτερικός βρόχος τους είναι εγγενώς
-σειριακός: κάθε επανάληψη \gls{bm} εξαρτάται από την τιμή discrepancy της
-προηγούμενης, ενώ ο παρονομαστής Forney περιέχει σειριακή αλυσίδα γινομένου
-$\BigO{\delta}$. Δεύτερον, ο bit-sliced πολλαπλασιασμός είναι φθηνός μόνο όταν
-ο ένας τελεστέος είναι δημόσιος και σταθερός, ώστε τα $x \cdot \alpha^k$ να
-υπολογίζονται μία φορά. Αυτό ισχύει στο Στάδιο~A ($x_i = \alpha^{i+1}$),
-όχι όμως στα B και D, όπου και οι δύο τελεστέοι είναι μυστικοί και
-μεταβάλλονται σε κάθε επανάληψη, ενώ οι εσωτερικοί βρόχοι είναι μικρού και
-ανομοιόμορφου μήκους (από \num{1} έως $\delta$). Η αποδοτική
-διανυσματοποίηση των B/C/D απαιτεί τον \gls{zvbc} \insn{vclmul.vv}
-lane-packing πολλαπλασιασμό (ένα \code{gf\_mul} ανά lane), όπως αναλύεται
-στην \cref{sec:decode-zvbc-bm-forney}.
-
-\begin{table}[htbp]
-  \centering
-  \caption{Ablation των βημάτων Tier~2 στο decode (HQC-128, \instret, median).}
-  \label{tab:decode-rvv-ablation}
-  \begin{thesistblr}{
-    colspec = {l r r},
-  }
-    Βήμα & Οριακό κέρδος & Σωρευτικό \\
-    scalar path (\Zbc \code{gf\_mul})  &                & \speedup{1.00} \\
-    {}+ \code{expand\_and\_sum}         & \speedup{1.9} & \speedup{1.9} \\
-    {}+ \code{hadamard} FHT            & \speedup{1.24} & \speedup{2.4} \\
-    {}+ \code{find\_peaks}             & \speedup{1.38} & \speedup{3.3} \\
-    {}+ \gls{rs} Στάδιο~A syndromes    & \speedup{1.31} & \best{\speedup{4.3}} \\
-  \end{thesistblr}
-\end{table}
-
+% Source: experiments/EXP-rs-ibm/notes.md (stage split s1: rvv syndromes 3,782 cycles, IPC 0.43);
+%   experiments/EXP-rs-lazy-vec/notes.md (campaign c1, T2 decode 26,645 -> 20,782 /
+%   38,074 -> 28,877 / 66,209 -> 54,660 cycles).
 %% --------------------------------------------------------------------------
-\subsection{Vector-Crypto Path: \Zvbc RS (Berlekamp-Massey, Forney, FFT)}
-\label{sec:decode-zvbc-bm-forney}
+\subsection{Vector-Crypto Path: Γιατί το Tier~3 δεν Χρησιμοποιεί \Zvbc}
+\label{sec:decode-zvbc}
 
-Το Tier~3 διανυσματοποιεί τους εναπομείναντες scalar εσωτερικούς βρόχους του
-\gls{rs} αποκωδικοποιητή (Στάδια B, C, D) μέσω \gls{zvbc} \insn{vclmul.vv}
-lane-packing. Κάθε 64-bit lane φέρει ένα στοιχείο $\GF{2^8}$ και υφίσταται 
-carry-less πολλαπλασιασμό με αναγωγή, εξαλείφοντας τις scalar \Zbc \code{gf\_mul} 
-κλήσεις στους εσωτερικούς βρόχους. Ο ίδιος πολλαπλασιασμός αντικαθιστά και τον
-bit-sliced πολλαπλασιασμό στο Στάδιο~A: ο κανόνας Horner παραμένει, με
-$S \leftarrow \operatorname{reduce}(\operatorname{clmul}(S, x)) \oplus c_j$ ανά lane.
+Το Tier~3 χρησιμοποιεί τον αποκωδικοποιητή του Tier~2. Ο \gls{rm}
+αποκωδικοποιητής δεν έχει πολλαπλασιασμούς στο σώμα, μόνο προσθέσεις
+ακεραίων, οπότε η \gls{zvbc} δεν έχει τι να προσφέρει εκεί. Για τον \gls{rs}
+αποκωδικοποιητή υλοποιήθηκε μια πλήρης \gls{zvbc} έκδοση: κάθε lane των
+\num{64} bits κρατούσε ένα στοιχείο του $\GF{2^8}$ και τα γινόμενα γίνονταν
+με \vclmul{}, στα syndromes, στους εσωτερικούς βρόχους του \gls{bm}, στον
+τύπο Forney και σε ένα επαναληπτικό additive FFT. Οι τρεις αλλαγές του
+Tier~1 αφαίρεσαν διαδοχικά το πλεονέκτημά της:
+\begin{itemize}
+  \item Η διόρθωση μόνο στις θέσεις του μηνύματος αντικατέστησε το FFT και
+    τον τύπο Forney συνολικά, μαζί με τη \gls{zvbc} εκδοχή τους.
+  \item Ο \gls{zvbc} \gls{bm}, ακόμη και χωρίς αντιστροφές, εκτελούσε περίπου
+    μία εντολή ανά κύκλο, επειδή κάθε επανάληψη περιμένει την προηγούμενη. Στο
+    HQC-128 κόστιζε \num{7005} κύκλους, έναντι \num{3902} για τον scalar
+    \gls{bm} με lazy reduction μέσα στον ίδιο αποκωδικοποιητή.
+  \item Τα \gls{zvbc} syndromes έτρεχαν με \num{0.18} εντολές ανά κύκλο: μία
+    αλυσίδα Horner πάνω στα $n_1$ σύμβολα, και στο HQC-256 δύο διαδοχικές
+    ομάδες με $\LMUL = 8$. Κόστιζαν \num{2942}, \num{3582} και \num{11527}
+    κύκλους, έναντι \num{499}, \num{591} και \num{3101} για τα πακεταρισμένα.
+\end{itemize}
+Στον \gls{rs} αποκωδικοποιητή κάθε βήμα έχει λίγα γινόμενα και εξαρτάται
+από το προηγούμενο, οπότε η απόδοση του \vclmul{} (δύο στοιχεία ανά κύκλο
+στο X100, \cref{ssec:vclmul-leaf}) δεν αξιοποιείται. Η scalar \clmul{} με
+πακετάρισμα δίνει τέσσερα γινόμενα ανά εντολή, και το X100 εκτελεί περίπου
+\num{2.7} τέτοιες εντολές ανά κύκλο. Μετά τις αλλαγές του Tier~1, ο \gls{rs} αποκωδικοποιητής
+του Tier~3 δεν είχε πια διανυσματικό κώδικα, και τα Tier~2 και Tier~3
+μοιράζονται τον ίδιο αποκωδικοποιητή.
 
-\paragraph{Στάδια B+D: Berlekamp-Massey και Forney.}
-Ο \gls{bm} (\cref{sec:reed-solomon-theory}) εκτελεί $2\delta$ διαδοχικά εξαρτημένες
-εξωτερικές επαναλήψεις (μη παραλληλοποιήσιμες), αλλά κάθε επανάληψη περιέχει
-ανεξάρτητους εσωτερικούς βρόχους που διανυσματοποιούνται σε SEW=64, LMUL=4
-($\text{vl}=16$): το sigma SAXPY ($\sigma \mathrel{\oplus}= dd \cdot
-X_{\sigma_p}$) μέσω \insn{vclmul.vx}, μια branchless (constant-time) 
-επιλογή μέσω mask, και το εσωτερικό γινόμενο του discrepancy, όπου το 
-ιστορικό syndromes διαβάζεται με αντίστροφη σειρά μέσω \insn{vlse16} 
-αρνητικού βήματος και αθροίζεται με δέντρο \insn{vslidedown}/\insn{vxor}. 
-Οι εσωτερικοί βρόχοι χωρούν σε \num{1} pass για HQC-128/192
-($\delta \leq 16$) και \num{2} για HQC-256 ($\delta = 29$). Ο τύπος
-Forney επαναχρησιμοποιεί την ίδια δομή: 
-ο αριθμητής $z(\beta_j^{-1})$ είναι dot-product και διανυσματοποιείται 
-όπως το discrepancy, ενώ ο παρονομαστής υπολογίζεται σε
-inner-k batch μέσω \insn{vclmul.vx}, αφήνοντας μόνο την $\BigO{\delta}$
-ακολουθιακή αλυσίδα γινομένου scalar. Οριακό κέρδος (μαζί με το \insn{vclmul.vv}
-Στάδιο~A): \speedup{1.39} σε σχέση με
-την RVV optimized υλοποίηση του Tier~2 (HQC-128).
+% Source: experiments/EXP-rs-ibm/notes.md ("Tier 3 BM choice": zvbc iBM 7,005 vs scalar iBM+lazy
+%   3,902 cycles at L128; stage split s1: zvbc syndromes 2,942 / 3,582 / 11,527, IPC 0.18);
+%   experiments/EXP-rs-lazy/notes.md (Tier 1 lazy syndromes 499 / 591 / 3,101).
+\paragraph{Συνολικό αποτέλεσμα.}
+Ο \cref{tab:decode-summary} δίνει το κόστος της αποκωδικοποίησης στο K3 για
+τον τελικό κώδικα. Το Tier~1 είναι \speedup{4.6}–\speedup{5.9} ταχύτερο από
+τον κώδικα αναφοράς και ο διανυσματικός αποκωδικοποιητής των Tier~2 και
+Tier~3 \speedup{18.6}–\speedup{21.3}. Στο πλήρες \gls{kem} η αποκωδικοποίηση
+καταλαμβάνει πλέον \pct{3.8} των κύκλων του Tier~3 στο HQC-128
+(\cref{tab:kem-split-shares}).
 
-\paragraph{Στάδιο C: FFT Root-Finding.}
-Το Στάδιο~C αποτιμά το error-locator $\sigma(x)$ σε όλα τα $2^8 = 256$ σημεία
-του $\GF{2^8}$ μέσω additive Gao-Mateer \gls{fft}. Η
-κρίσιμη παρέμβαση είναι ο μετασχηματισμός της αναδρομικής \code{fft\_rec} (με
-$\BigO{2^M}$ κλήσεις συναρτήσεων) σε επαναληπτική διάσχιση κατά πλάτος 
-(breadth-first) του δέντρου αναδρομής, 
-όπου κάθε επίπεδο επεξεργάζεται ως σύνολο και οι ίδιες πράξεις του 
-ομαδοποιούνται σε μία vector εντολή (\cref{fig:decode-fft-transform}). 
-Ο μετασχηματισμός εξαλείφει το function-call overhead και
-ενεργοποιεί τρεις vectorized helpers στο \insn{vclmul.vv} pipeline:
-\code{beta\_scale\_zvbc} (κλιμάκωση $\beta^i$), \code{xor\_broadcast\_zvbc}
-(XOR-broadcast ανά επίπεδο δέντρου) και \code{gammas\_sums\_combine\_zvbc}
-(butterfly combination). Οριακό κέρδος: \speedup{1.28} σε σχέση με τη 
-βελτιστοποίηση μόνο των Σταδίων~B+D (HQC-128).
-
-\begin{figure}[htbp]
-  \centering
-  \input{figures/ch7-kernels/decode-fft-transformation}
-  \caption{Μετασχηματισμός αναδρομικού \code{fft\_rec} σε επαναληπτικό BFS.}
-  \label{fig:decode-fft-transform}
-\end{figure}
-
+% Source: results/hardware/k3/benchmarks/components/decode/hw_decode_{ref,scalar-zb,rvv,zvbc}_latest.csv
+%   (K3 X100 core 7, commit 1a7f95f, N_ITER=10000, median cycles). ref = vendor RM/RS/FFT built with
+%   rv64gc_zbb_zbs (software gf_mul). zvbc = same code as rvv: 20,875 / 28,702 / 54,822 cycles.
 \begin{table}[htbp]
   \centering
-  \caption{Ablation των σταδίων Tier~3 \Zvbc στο decode (HQC-128, \instret, median).}
-  \label{tab:decode-zvbc-ablation}
-  % Source: results/simulation/benchmarks/components/decode/
-  %   sim_decode_rvv_latest.csv, ablation/sim_decode_zvbc-bd_latest.csv,
-  %   sim_decode_zvbc_latest.csv (L128: 139512 -> 100308 -> 78533, commit 07cde4a+CT)
+  \caption[Κόστος αποκωδικοποίησης ανά tier στο K3]{Κύκλοι της
+    αποκωδικοποίησης (\gls{rm} $+$ \gls{rs}, μία κλήση) στο K3 (median). Τα
+    Tier~2 και Tier~3 χρησιμοποιούν τον ίδιο κώδικα.}
+  \label{tab:decode-summary}
+  \small
   \begin{thesistblr}{
-    colspec = {l r r},
+    colspec = {l r r r},
   }
-    Στάδιο & Οριακό κέρδος & Σωρευτικό \\
-    Tier~2 Base-\RVV (baseline)         &                & \speedup{1.00} \\
-    {}+ Στάδια A+B+D (\insn{vclmul.vv} syndromes, \gls{bm}, Forney) & \speedup{1.39} & \speedup{1.39} \\
-    {}+ Στάδιο C (FFT root-finding)      & \speedup{1.28} & \best{\speedup{1.78}} \\
+    Υλοποίηση & {HQC-128} & {HQC-192} & {HQC-256} \\
+    Αναφορά & \num{444652} & \num{537471} & \num{1125234} \\
+    Tier~1 & \num{87622} {\footnotesize\speedup{5.07}} & \num{117153} {\footnotesize\speedup{4.59}} & \num{191349} {\footnotesize\speedup{5.88}} \\
+    Tiers~2–3 & \best{\num{20917}} {\footnotesize\speedup{21.3}} & \best{\num{28969}} {\footnotesize\speedup{18.6}} & \best{\num{54992}} {\footnotesize\speedup{20.5}} \\
   \end{thesistblr}
 \end{table}
 
