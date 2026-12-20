@@ -11,14 +11,12 @@
 \section{Πλατφόρμες Εκτέλεσης και Μέτρησης}
 \label{sec:emulators}
 
-Η αξιολόγηση απόδοσης σε RISC-V με κρυπτογραφικές επεκτάσεις \gls{zvbc} και \gls{zvbb}
-αντιμετωπίζει ένα πρακτικό εμπόδιο: κατά τη στιγμή εκπόνησης της εργασίας δεν
-υπήρχε διαθέσιμο  hardware (silicon) που να υποστηρίζει τις διανυσματικές
-επεκτάσεις \gls{zvbc} και \gls{zvbb} σε προσβάσιμη πλατφόρμα. Κατά συνέπεια, η πειραματική
-υποδομή συνδυάζει δύο συμπληρωματικές πλατφόρμες: το \gls{iss} Spike, που
-υποστηρίζει το σύνολο των επεκτάσεων που χρησιμοποιεί η υλοποίηση και παρέχει
-ντετερμινιστική καταμέτρηση εντολών, και το Banana Pi BPI-F3 (SpacemiT K1 X60),
-που προσφέρει μετρήσεις κύκλων σε hardware για τα tiers που υποστηρίζει.
+Η αξιολόγηση χρησιμοποιεί τρεις πλατφόρμες με διαφορετικό ρόλο. Το
+\gls{iss} Spike υποστηρίζει όλες τις επεκτάσεις που χρησιμοποιεί η
+υλοποίηση και δίνει ντετερμινιστική καταμέτρηση εντολών. Ο SpacemiT K3, ο
+πρώτος διαθέσιμος επεξεργαστής με \gls{zvbc}, δίνει κύκλους σε hardware για
+όλα τα tiers. Ο προσομοιωτής gem5 δίνει κύκλους για τιμές του \VLEN που ο K3
+δεν έχει.
 
 \subsection{Spike: Golden Reference ISS}
 \label{ssec:spike}
@@ -55,7 +53,7 @@ spike --isa=rv64gcv_zbc_zbb_zvbc_zvbb_zvl256b <elf>
 
 \noindent
 όπου η παράμετρος \code{zvl256b} ορίζει \VLEN $= \num{256}$~bits, αντιστοιχώντας
-στο hardware profile που στοχεύει η υλοποίηση (βλ.~\cref{ssec:bpi-f3}).
+στο \VLEN του K3 (βλ.~\cref{ssec:k3}).
 
 Το \cref{fig:spike-arch} απεικονίζει τη ροή εκτέλεσης ενός ELF binary στο Spike:
 ο host (ο φυσικός επεξεργαστής που εκτελεί το Spike) ερμηνεύει σειριακά κάθε εντολή
@@ -69,73 +67,75 @@ spike --isa=rv64gcv_zbc_zbb_zvbc_zvbb_zvl256b <elf>
   \label{fig:spike-arch}
 \end{figure}
 
-\subsection{Banana Pi BPI-F3: Πραγματικό RISC-V Hardware}
-\label{ssec:bpi-f3}
+\subsection{SpacemiT K3: Πραγματικό RISC-V Hardware}
+\label{ssec:k3}
 
-Το Banana Pi BPI-F3 (SpacemiT K1 X60) αποτελεί την πλατφόρμα πραγματικού 
-hardware της πειραματικής υποδομής και πρόκειται για ένα development board βασισμένο στο 
-SpacemiT K1 SoC (System-on-Chip: ολοκληρωμένο που ενσωματώνει CPU, 
-μνήμη και περιφερειακά σε ένα τσιπ). Σε αντίθεση με το Spike, η 
-πλατφόρμα αυτή παρέχει πραγματικές μετρήσεις κύκλων (cycles) με 
-pipeline effects, cache behavior, και dual-issue scheduling.
+Ο SpacemiT K3 είναι η πλατφόρμα πραγματικού hardware της εργασίας. Πρόκειται
+για SoC (System-on-Chip: ολοκληρωμένο που ενσωματώνει CPU, μνήμη και
+περιφερειακά σε ένα τσιπ) με οκτώ πυρήνες γενικής χρήσης X100 και οκτώ
+πυρήνες A100 για εφαρμογές τεχνητής νοημοσύνης~\cite{SpacemiT-K3}. Ο X100 είναι
+πυρήνας out-of-order με εύρος έκδοσης τεσσάρων εντολών, συμβατός με το προφίλ
+RVA23~\cite{LLVM-SpacemiT-X100}. Σε αντίθεση με το Spike, ο K3 δίνει
+πραγματικούς κύκλους, που περιλαμβάνουν τις επιδράσεις του pipeline, των
+caches και του scheduling των εντολών. Οι μετρήσεις γίνονται μόνο στους
+πυρήνες X100. Ο \cref{tab:k3-specs} συνοψίζει τα χαρακτηριστικά του
+συστήματος.
 
-Ο \cref{tab:bpif3-specs} συνοψίζει τις πλήρεις προδιαγραφές του SpacemiT K1.
-
+% Source: cloudv (2026-12-20): lscpu, lscpu -C, /proc/cpuinfo (isa, uarch), uname -r,
+%   /etc/os-release, free -g, cpufreq scaling_cur_freq/scaling_governor of cpu7;
+%   docs/hardware/K3_TIMING_CORES.md (cluster topology, frequency domain).
 \begin{table}[htbp]
   \centering
-  \caption{Προδιαγραφές Banana Pi BPI-F3 (SpacemiT K1 X60).}
-  \label{tab:bpif3-specs}
+  \caption{Χαρακτηριστικά του SpacemiT K3 που χρησιμοποιήθηκε.}
+  \label{tab:k3-specs}
   \begin{thesistblr}{
-    colspec = {l l},
+    colspec = {l X},
   }
     Χαρακτηριστικό & Τιμή \\
-    SoC              & SpacemiT K1 \\
-    Πυρήνες          & $8\times$ X60 (RV64GCVB) \\
-    Pipeline         & Dual-issue, in-order, 8-stage \\
-    Ρολόι            & \SI{1.6}{\giga\hertz} \\
+    SoC              & SpacemiT K3 \\
+    Πυρήνες          & $8\times$ X100 (2 clusters των 4) $+$ $8\times$ A100 \\
+    Pipeline (X100)  & Out-of-order, έκδοση 4 εντολών \\
+    Ρολόι            & \SI{2.0}{\giga\hertz}, σταθερό (governor \code{userspace}) \\
     \VLEN            & \num{256}~bits \\
-    ISA Profile      & RVA22 compliant \\
-    L1 Cache         & \SI{32}{\kilo\byte} I + \SI{32}{\kilo\byte} D ανά core \\
-    L2 Cache         & \SI{512}{\kilo\byte} ανά cluster \\
-    RAM              & \SI{16}{\giga\byte} LPDDR4X @ \num{2666}~MT/s \\
-    Αποθήκευση       & \SI{128}{\giga\byte} eMMC \\
-    OS               & Bianbu Linux (kernel 6.6.x) \\
+    Επεκτάσεις       & RVA23 και \gls{zbc}, \gls{zvbc}, Zkt, Zvkt \\
+    L1 Cache         & \SI{64}{\kibi\byte} I $+$ \SI{64}{\kibi\byte} D ανά πυρήνα \\
+    L2 Cache         & \SI{4}{\mebi\byte} ανά cluster \\
+    RAM              & \SI{32}{\giga\byte} \\
+    OS               & Bianbu~4.0.7 (Linux kernel~6.18) \\
   \end{thesistblr}
 \end{table}
 
 \paragraph{Υποστηριζόμενες Επεκτάσεις.}
+Ως RVA23 πυρήνας, ο X100 υλοποιεί υποχρεωτικά την \RVV~1.0, τις \Zbb και
+\gls{zvbb}, ενώ υλοποιεί επιπλέον τις προαιρετικές \gls{zbc} και
+\gls{zvbc}~\cite{SpacemiT-K3-datasheet}. Εκτελεί επομένως και τα τρία tiers
+χωρίς αλλαγές. Δηλώνει επίσης τις Zkt και Zvkt, δηλαδή εγγυάται ότι οι
+εντολές που απαριθμούν οι δύο επεκτάσεις έχουν χρόνο εκτέλεσης ανεξάρτητο
+από τα δεδομένα. Ο έλεγχος σταθερού χρόνου της υλοποίησης στηρίζεται σε αυτή
+την εγγύηση. Ο X100 δεν υλοποιεί τη Zbkb: οι εντολές
+\insn{pack} και \insn{brev8} προκαλούν illegal-instruction trap.
 
-Ο K1 X60 υποστηρίζει το πλήρες σύνολο scalar bit-manipulation
-extensions, με την παρούσα εργασία να αξιοποιεί τις \ext{Zbb} και \ext{Zbc}.
-Ο επεξεργαστής υποστηρίζει το προφίλ RVA22 και RVV~1.0 με \VLEN $= \num{256}$~bits~\cite{SpacemiT-K1-datasheet}.
-Ωστόσο, δεν υποστηρίζει \gls{zvbc} και \gls{zvbb} (βλ.~\cref{ch:risc-v-architecture}) 
-και άρα μπορούν να εκτελεστούν μόνο τα scalar (Tier~1) και Base-RVV (Tier~2) variants, 
-ενώ το Vector-Crypto variant (Tier~3) αξιολογείται αποκλειστικά μέσω Spike.
+\paragraph{Πρόσβαση.}
+Ο K3 είναι κοινόχρηστος cloud host, στον οποίο η πρόσβαση γίνεται μέσω SSH
+και χωρίς δικαιώματα root. Οι συνέπειες για τη μέτρηση (pinning σε πυρήνα,
+γύροι με ανακατεμένη σειρά) περιγράφονται στην \cref{ssec:hw-measurement}.
 
-Το \cref{fig:bananapi-f3} δείχνει την πλατφόρμα πραγματικού hardware 
-(Banana Pi BPI-F3) που χρησιμοποιείται για επικύρωση σε silicon.
+\paragraph{Ρόλοι των Πλατφορμών}
 
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.7\textwidth]{figures/common/BPIF3MAIN11.png}
-  \caption{Banana Pi BPI-F3 (SpacemiT K1, octa-core X60,
-    \RVV 1.0, \VLEN $= \num{256}$~bits).}
-  \label{fig:bananapi-f3}
-\end{figure}
-
-
-\paragraph{Στρατηγική Δύο Πλατφορμών}
-
-Η συνδυαστική χρήση των δύο πλατφορμών ακολουθεί αυστηρό διαχωρισμό ρόλων:
+Κάθε πλατφόρμα χρησιμοποιείται για ό,τι μετρά αξιόπιστα:
 
 \begin{itemize}
-  \item \textbf{Spike:} ντετερμινιστική καταμέτρηση εντολών (\instret), profiling
-    μέσω PC histograms, VLEN sweep (\num{128}–\num{2048}), και πλήρης κάλυψη
-    όλων των variants (συμπεριλαμβανομένων \gls{zvbc}/\gls{zvbb}). Αποτελεί τη βάση
-    κάθε αριθμητικού αποτελέσματος που παρατίθεται στο \cref{ch:results}, ενώ ταυτόχρονα 
-    εκτελεί τη λειτουργική επαλήθευση μέσω \gls{kat} vectors μετά από κάθε αλλαγή κώδικα.
-  \item \textbf{BPI-F3:} hardware validation: διασταύρωση των εκτιμήσεων 
-    \instret του Spike έναντι πραγματικών μετρήσεων κύκλων. Καλύπτει τα Scalar και Base-RVV variants.
+  \item \textbf{Spike:} λειτουργική επαλήθευση μέσω \gls{kat} vectors μετά
+    από κάθε αλλαγή κώδικα, έλεγχος σταθερού χρόνου μέσω traces,
+    ντετερμινιστική καταμέτρηση εντολών (\instret), profiling μέσω PC
+    histograms και σάρωση του \VLEN έως \num{2048}~bits.
+  \item \textbf{K3:} κύκλοι σε hardware για όλα τα tiers και τα τρία
+    security levels, καθώς και η εμπειρική επαλήθευση σταθερού χρόνου μέσω
+    dudect. Οι συγκρίσεις απόδοσης της εργασίας βασίζονται στους κύκλους
+    του K3.
+  \item \textbf{gem5:} κύκλοι σε μοντέλο out-of-order πυρήνα για
+    \VLEN $\in \{128, 256, 512\}$, όπου ο K3 δεν μπορεί να δώσει μετρήσεις
+    (\cref{sec:vlen-scaling}).
 \end{itemize}
 
 \section{Toolchains και Στρατηγική Μεταγλώττισης}
@@ -145,8 +145,8 @@ extensions, με την παρούσα εργασία να αξιοποιεί τ
 \gls{iss} Spike, εκτελεί bare-metal ELF χωρίς λειτουργικό σύστημα, και για τον
 λόγο αυτό το παραγόμενο binary είναι freestanding (χωρίς εξάρτηση από libc ή
 system calls) και παράγεται με cross-compilation στον host. Αντιθέτως, τα
-binaries του Banana Pi BPI-F3 παράγονται native πάνω στο
-ίδιο το board υπό Bianbu Linux.
+binaries του K3 παράγονται native πάνω στο ίδιο το σύστημα υπό Bianbu
+Linux.
 
 \subsection{Στρατηγική Μεταγλώττισης και Επιλογή Compiler}
 \label{ssec:compiler-strategy}
@@ -167,7 +167,7 @@ RISC-V (ELF χωρίς λειτουργικό σύστημα). Το \code{riscv6
   }
     Πλατφόρμα & Μετρική & Toolchain \\
     Spike \gls{iss} (cross, bare-metal) & \instret & GCC~15.2 / Clang~21.1.1 (host x86-64) \\
-    Banana Pi BPI-F3 (native, Linux) & κύκλοι & GCC~14.2.0 / Clang~20.1.2 \\
+    SpacemiT K3 (native, Linux) & κύκλοι & GCC~15.2 / Clang~21.1.8 \\
   \end{thesistblr}
   \par\smallskip\footnotesize
 \end{table}
@@ -277,7 +277,7 @@ variant:
 αλλοιώνοντας το \instret με μη κρυπτογραφικό φορτίο. Στο μονοπάτι μέτρησης μέσω
 Spike, η bare-metal εκτέλεση εξασφαλίζει ότι ο μετρητής αποτυπώνει αποκλειστικά
 τον κρυπτογραφικό κώδικα: εκτελείται απευθείας σε Machine mode χωρίς λειτουργικό
-σύστημα, runtime βιβλιοθήκες ή δυναμική διαχείριση μνήμης. Αντίθετα, στο BPI-F3,
+σύστημα, runtime βιβλιοθήκες ή δυναμική διαχείριση μνήμης. Αντίθετα, στον K3,
 που εκτελείται υπό Bianbu Linux, ο θόρυβος του λειτουργικού συστήματος
 αντιμετωπίζεται στατιστικά (βλ.\ \cref{ssec:hw-measurement}). Η ενότητα αυτή περιγράφει τα δύο δομικά στοιχεία του bare-metal
 περιβάλλοντος εκτέλεσης: την ακολουθία εκκίνησης και τη διαχείριση μνήμης.
@@ -426,11 +426,10 @@ v5.0.0 (22 Αυγούστου 2025), σε όλα τα variants και σε όλ�
 Η παρούσα εργασία αποτιμά την απόδοση με δύο συμπληρωματικές μετρικές: 
 τον αριθμό \defterm{retired instructions} (δυναμικές αποσυρθείσες 
 εντολές, \instret) στο Spike και τους πραγματικούς κύκλους ρολογιού 
-στο BPI-F3. Η μέτρηση \instret παρέχει ντετερμινιστική, μικροαρχιτεκτονικά 
-ανεξάρτητη βάση σύγκρισης για όλα τα variants, συμπεριλαμβανομένων των 
-Tier~3 που δεν υποστηρίζονται από το BPI-F3. Οι μετρήσεις κύκλων 
-(βλ.\ \cref{ssec:hw-measurement}) αποτιμούν τη μεταφορά των αποτελεσμάτων 
-σε hardware για τα variants που υποστηρίζονται σε silicon.
+στον K3. Η μέτρηση \instret είναι ντετερμινιστική και ανεξάρτητη από τη
+μικροαρχιτεκτονική, ενώ οι μετρήσεις κύκλων (βλ.\ \cref{ssec:hw-measurement})
+δείχνουν πόσο από τη μείωση των εντολών γίνεται πραγματικό κέρδος σε
+hardware.
 
 \subsection{Μέτρηση σε Spike (\instret)}
 \label{ssec:spike-measurement}
@@ -1018,8 +1017,9 @@ HQC-128 (πλήρες \KEM):
 
 \paragraph{Σύνοψη κεφαλαίου.}
 Στο παρόν κεφάλαιο παρουσιάστηκε η πλήρης πειραματική υποδομή: οι πλατφόρμες
-εκτέλεσης (Spike, BPI-F3), τα toolchains μεταγλώττισης, η μεθοδολογία
-benchmarking, το bare-metal πλαίσιο, και το baseline profiling. Η υποδομή αυτή παρέχει ντετερμινιστικές, αναπαραγώγιμες
-μετρήσεις \instret που αποτελούν τη βάση αξιολόγησης κάθε βελτιστοποίησης.
+εκτέλεσης (Spike, K3, gem5), τα toolchains μεταγλώττισης, η μεθοδολογία
+benchmarking, το bare-metal πλαίσιο, και το baseline profiling. Η υποδομή αυτή παρέχει ντετερμινιστικές
+μετρήσεις \instret για την επαλήθευση και τη σύγκριση των εντολών, και
+κύκλους σε hardware για τη σύγκριση της απόδοσης.
 Στο επόμενο κεφάλαιο, η βελτιστοποίηση του πολυωνυμικού πολλαπλασιασμού 
 αποτελεί τον πρώτο και κρισιμότερο στόχο.
