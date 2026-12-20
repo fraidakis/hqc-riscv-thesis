@@ -22,11 +22,13 @@ hardware και συγκριτικής αποτίμησης έναντι αντ�
 \label{sec:microbenchmarks}
 
 Η απομονωμένη μέτρηση κάθε πυρήνα εξαλείφει τις αλληλεπιδράσεις μεταξύ
-υποσυστημάτων και αποκαλύπτει την καθαρή αλγοριθμική βελτίωση ανά tier.
-Κάθε microbenchmark εκτελεί ακριβώς μία κλήση της αντίστοιχης συνάρτησης. 
-Το~\cref{fig:microbench-bar} παρουσιάζει συγκεντρωτικά τη σύγκριση
-reference–optimized για τους τρεις πυρήνες στο HQC-128 ανά Tier, ενώ οι επιμέρους
-πίνακες που ακολουθούν αναλύουν τα αποτελέσματα ανά security level.
+υποσυστημάτων και δείχνει την αλγοριθμική βελτίωση ανά tier. Τα
+microbenchmarks του polymul και της αποκωδικοποίησης εκτελούν μία κλήση της
+αντίστοιχης συνάρτησης. Το microbenchmark του Keccak αναπαράγει όλες τις
+κλήσεις Keccak ενός decaps, μαζί με τη δειγματοληψία που τις συνοδεύει. Το
+\cref{fig:microbench-bar} συγκεντρώνει τη σύγκριση για τους τρεις πυρήνες
+στο HQC-128 και οι πίνακες που ακολουθούν δίνουν τα αποτελέσματα ανά
+security level.
 
 \begin{figure}[htbp]
   \centering
@@ -39,8 +41,9 @@ reference–optimized για τους τρεις πυρήνες στο HQC-128 �
 
 %% --------------------------------------------------------------------------
 \paragraph{Πολυωνυμικός πολλαπλασιασμός.}
-Και τα τρία tiers επιταχύνουν τον πολυωνυμικό πολλαπλασιασμό σε όλα τα security
-levels, με το μεγαλύτερο κέρδος στο Tier~3:
+Και τα τρία tiers επιταχύνουν τον πολυωνυμικό πολλαπλασιασμό σε όλα τα
+security levels, με το μεγαλύτερο κέρδος στο Tier~3
+(\cref{tab:microbench-polymul}).
 
 \begin{table}[htbp]
   \centering
@@ -49,29 +52,37 @@ levels, με το μεγαλύτερο κέρδος στο Tier~3:
   \input{figures/ch8-results/microbench-polymul-table}
 \end{table}
 
-Παρατηρούμε ότι η βελτιστοποιημένη υλοποίηση κλιμακώνεται με το $N$
-αποδοτικότερα από το reference. Και οι δύο υλοποιήσεις χρησιμοποιούν
-Karatsuba, όμως το reference καταλήγει σε bit-serial schoolbook στα φύλλα, 
-το οποίο κυριαρχεί χρονικά (\pct{96} των
-εντολών): το κόστος αυξάνεται $\num{18504302} \to \num{139222953}$
-(\num{7.52}$\times$) με πρακτικό εκθέτη $p = \log(\num{7.52}) / \log(\num{57637}/\num{17669}) \approx 1.7$, δηλαδή χειρότερα από τη
-θεωρητική κλιμάκωση Karatsuba ($\log_2 3 \approx 1.59$). Το Tier~3
-αντικαθιστά τα schoolbook φύλλα με hardware \insn{vclmul} και εκτελεί διανυσματικά τη XOR ανασύνθεση
-του Karatsuba. Σε αυτό το εύρος μεγεθών το σταθερό overhead της διανυσματοποίησης 
-αποσβένεται όσο μεγαλώνει το $N$, οπότε το κόστος αυξάνεται μόνο
-$\num{70070} \to \num{318972}$ (\num{4.55}$\times$), με πρακτικό εκθέτη
-$\sim 1.29$, δηλαδή καλύτερη κλιμάκωση από Karatsuba. Αυτή η διαφορά στον
-ρυθμό αύξησης μεταφράζεται σε ολοένα και μεγαλύτερο speedup: \speedup{264.1}
-(HQC-128), \speedup{271.4} (HQC-192) και \speedup{436.5} (HQC-256).
-Αντιθέτως, τα Tier~1 και Tier~2 κλιμακώνουν με λόγο $\approx 6.9\times$
-(256/128), πάνω από τον θεωρητικό Karatsuba ($6.5\times$), οπότε τα
-speedups τους παραμένουν σχεδόν σταθερά ανά security level.
+Το speedup του Tier~3 αυξάνεται με το security level (\speedup{199.5},
+\speedup{203.3}, \speedup{220.4}), επειδή το reference κλιμακώνεται χειρότερα
+από τις βελτιστοποιημένες υλοποιήσεις. Και οι δύο πλευρές χρησιμοποιούν
+Karatsuba, όμως το reference καταλήγει σε bit-serial schoolbook στα φύλλα, το
+οποίο κυριαρχεί χρονικά (\pct{96} των εντολών). Από το HQC-128 στο HQC-256 το
+κόστος του αυξάνεται \num{7.52} φορές, με πρακτικό εκθέτη
+$p = \log(\num{7.52}) / \log(\num{57637}/\num{17669}) \approx 1.71$. Τα Tier~1
+και Tier~3 αυξάνονται \num{6.87} και \num{6.81} φορές ($p \approx 1.63$ και
+$1.62$), κοντά στη θεωρητική κλιμάκωση Karatsuba (\num{6.51} φορές,
+$\log_2 3 \approx 1.58$). Το Tier~3 εκτελεί \num{1.59}–\num{1.65} φορές
+λιγότερες εντολές από το Tier~1 σε κάθε level.
+
+Το Tier~2 στο HQC-256 αποτελεί εξαίρεση: εκτελεί περισσότερες εντολές από το
+Tier~1 (\num{1116826} έναντι \num{1014312}). Η αιτία είναι ο μεταγλωττιστής και
+όχι ο κώδικας. Ο cross-compiler των μετρήσεων Spike δεν έχει ρύθμιση για τον
+X100 και χρονοπρογραμματίζει τις εντολές για τον πυρήνα Rocket. Με αυτή τη
+ρύθμιση, οι Comba leaves των \num{14} και \num{15} words στη μονάδα
+μεταγλώττισης του Tier~2 φτάνουν τις \num{1316} και \num{1490} εντολές, από
+τις οποίες \num{367} και \num{419} είναι \insn{mv}. Με τον GCC του K3 το ίδιο
+Tier~2 εκτελεί \num{823801} εντολές στο HQC-256, λιγότερες από τις
+\num{1021488} του Tier~1.
+
+% Source (K3 instret): results/hardware/k3/attribution/final-1a7f95f8.md, component benches,
+%   vect_mul instret at L256: T1 1,021,488, T2 823,801 (K3 GCC 15.2, -mtune=spacemit-x100).
+%   Leaf sizes: objdump of build/spike/bench_kopt_drvv/bench_polymul_hqc256_vector_rvv.elf.
 
 %% --------------------------------------------------------------------------
 \paragraph{Keccak/SHA-3.}
-Το \gls{zbb} idiom recognition επιταχύνει σταθερά τον Keccak έναντι της reference
-υλοποίησης (scalar \code{fips202.c}) σε όλα τα security levels
-(\cref{tab:microbench-keccak}).
+Και τα τρία tiers χρησιμοποιούν τον ίδιο scalar Keccak
+(\cref{sec:keccak-optimization}), οπότε ο \cref{tab:microbench-keccak}
+συγκρίνει μόνο δύο υλοποιήσεις.
 
 \begin{table}[htbp]
   \centering
@@ -80,20 +91,27 @@ speedups τους παραμένουν σχεδόν σταθερά ανά securi
   \input{figures/ch8-results/microbench-keccak-table}
 \end{table}
 
-Το speedup παραμένει ομοιόμορφο ($\speedup{1.36}$–$\speedup{1.37}$) και στα τρία
-security levels. Κάθε μετάθεση Keccak-f[1600] είναι πανομοιότυπη (24 γύροι,
-25 lanes) και η βελτιστοποίηση επιταχύνει καθεμία κατά σταθερό
-ποσοστό. Σε αντίθεση με τον polymul,
-όπου η βελτιστοποίηση αλλάζει τον ρυθμό κλιμάκωσης (διαφορετική πράξη στα φύλλα
-και διανυσματοποιημένη ανασύνθεση), εδώ reference και βελτιστοποιημένη υλοποίηση
-εκτελούν πανομοιότυπο αλγόριθμο με ίδιο αριθμό μεταθέσεων, γι' αυτό το speedup
-δεν κλιμακώνει με το security level. Η προγραμματισμένη επέκταση Keccak του RISC-V
-θα προσφέρει το επόμενο άλμα, μεταφέροντας τη μετάθεση σε ειδικό υλικό.
+Το speedup του microbenchmark μειώνεται από \speedup{1.60} στο HQC-128 σε
+\speedup{1.41} στο HQC-256, ενώ ο ίδιος ο Keccak επιταχύνεται εξίσου σε όλα
+τα levels. Ένα ιστόγραμμα PC στο Spike το δείχνει. Οι συναρτήσεις Keccak
+(μετάθεση, absorb και squeeze) εκτελούν \num{2.21} φορές λιγότερες εντολές στο
+HQC-128 και \num{2.22} στο HQC-256. Η μετάθεση μόνη της επιταχύνεται
+\num{1.82} φορές με τις \insn{rori}/\insn{andn} της \gls{zbb}, ενώ η επεξεργασία
+ανά λέξη μειώνει το κόστος των absorb και squeeze περίπου κατά μία τάξη
+μεγέθους. Το microbenchmark
+περιλαμβάνει όμως και την εγγραφή του support
+(\code{vect\_write\_support\_to\_vector}), η οποία είναι ίδια και στις δύο
+εκδόσεις. Το μερίδιό της στο reference αυξάνεται από \pct{27} στο HQC-128 σε
+\pct{44} στο HQC-256 και μειώνει ανάλογα το συνολικό speedup.
 
+% Source (Keccak split): spike -g PC histograms of build/spike/bench_k{ref,opt}_dref/
+%   bench_keccak_hqc{128,256}.elf (2026-12-18 ELFs = the CSV runs), PCs mapped to functions
+%   with nm; counts cover warm-up + 1 measured iteration, so shares use half the counts.
 %% --------------------------------------------------------------------------
 \paragraph{Αποκωδικοποίηση (RM + RS).}
-Η αποκωδικοποίηση εμφανίζει το μεγαλύτερο κέρδος από τη
-διανυσματοποίηση, με το Tier~3 να φτάνει διψήφιο speedup (\cref{tab:microbench-decode}).
+Η αποκωδικοποίηση έχει το μεγαλύτερο κέρδος από τη διανυσματοποίηση
+(\cref{tab:microbench-decode}). Τα Tier~2 και Tier~3 χρησιμοποιούν τον ίδιο
+decoder (\cref{sec:decode-optimization}) και μοιράζονται μία γραμμή.
 
 \begin{table}[htbp]
   \centering
@@ -102,26 +120,25 @@ security levels. Κάθε μετάθεση Keccak-f[1600] είναι πανομ�
   \input{figures/ch8-results/microbench-decode-table}
 \end{table}
 
-Ο πυρήνας αποκωδικοποίησης ωφελείται από τη διανυσματοποίηση \emph{περισσότερο από κάθε άλλον πυρήνα}: το scalar Tier~1 (\Zbc) αποδίδει μόλις $\speedup{1.74}$, ενώ το
-πρώτο διανυσματικό βήμα (Tier~2, base-RVV) το εκτοξεύει σε $\speedup{7.81}$
-(\num{4.5}$\times$ έναντι Tier~1) και το Tier~3 (\Zvbc) σε $\speedup{14.27}$ (\num{8.2}$\times$).
-Επιπλέον, σε αντίθεση με τον polymul όπου το speedup αυξάνεται μονότονα με το $N$, το
-decode speedup δεν είναι μονότονη συνάρτηση του $N$: για το Tier~3 κορυφώνεται
-στο HQC-192 (\speedup{15.95}) και υποχωρεί στο HQC-256 (\speedup{13.24}). Ο
-λόγος είναι ότι οι παράμετροι του \gls{rs} κώδικα δεν αυξάνονται ομοιόμορφα
-ανά level. Από HQC-128 σε HQC-192 το $N$ σχεδόν διπλασιάζεται ενώ το $\delta$
-μένει σχεδόν σταθερό ($15 \to 16$), οπότε ο διανυσματοποιημένος decoder
-αξιοποιείται καλύτερα και το speedup ανεβαίνει. Από HQC-192 σε HQC-256 όμως
-το $\delta$ σχεδόν διπλασιάζεται ($16 \to 29$) και
-αυξάνει δυσανάλογα το κόστος της αποκωδικοποίησης \gls{rs} (syndromes, error
-locator), το οποίο κλιμακώνεται λιγότερο ευνοϊκά στη διανυσματική υλοποίηση
-και συμπιέζει το speedup.
+Το scalar Tier~1 επιταχύνει την αποκωδικοποίηση μόλις
+\speedup{1.57}–\speedup{1.92}, ενώ ο διανυσματικός decoder φτάνει
+\speedup{9.91} στο HQC-128, \num{6.1} φορές ταχύτερα από το Tier~1. Το
+speedup του μειώνεται στο HQC-256 (\speedup{8.56}). Ο decoder των Tier~2 και
+Tier~3 διανυσματοποιεί μόνο τον \gls{rm} decoder και κρατά τον scalar \gls{rs}
+decoder του Tier~1. Από το HQC-192 στο HQC-256 η απόσταση $\delta$ του \gls{rs}
+κώδικα σχεδόν διπλασιάζεται ($16 \to 29$) και ο \gls{rs} decoder
+βαραίνει. Στο K3, το μερίδιό του στις εντολές της αποκωδικοποίησης του Tier~2
+αυξάνεται από \pct{65} στο HQC-128 σε \pct{77} στο HQC-256, οπότε το
+scalar τμήμα περιορίζει περισσότερο το συνολικό speedup.
 
+% Source (RS share): results/hardware/k3/attribution/final-1a7f95f8.md, kem_split instret,
+%   T2: rs / (rm + rs) = 20,048 / 30,850 (L128), 75,393 / 98,078 (L256).
 %% --------------------------------------------------------------------------
 \paragraph{Σύνοψη.}
 Ο~\cref{tab:microbench-summary} συνοψίζει τα speedups ανά πυρήνα και tier
 για το HQC-128.
 
+% Source: the three tables above (HQC-128 rows).
 \begin{table}[htbp]
   \centering
   \caption{Σύνοψη speedups ανά πυρήνα και tier (HQC-128, Spike,
@@ -131,16 +148,16 @@ locator), το οποίο κλιμακώνεται λιγότερο ευνοϊκ
     colspec = {l r r r},
   }
     Πυρήνας & Tier~1 & Tier~2 & Tier~3 \\
-    Πολυωνυμικός πολλαπλασιασμός & \num{101.3}  & \num{124.6} & \best{\num{264.1}} \\
-    Keccak/SHA-3                 & \num{1.37}   & \num{1.37}  & \best{\num{1.37}}  \\
-    Αποκωδικοποίηση (RM + RS)    & \num{1.74}   & \num{7.81}  & \best{\num{14.27}}  \\
+    Πολυωνυμικός πολλαπλασιασμός & \num{125.4}  & \num{149.3} & \best{\num{199.5}} \\
+    Keccak/SHA-3                 & \num{1.60}   & \num{1.60}  & \num{1.60}  \\
+    Αποκωδικοποίηση (RM + RS)    & \num{1.61}   & \best{\num{9.91}}  & \best{\num{9.91}}  \\
   \end{thesistblr}
 \end{table}
 
 Τα απομονωμένα αυτά κέρδη θέτουν το άνω όριο ανά πυρήνα. Η ανάλυση στο πλήρες
 \gls{kem} που ακολουθεί δείχνει πώς ο νόμος του Amdahl τα συνθέτει: η
-\speedup{264} μείωση μόνο του polymul μεταφράζεται σε σημαντικά χαμηλότερο
-system-level speedup λόγω του εναπομένοντος μη βελτιστοποιημένου κλάσματος.
+μείωση του polymul κατά \speedup{200} μεταφράζεται σε σημαντικά χαμηλότερο
+system-level speedup λόγω του υπόλοιπου κώδικα.
 
 \subsection{Αξιολόγηση πλήρους \KEM}
 \label{sec:end-to-end}

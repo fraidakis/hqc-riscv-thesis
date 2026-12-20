@@ -1,25 +1,22 @@
-% Type C (table) · Verdict R (same layout, better rendering).
-% What changes vs original: raw \begin{tabular} + manual \toprule/\midrule
-% is migrated to the shared \thesistblr environment (accent booktabs-weight
-% rules + bold sans header on a faint accent wash), and the best speedup per
-% security level (Tier 3) is emphasised with \best (bold, colour-independent).
-% Data unchanged (data-lock): results/simulation/benchmarks/components/poly_mul/sim_mul_*_latest.csv
+% Source: results/simulation/benchmarks/components/poly_mul/sim_mul_{scalar-ref,scalar-zb,
+%   vector-rvv,vector-zvk}_latest.csv (Spike, VLEN 256, commit 035d354a = sources of the
+%   1a7f95f8 freeze, refreshed in bf17d730; cross GCC 15.2, default -mtune). Speedup = ref / tier.
 \begin{thesistblr}{
   colspec     = {l l r r},
   cell{2,6,10}{1} = {r=4}{l},
   hline{6,10} = {0.4pt, figtablerule},
 }
   \textbf{Security Level} & \textbf{Tier} & {\instret} & {Speedup} \\
-  HQC-128 & Reference  & \num{18504302} & {\textemdash}      \\
-          & Tier~1   & \num{182726}   & \num{101.3}        \\
-          & Tier~2  & \num{148479}   & \num{124.6}        \\
-          & Tier~3  & \num{70070}    & \best{\num{264.1}} \\
-  HQC-192 & Reference  & \num{56292809} & {\textemdash}      \\
-          & Tier~1   & \num{570293}   & \num{98.7}         \\
-          & Tier~2  & \num{449808}   & \num{125.1}        \\
-          & Tier~3  & \num{207443}   & \best{\num{271.4}} \\
-  HQC-256 & Reference  & \num{139222953}& {\textemdash}      \\
-          & Tier~1   & \num{1262888}  & \num{110.2}        \\
-          & Tier~2  & \num{1043726}  & \num{133.4}        \\
-          & Tier~3  & \num{318972}   & \best{\num{436.5}} \\
+  HQC-128 & Reference & \num{18504302}  & {\textemdash}      \\
+          & Tier~1    & \num{147540}    & \num{125.4}        \\
+          & Tier~2    & \num{123927}    & \num{149.3}        \\
+          & Tier~3    & \num{92742}     & \best{\num{199.5}} \\
+  HQC-192 & Reference & \num{56292809}  & {\textemdash}      \\
+          & Tier~1    & \num{455710}    & \num{123.5}        \\
+          & Tier~2    & \num{372696}    & \num{151.0}        \\
+          & Tier~3    & \num{276939}    & \best{\num{203.3}} \\
+  HQC-256 & Reference & \num{139222953} & {\textemdash}      \\
+          & Tier~1    & \num{1014312}   & \num{137.3}        \\
+          & Tier~2    & \num{1116826}   & \num{124.7}        \\
+          & Tier~3    & \num{631747}    & \best{\num{220.4}} \\
 \end{thesistblr}

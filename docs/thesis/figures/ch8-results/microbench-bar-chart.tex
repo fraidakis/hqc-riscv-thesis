@@ -1,5 +1,8 @@
 % Grouped bar chart: micro-benchmark instret comparison (HQC-128)
 % Shows Reference vs Tier 1/2/3 for each kernel
+% Source: results/simulation/benchmarks/components/{poly_mul,keccak,decode}/sim_*_latest.csv
+%   (Spike, VLEN 256, commit 035d354a, refreshed in bf17d730). Keccak is the same code in all
+%   three tiers; decode is the same code in Tiers 2 and 3.
 \tikzsetnextfilename{ch8-results-microbench-bar-chart}
 \begin{tikzpicture}
 \begin{axis}[
@@ -32,32 +35,32 @@
 % Reference (scalar baseline)
 \addplot[fill=gray!60, draw=gray!80] coordinates {
     (Polymul, 18504302)
-    (Keccak, 758580)
-    (Decode, 1052692)
+    (Keccak, 991086)
+    (Decode, 330324)
 };
 
-% Tier 1 (scalar_zb polymul / opt keccak / scalar-zb decode)
+% Tier 1 (scalar_zb polymul / fips202_zbb keccak / scalar-zb decode)
 \addplot[fill=blue!50, draw=blue!70] coordinates {
-    (Polymul, 182726)
-    (Keccak, 554900)
-    (Decode, 604218)
+    (Polymul, 147540)
+    (Keccak, 620633)
+    (Decode, 204601)
 };
 
-% Tier 2 (vector_rvv polymul / opt keccak / rvv decode)
+% Tier 2 (vector_rvv polymul / fips202_zbb keccak / rvv decode)
 \addplot[fill=orange!60, draw=orange!80] coordinates {
-    (Polymul, 148479)
-    (Keccak, 554900)
-    (Decode, 134737)
+    (Polymul, 123927)
+    (Keccak, 620633)
+    (Decode, 33319)
 };
 
-% Tier 3 (vector_zvk polymul / zvbb keccak / zvbc decode)
+% Tier 3 (vector_zvk polymul / fips202_zbb keccak / zvbc decode = rvv decode)
 \addplot[fill=green!50, draw=green!70] coordinates {
-    (Polymul, 70070)
-    (Keccak, 554900)
-    (Decode, 73769)
+    (Polymul, 92742)
+    (Keccak, 620633)
+    (Decode, 33319)
 };
 
-\legend{Reference, Tier~1 (\Zbc), Tier~2 (RVV), Tier~3 (\Zvbc/\Zvbb)}
+\legend{Reference, Tier~1 (\Zbc), Tier~2 (RVV), Tier~3 (\Zvbc)}
 
 \end{axis}
 \end{tikzpicture}

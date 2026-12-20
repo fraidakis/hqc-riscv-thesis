@@ -1,24 +1,22 @@
-% Table: Decode micro-benchmark results (ref, rvv, zvbc)
-% Data source: results/simulation/benchmarks/components/decode/sim_decode_*_latest.csv
-% Updated: 2026-06-30 (commit bdd9cf4)
+% Source: results/simulation/benchmarks/components/decode/sim_decode_{ref,scalar-zb,rvv,zvbc}_latest.csv
+%   (Spike, VLEN 256, commit 035d354a, refreshed in bf17d730). rvv and zvbc link the same
+%   decoder (CMakeLists.txt: reed_muller_rvv.c + reed_solomon_scalar.c) and give identical
+%   counts, so Tiers 2 and 3 share one row. Speedup = ref / tier.
 \begin{thesistblr}{
   colspec = {l l r r},
-  cell{2}{1} = {r=4}{l},
-  cell{6}{1} = {r=4}{l},
-  cell{10}{1} = {r=4}{l},
-  hline{6,10} = {0.4pt, figtablerule},
+  cell{2}{1} = {r=3}{l},
+  cell{5}{1} = {r=3}{l},
+  cell{8}{1} = {r=3}{l},
+  hline{5,8} = {0.4pt, figtablerule},
 }
 {Security Level} & {Tier} & {\instret} & {Speedup} \\
-HQC-128 & Reference & \num{1052692} & {\textemdash} \\
- & Tier~1  & \num{604218} & \num{1.74} \\
- & Tier~2  & \num{134737} & \num{7.81} \\
- & Tier~3  & \num{73769} & \best{\num{14.27}} \\
-HQC-192 & Reference & \num{1430377} & {\textemdash} \\
- & Tier~1  & \num{859332} & \num{1.66} \\
- & Tier~2  & \num{168915} & \num{8.47} \\
- & Tier~3  & \num{89688} & \best{\num{15.95}} \\
-HQC-256 & Reference & \num{3066751} & {\textemdash} \\
- & Tier~1  & \num{1608746} & \num{1.91} \\
- & Tier~2  & \num{429339} & \num{7.14} \\
- & Tier~3  & \num{231570} & \best{\num{13.24}} \\
+HQC-128 & Reference & \num{330324} & {\textemdash} \\
+ & Tier~1 & \num{204601} & \num{1.61} \\
+ & Tiers~2–3 & \num{33319} & \best{\num{9.91}} \\
+HQC-192 & Reference & \num{416810} & {\textemdash} \\
+ & Tier~1 & \num{265135} & \num{1.57} \\
+ & Tiers~2–3 & \num{42299} & \best{\num{9.85}} \\
+HQC-256 & Reference & \num{891888} & {\textemdash} \\
+ & Tier~1 & \num{463965} & \num{1.92} \\
+ & Tiers~2–3 & \num{104245} & \best{\num{8.56}} \\
 \end{thesistblr}
