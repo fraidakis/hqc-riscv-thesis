@@ -5,21 +5,21 @@
 \chapter*{Abstract}
 \addcontentsline{toc}{chapter}{Abstract}
 
-This thesis develops the first optimized pure-software (no specialized 
-hardware) implementation of HQC, a post-quantum \gls{kem}, on RISC-V. 
-The implementation leverages the ratified \gls{isa} extensions
-Zbc and Zvbc (carry-less multiplication) as well as Zbb and Zvbb (bit 
-manipulation). For HQC-128, the optimized implementation achieves a 
-\speedup{264} speedup on polynomial multiplication and \speedup{76} 
-on the full \gls{kem} relative to the HQC team's reference implementation, 
-measured in instruction count (\instret). This benefit is sustained 
-across all three security levels (HQC-128/192/256), reaching \speedup{436} 
-on polynomial multiplication and \speedup{164} on the full KEM at HQC-256. 
-Beyond the \gls{iss}, the measurements are also confirmed on real RISC-V
-silicon (Banana Pi BPI-F3, SpacemiT K1). Since the available hardware does not
-support all of the extensions used by the fully optimized implementation, a
-partially optimized version is evaluated, achieving \speedup{46} at HQC-128 and
-\speedup{78} at HQC-256 over the reference.
+% Source: as in abstract-el.tex (K3 X100, commit 1a7f95f8, median cycles).
+This thesis develops the first implementation of HQC, a post-quantum
+\gls{kem}, on RISC-V that uses \gls{rvv} and \gls{zvbc}, in pure software and with ratified \gls{isa} extensions only.
+The implementation is organized in three tiers: scalar with Zbc (carry-less
+multiplication), Zbc with \gls{rvv}, and \gls{rvv} with Zvbc. In the third,
+the bottom nodes of the Karatsuba tree split their products between the
+vector \code{vclmul} and the scalar \code{clmul}, so that both units work at
+the same time. On real silicon (the X100 core of the SpacemiT K3), the
+implementation speeds up polynomial multiplication by
+\speedup{146}–\speedup{170} and the full \gls{kem} by
+\speedup{61}–\speedup{93} at HQC-128/192/256, relative to the HQC team's
+reference implementation. The gem5 simulator shows how performance changes
+with the vector length (VLEN). The measurements also show that Zvbc pays off
+only when it works alongside the scalar multiplier, and that instruction
+counts are not enough to compare vector implementations.
 
 \begin{thesiskeywords}
   post-quantum cryptography (PQC),\; HQC,\; RISC-V,\;
@@ -30,7 +30,7 @@ partially optimized version is evaluated, achieving \speedup{46} at HQC-128 and
 \begin{thesisscope}
 \textbf{Scope \& contribution}\\[0.35em]
 \textbf{Scope:} optimized pure-software HQC post-quantum KEM on RISC-V.\\
-\textbf{Contribution:} first ISA-driven (Zbc/Zvbc, Zbb/Zvbb) optimized HQC implementation.
+\textbf{Contribution:} first HQC implementation using RVV and Zvbc (ratified extensions only).
 \end{thesisscope}
 
 \vspace{1em}
