@@ -43,3 +43,29 @@ RVV-step code at L256. Raw stats: `~/Thesis/archive/final-1a7f95f8-rowwise-raw-2
 | 128 | 608,048 | 1.169 | 1.384 | 0.802 | 0.569 |
 | 192 | 1,547,751 | 1.239 | 1.451 | 0.756 | 0.561 |
 | 256 | 2,698,548 | 1.066 | 1.104 | 0.626 | 0.395 |
+
+## VLEN sweep (128 / 256 / 512, 2026-12-20)
+
+`final-1a7f95f8-vlen_summary.csv`: T2 and T3 at VLEN 128, 256 and 512, same config otherwise
+(`VLEN=<bits> gem5_run.sh`). Built from bf17d730 (sources identical to 1a7f95f8) with the K3
+GCC 15.2 as above. T2 is VLA, so one binary per level runs at all three VLENs. T3 fixes its fused
+leaf shapes at compile time (`ZVBC_VLEN=<bits> gem5_tiers_build.sh T3 L` → `T3v<bits>_*`). The
+VLEN 256 runs reproduce the cycles in the first table exactly. Run directories carry a
+`_vlen<bits>` suffix (none at 256). Raw stats:
+`~/Thesis/archive/final-1a7f95f8-vlen-raw-2026-12-20.tar.gz` (326 files).
+
+KEM cycles (`*_plain`), relative to VLEN 256:
+
+| L | T2 @128 | T2 @256 | T2 @512 | T3 @128 | T3 @256 | T3 @512 |
+|---|---|---|---|---|---|---|
+| 128 | 1.123 | 519,926 | 0.950 | 1.173 | 476,609 | 0.928 |
+| 192 | 1.157 | 1,249,669 | 0.923 | 1.211 | 1,171,483 | 0.896 |
+| 256 | 1.134 | 2,530,549 | 0.928 | 1.900 | 2,324,930 | 0.887 |
+
+Components (`*_split`), cycles relative to VLEN 256:
+- Keccak, encode and RS: flat (scalar).
+- Sampling (RVV support write, cost ∝ weight × n / VL): 1.54–1.68 at 128, 0.63–0.81 at 512.
+- Polymul T2: 1.06–1.09 at 128, 0.96–0.97 at 512. Polymul T3: 1.19 at 128 (L128/L192), 0.90–0.91 at 512.
+- T3 L256 at VLEN 128: polymul 2.41× (instructions only 1.18×). With 16-word rows at LMUL m8,
+  `kmul_28`/`kmul_29` run out of register groups, and GCC 15.2 emits 153 whole-group spills
+  (`vs8r.v`/`vl8re64.v`). The VLEN 256/512 builds have none.

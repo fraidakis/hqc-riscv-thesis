@@ -11,6 +11,10 @@
 #   REF   scalar_ref : vendor gf2x.c + vendor RM/RS/FFT + vendor fips202.c, rv64gc_zbc_zbb_zbs,
 #                      -DHQC_REF_SUPPORT_WRITE=1 (= Makefile.hw scalar_ref); FFT wrapped in the split
 #
+#   ZVBC_VLEN=128|512 (T3/T3RW only): fused leaf shapes for that VLEN (-DHQC_ZVBC_VLEN),
+#         output out/T3v<VLEN>_L<L>_*; run it with VLEN=<VLEN> gem5_run.sh. T2 is VLA,
+#         so one T2 binary serves every VLEN. Default: 256, the K3's VLEN.
+#
 #   Compiler: build on cloudv with the K3's native GCC 15.2
 #   (CC=gcc OBJDUMP=objdump READELF=readelf), whose default -mtune is spacemit-x100,
 #   then copy out/ to kronos. The static glibc binaries run under gem5 SE, and gem5 and
@@ -49,6 +53,11 @@ case $TAG in
          KEC=$R/lib/fips202/fips202.c; NOFFT=""; XW="fft fft_retrieve_error_poly" ;;
   *) echo "unknown tag $TAG" >&2; exit 1 ;;
 esac
+OTAG=$TAG
+if [[ -n ${ZVBC_VLEN:-} && $ZVBC_VLEN != 256 ]]; then
+  [[ $TAG == T3 || $TAG == T3RW ]] || { echo "ZVBC_VLEN applies to T3/T3RW only" >&2; exit 1; }
+  X+=" -DHQC_ZVBC_VLEN=$ZVBC_VLEN"; OTAG=${TAG}v$ZVBC_VLEN
+fi
 INC="-I$R/src/common/$VD -I$R/src/common -I$R/src/ref/$VD -I$R/src/ref -I$R/lib/fips202 -Isrc/common -Iinclude -I$D"
 CF="-O3 $TUNEF -static -march=$M -mabi=lp64d -fno-tree-vectorize -DSECURITY_LEVEL=$L -DHQC_$L -DHQC_PLATFORM_HW=1 -DHQC_BENCH_MODE=1 $NOFFT $X"
 KEM="$R/src/common/kem.c $R/src/common/crypto_memset.c $R/src/ref/parsing.c src/common/gf.c src/hqc.c \
@@ -56,7 +65,7 @@ $R/src/common/code.c $R/src/common/symmetric.c src/vector.c src/common/randombyt
 WRAP="vect_mul reed_muller_decode reed_solomon_decode code_encode xof_init xof_get_bytes hash_g hash_h hash_i hash_j \
 vect_sample_fixed_weight1 vect_sample_fixed_weight2 vect_set_random $XW"
 WRAPF=""; DEFS=""; for s in $WRAP; do WRAPF+=" -Wl,--wrap=$s"; DEFS+=" -Wl,--defsym=__real_$s=$s"; done
-mkdir -p out; O=out/${TAG}_L${L}; STR=out/gem5_scalar_str_${TAG}_${L}.o
+mkdir -p out; O=out/${OTAG}_L${L}; STR=out/gem5_scalar_str_${OTAG}_${L}.o
 $CC -O2 -march=$M -mabi=lp64d -fno-builtin -fno-tree-loop-distribute-patterns -fno-tree-vectorize -c $D/gem5_scalar_str.c -o $STR
 BINS=${O}_plain
 [[ $ONLY_PLAIN == 1 ]] || { $CC $CF $INC -DSPLIT_GEM5=1 -DSPLIT_TAG=\"$TAG\" $D/kem_split.c $KEM $STR $WRAPF -o ${O}_split; BINS="${O}_split $BINS"; }
