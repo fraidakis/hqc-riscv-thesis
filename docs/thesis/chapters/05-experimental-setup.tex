@@ -482,58 +482,75 @@ csrr a0, 0xb02    # read minstret (retired instruction count)
 \emph{πού} εκτελείται (ποιες συναρτήσεις). Τα pie charts κατανομής κόστους
 (\cf \cref{sec:baseline-profiling}) παράγονται από τον δεύτερο μηχανισμό.
 
-\subsection{Μέτρηση σε Hardware (BPI-F3 Cycles)}
+\subsection{Μέτρηση σε Hardware (K3 Cycles)}
 \label{ssec:hw-measurement}
 
-Η μέτρηση κύκλων σε hardware πραγματοποιείται μέσω του Linux perf
-subsystem, χρησιμοποιώντας τον \code{perf\_event\_open} syscall, τη 
-διεπαφή του πυρήνα Linux που παρέχει σε userspace πρόσβαση στους 
-hardware performance counters του επεξεργαστή (κύκλους και retired 
-instructions). Σε αντίθεση
-με τη bare-metal μέτρηση στο Spike (μία μόνο ντετερμινιστική τιμή), η μέτρηση
-σε Linux userspace υπόκειται σε στατιστική μεταβλητότητα λόγω timer 
-interrupts, cache state variations, και residual OS activity. Οι 
-ρυθμίσεις που περιγράφονται παρακάτω περιορίζουν αυτή τη μεταβλητότητα, 
-ενώ η εναπομένουσα διασπορά αντιμετωπίζεται στατιστικά μέσω μεγάλου 
-αριθμού δειγμάτων και ανθεκτικών στατιστικών μέτρων, με κύρια τη διάμεσο (median).
+% Source: tests/bench/perf_hw.h (perf_event_open, PERF_COUNT_HW_CPU_CYCLES / _INSTRUCTIONS,
+%   exclude_kernel = exclude_hv = 1); Makefile.hw (-O3 -static, MODE=publish: N_ITER 10000,
+%   N_WARMUP 100); docs/hardware/K3_TIMING_CORES.md (topology, fixed 2.0 GHz, userspace governor).
+Οι κύκλοι σε hardware μετρώνται στον SpacemiT K3, σε πυρήνα X100
+(\VLEN $= \num{256}$). Ο K3 έχει οκτώ πυρήνες X100 σε δύο clusters των
+τεσσάρων. Κάθε πυρήνας έχει ιδιωτικές L1I και L1D των
+\SI{64}{\kibi\byte}, και κάθε cluster μοιράζεται μία L2 των
+\SI{4}{\mebi\byte}. Το σύστημα είναι κοινόχρηστος cloud host με Linux, στον
+οποίο η πρόσβαση γίνεται χωρίς δικαιώματα root. Τα benchmarks
+μεταγλωττίζονται natively στον K3 με GCC~15.2.
+
+Η μέτρηση γίνεται μέσω του \code{perf\_event\_open}, της κλήσης συστήματος
+του Linux που δίνει σε userspace πρόσβαση στους hardware performance counters
+του επεξεργαστή. Κάθε benchmark ανοίγει δύο counters, κύκλους και retired
+instructions, που μετρούν μόνο τον κώδικα σε user mode: ο χρόνος που περνά
+το λειτουργικό σύστημα σε interrupts δεν προσμετράται. Σε αντίθεση με το
+Spike, που δίνει μία ντετερμινιστική τιμή, οι κύκλοι σε Linux μεταβάλλονται
+από μέτρηση σε μέτρηση λόγω interrupts, της κατάστασης των caches και του
+φορτίου των άλλων χρηστών. Οι ρυθμίσεις που ακολουθούν περιορίζουν αυτή τη
+μεταβλητότητα και η διασπορά που απομένει αντιμετωπίζεται στατιστικά.
 
 \paragraph{Πειραματικό Περιβάλλον}
 
-Στο default Linux configuration το bit \code{CY} του \code{scounteren} 
-(Supervisor Counter-Enable CSR, που ελέγχει αν επιτρέπεται η ανάγνωση 
-του cycle counter από userspace) είναι 0, οπότε η εντολή \code{rdcycle} 
-προκαλεί illegal-instruction trap, γι' αυτό χρησιμοποιείται το 
-\code{perf\_event\_open} αντί για απευθείας CSR reads. Για επαναλήψιμες
-μετρήσεις, το περιβάλλον ελέγχεται ως εξής:
-
 \begin{itemize}
-  \item \textbf{CPU isolation:} Η διεργασία είναι pinned στον πυρήνα 7 μέσω \code{taskset -c 7},
-    αποτρέποντας τη μετακίνησή της (migration) μεταξύ πυρήνων από τον scheduler, που
-    θα εισήγαγε θόρυβο cache/TLB cold-start στις μετρήσεις.
-  \item \textbf{Frequency governor:} ο διαχειριστής συχνότητας του 
-  πυρήνα ρυθμίζεται σε \code{performance}, ο οποίος κλειδώνει τον 
-  επεξεργαστή στη μέγιστη συχνότητα (\SI{1.6}{\giga\hertz}) αντί να 
-  την προσαρμόζει δυναμικά στο φορτίο, εξαλείφοντας τη μεταβλητότητα 
-  από μεταβάσεις \gls{dvfs}.
-  \item \textbf{Warm-up:} πριν την καταγραφή εκτελούνται \num{100} 
-  επαναλήψεις των οποίων οι μετρήσεις δεν λαμβάνονται υπόψη, ώστε να 
-  σταθεροποιηθούν το instruction cache, ο branch predictor και η κατάσταση του \gls{prng}.
-  \item \textbf{Static binary:} Μεταγλώττιση με \code{-static}, ώστε 
-  όλες οι κλήσεις συναρτήσεων να επιλύονται στατικά και να αποφεύγεται 
-  το overhead των έμμεσων μεταβάσεων μέσω PLT/GOT (Procedure Linkage 
-  Table και Global Offset Table, οι πίνακες που υλοποιούν το dynamic 
-  linking), καθώς και η μη ντετερμινιστική επίλυση συμβόλων (lazy PLT 
-  binding), εξασφαλίζοντας σταθερό code layout μεταξύ εκτελέσεων.
+  \item \textbf{Pinning σε πυρήνα:} η διεργασία δεσμεύεται στον πυρήνα~7
+    μέσω \code{taskset -c 7}, ώστε ο scheduler να μην τη μετακινεί σε
+    άλλον πυρήνα με κρύες caches και TLB. Χωρίς δικαιώματα root δεν είναι
+    δυνατή η απομόνωση του πυρήνα (\code{isolcpus}), η μετακίνηση των
+    interrupts ή η απενεργοποίηση του address space layout randomization.
+  \item \textbf{Σταθερή συχνότητα:} οι οκτώ πυρήνες X100 ανήκουν σε ένα
+    domain συχνότητας, κλειδωμένο στα \SI{2.0}{\giga\hertz}.
+    Δεν υπάρχουν μεταβάσεις \gls{dvfs}, οπότε οι κύκλοι δεν εξαρτώνται από
+    το φορτίο των άλλων πυρήνων.
+  \item \textbf{Έλεγχος του host:} πριν από κάθε σειρά μετρήσεων ελέγχεται
+    ότι δεν τρέχει άλλο benchmark της εργασίας και ότι καμία διεργασία δεν
+    είναι δεσμευμένη στον πυρήνα μέτρησης. Οι
+    μεταγλωττίσεις γίνονται πριν από τις μετρήσεις, ποτέ ταυτόχρονα.
+  \item \textbf{Warm-up:} πριν από την καταγραφή εκτελούνται \num{100}
+    επαναλήψεις που δεν προσμετρώνται, ώστε να ζεσταθούν οι caches και ο
+    branch predictor.
+  \item \textbf{Static binary:} η μεταγλώττιση γίνεται με
+    \code{-O3 -static}, ώστε οι κλήσεις να επιλύονται κατά το linking και
+    να μην περνούν από τους πίνακες του dynamic linking (PLT/GOT).
 \end{itemize}
 
 \paragraph{Στατιστική Επεξεργασία}
 
-Μετά τη συλλογή \num{10000} δειγμάτων, τα αποτελέσματα ταξινομούνται και
-υπολογίζονται τα percentiles min, p25, median (βασική μετρική), p75 και
-max, καθώς και το IQR ως μέτρο διασποράς. Επιλέγεται ως βασική μετρική το median αντί του mean 
-διότι είναι ανθεκτικό σε outliers: μεμονωμένα δείγματα με αυξημένους 
-κύκλους (π.χ.\ από OS interrupts ή scheduling jitter) αλλοιώνουν το
-mean αλλά δεν επηρεάζουν το median.
+Κάθε benchmark καταγράφει \num{10000} δείγματα, ένα ανά κλήση της
+λειτουργίας που μετριέται. Τα δείγματα ταξινομούνται και υπολογίζονται τα
+min, p25, median, p75 και max, καθώς και το IQR ως μέτρο διασποράς. Βασική
+μετρική είναι το median, επειδή, σε αντίθεση με τον μέσο όρο, δεν επηρεάζεται
+από μεμονωμένα δείγματα με αυξημένους κύκλους (π.χ.\ από ένα interrupt). Οι
+εντολές είναι ίδιες σε κάθε κλήση με τα ίδια δεδομένα, οπότε αναφέρεται
+μία τιμή.
+
+% Source: scripts/experiments/lib_exp.sh (exp_k3_time: rounds, per-round shuf, taskset -c core);
+%   results/hardware/k3/attribution/final-1a7f95f8.md (5 rounds x N_ITER=100 on core 7).
+\paragraph{Γύροι με ανακατεμένη σειρά}
+Το φορτίο του host αλλάζει μέσα στην ημέρα, οπότε δύο υλοποιήσεις που
+μετριούνται με απόσταση λίγων λεπτών μπορεί να βρουν διαφορετικές συνθήκες.
+Για τις συγκρίσεις μεταξύ υλοποιήσεων, όλες οι υλοποιήσεις μετριούνται στους
+ίδιους γύρους. Σε κάθε γύρο η σειρά τους ανακατεύεται, ώστε καμία να μη
+μετριέται συστηματικά πρώτη ή τελευταία, και αναφέρεται το median των γύρων.
+Οι συγκρίσεις του πλήρους \gls{kem} και η κατανομή των κύκλων ανά πυρήνα
+(\cref{sec:hw-evaluation}) προέρχονται από πέντε τέτοιους γύρους των
+\num{100} δειγμάτων.
 
 \section{Επαλήθευση Ορθότητας (KAT Tests)}
 \label{sec:kat-tests}
