@@ -1,12 +1,14 @@
 % figures/ch7-kernels/kernel-redistribution-table.tex
-% Kernel instret redistribution: baseline vs final (HQC-128, Tier 3)
+% Kernel redistribution: baseline (scalar_ref) vs final (Tier 3, vector_zvk), HQC-128.
+% Source: results/hardware/k3/attribution/final-1a7f95f8.md, kem_split (K3 X100, commit 1a7f95f8,
+%   sum over keypair + encaps + decaps): instret table for the two instruction columns, cycle
+%   table for the last one. Decode = rm + rs + fft; Sampling = sample; Λοιπά = encode + other.
 \small
-\begin{thesistblr}{colspec = {l r r}}
-{Πυρήνας} & {Baseline (\%)} & {Τελικό (\%)} \\
-Keccak / SHA-3 & \num{0.8} & \num{57.0} \\
-Polymul (schoolbook / Karatsuba) & \num{96.6} & \num{24.0} \\
-Λοιπά (sampling, \code{vect\_add}, control) & \num{0.2} & \num{7.4} \\
-GF αριθμητική (\code{gf\_reduce}, \code{gf\_mul}) & \num{0.1} & \num{4.7} \\
-Decode (RM + RS) & \num{0.4} & \num{3.8} \\
-I/O, μνήμη (\code{memset}, \code{memcpy}) & \num{1.9} & \num{3.7} \\
+\begin{thesistblr}{colspec = {l r r r}}
+{Πυρήνας} & {Baseline, εντολές (\%)} & {Tier~3, εντολές (\%)} & {Tier~3, κύκλοι (\%)} \\
+Polymul & \num{97.6} & \num{38.1} & \num{40.2} \\
+Keccak / SHA-3 & \num{0.9} & \num{38.9} & \num{31.2} \\
+Δειγματοληψία & \num{0.9} & \num{13.8} & \num{17.0} \\
+Decode (RM + RS) & \num{0.5} & \num{2.1} & \num{3.8} \\
+Λοιπά (κωδικοποίηση, έλεγχος) & \num{0.1} & \num{7.0} & \num{7.8} \\
 \end{thesistblr}
