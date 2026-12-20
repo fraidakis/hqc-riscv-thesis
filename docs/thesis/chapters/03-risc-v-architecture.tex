@@ -125,7 +125,7 @@ M-mode. Η διάκριση αυτή σχετίζεται με τη μεθοδο
 simulator Spike) εκτελούνται αποκλειστικά σε M-mode (bare-metal),
 χωρίς λειτουργικό σύστημα, ώστε να απομονώνεται η αλγοριθμική συμπεριφορά
 (βλ.~\cref{sec:bare-metal}). Αντίθετα, η επικύρωση σε πραγματικό silicon,
-στην πλατφόρμα Banana Pi BPI-F3, πραγματοποιείται υπό Bianbu Linux, όπου ο
+στον SpacemiT K3, πραγματοποιείται υπό Bianbu Linux, όπου ο
 μετρούμενος κώδικας εκτελείται σε U-mode (userspace) (βλ.~\cref{ssec:hw-measurement}).
 
 \subsection{Σύμβαση Ονοματοδοσίας Επεκτάσεων και Standard Profiles}
@@ -216,28 +216,19 @@ RVA23~\cite{RVA23-profile} (RVA: \emph{RISC-V Application profile}), που
   \end{thesistblr}
 \end{table}
 
-\paragraph{SpacemiT K1 X60.}
-Η πειραματική επικύρωση της παρούσας εργασίας στηρίχθηκε στο υλικό που ήταν
-εμπορικά διαθέσιμο, δηλαδή σε πλατφόρμες RVA22. Ως τέτοια
-πλατφόρμα επικύρωσης (hardware validation platform) χρησιμοποιήθηκε ο επεξεργαστής
-SpacemiT K1 X60 (Banana Pi BPI-F3)~\cite{SpacemiT-K1-datasheet}, ο οποίος υλοποιεί RV64GCVB με $\VLEN = \num{256}$~bits, επιτρέποντας τον έλεγχο
-των αποτελεσμάτων σε πραγματικό silicon. Ο K1 X60 υποστηρίζει
-εγγενώς τις scalar επεκτάσεις (\gls{zbc}, \gls{zbb}) και τη διανυσματική μονάδα \gls{rvv},
-καλύπτοντας πλήρως τα Tier~1 και Tier~2 variants, αλλά δεν υλοποιεί τις
-Vector-Crypto επεκτάσεις \gls{zvbc} και \gls{zvbb}, οι οποίες συνοδεύουν τυπικά 
-τους RVA23-compliant πυρήνες (η \gls{zvbb} ως υποχρεωτική, η \gls{zvbc} ως προαιρετική).
-
-Τα πρώτα RVA23-compliant SoCs έγιναν διαθέσιμα σε εμπορικό
-silicon μόλις το 2026 (SpacemiT K3, με developer boards όπως τα Milk-V
-Jupiter~2 και Banana Pi BPI-SM10 να κυκλοφορούν τον Μάιο
-2026~\cite{SpacemiT-K3}), και επομένως δεν ήταν διαθέσιμα κατά τη διεξαγωγή
-της παρούσας εργασίας. Αξιοσημείωτο είναι ότι ο πυρήνας X100 του
-K3 υποστηρίζει \emph{ολόκληρη} τη στοίβα επεκτάσεων που αξιοποιούν τα
-Tier~1--3 variants: ως RVA23-compliant core εγγυάται τις \gls{zbb} και
-\gls{zvbb} (mandatory), ενώ υλοποιεί επιπρόσθετα και τις
-προαιρετικές \gls{zbc} και \gls{zvbc}~\cite{SpacemiT-K3-datasheet}. Το γεγονός ότι ο πρώτος εμπορικά διαθέσιμος RVA23 επεξεργαστής καλύπτει εξ
-ολοκλήρου τα Tier~1--3 αποτελεί μια επιπλέον επιβεβαίωση ότι η προσέγγιση της παρούσας
-εργασίας βρίσκεται στο mainstream adoption path του οικοσυστήματος.
+\paragraph{SpacemiT K3 X100.}
+Τα πρώτα RVA23 SoCs έγιναν διαθέσιμα σε εμπορικό silicon το 2026, με τον
+SpacemiT K3 και developer boards όπως τα Milk-V Jupiter~2 και Banana Pi
+BPI-SM10~\cite{SpacemiT-K3}. Οι προηγούμενοι διαθέσιμοι RISC-V επεξεργαστές
+εφαρμογών ακολουθούσαν το RVA22 και δεν υλοποιούσαν τη \gls{zvbc}, οπότε το
+Tier~3 δεν μπορούσε να εκτελεστεί σε hardware. Ο πυρήνας X100 του K3
+υποστηρίζει \emph{ολόκληρη} τη στοίβα επεκτάσεων που αξιοποιούν τα
+Tier~1--3: ως RVA23 πυρήνας υλοποιεί τις \gls{zbb} και \gls{zvbb}, που είναι
+υποχρεωτικές, και επιπλέον τις προαιρετικές \gls{zbc} και
+\gls{zvbc}~\cite{SpacemiT-K3-datasheet}. Ο X100 είναι η πλατφόρμα hardware
+της εργασίας (\cref{ssec:k3}). Το ότι ο πρώτος εμπορικά διαθέσιμος RVA23
+επεξεργαστής καλύπτει και τα τρία tiers δείχνει ότι οι επεκτάσεις στις οποίες
+βασίζεται η εργασία βρίσκονται στον δρόμο που ακολουθεί η αγορά.
 
 
 \section{Βαθμωτές Επεκτάσεις Bit-Manipulation για Κρυπτογραφία (\Zbb, \Zbc)}

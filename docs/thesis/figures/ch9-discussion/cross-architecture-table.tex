@@ -1,9 +1,8 @@
 % Cross-architecture comparison table for §8.3 (Σύγκριση με Ετερογενείς Αρχιτεκτονικές)
 % All figures are real clock cycles (no instret).
 % Reference data: see caption citations (Chen2026/RobertVeron2023/Jang2025/ras-nist2025).
-% Present-work data: real BPI-F3 median cycles (SpacemiT K1 X60), see tab:hw-kem
-%   (source CSVs: results/hardware/x60/benchmarks/kem/hw_kem_*_latest.csv, HQC-128).
-% Tier 3 (Zvbc/Zvbb) is not available on the X60 -> future work, omitted here.
+% Present-work data: K3 X100 median cycles, HQC-128, = tab:hw-kem
+%   (results/hardware/k3/attribution/final-1a7f95f8.md, KEM table, commit 1a7f95f8).
 \resizebox{\textwidth}{!}{%
 \begin{thesistblr}{
   colspec = {l l l r r r l},
@@ -17,8 +16,9 @@ x86-64 (FFT+CRT) & AVX2 + \code{PCLMULQDQ} + GFNI & cycles & \num{87000} & \num{
 x86-64 (official HQC) & AVX2 + \code{PCLMULQDQ} & cycles & \num{111073} & \num{185741} & \num{344154} & NIST ref, R\&V gf2x; \cref{ssec:rw-robert-veron}~\cite{RobertVeron2023-avx512-gf2x,HQC-reference-impl} \\
 ARM Cortex-M4 & ARMv7E-M (no clmul) & cycles & \num{3065459} & \num{5942521} & \num{10175173} & SW-only, Hybrid FAFFT-CRT~\cite{Jang2025-CortexM4-HQC} \\
 RISC-V FAFFT & RV32IMC (CV32E40P) & cycles & \num{12208482} & \num{24882981} & \num{38099269} & SW-only, FPGA; \cref{ssec:rw-ras-fafft}~\cite{ras-nist2025} \\
-{\textit{Παρούσα εργασία (πραγματικοί κύκλοι, BPI-F3 / SpacemiT K1 X60, VLEN $= \num{256}$)}} & & & & & & \\
-Tier~1 (\code{scalar\_zb}) & RV64GC + \Zbc/\Zbb & cycles & \num{232836} & \num{461278} & \num{1197341} & Scalar, specialized tree \\
-Tier~2 (\code{vector\_rvv}) & RV64GCV + \Zbc/\Zbb & cycles & \num{212671} & \num{425274} & \num{910108} & Hybrid, specialized tree \\
+{\textit{Παρούσα εργασία (πραγματικοί κύκλοι, SpacemiT K3 / X100, VLEN $= \num{256}$)}} & & & & & & \\
+Tier~1 (\code{scalar\_zb}) & RV64GC + \Zbc & cycles & \num{123937} & \num{234973} & \num{453367} & Scalar \\
+Tier~2 (\code{vector\_rvv}) & RV64GCV + \Zbc & cycles & \num{93120} & \num{182384} & \num{313313} & Scalar leaves, \RVV combine \\
+Tier~3 (\code{vector\_zvk}) & RV64GCV + \Zbc/\Zvbc & cycles & \num{87651} & \num{171040} & \num{296603} & Fused \Zvbc bottom nodes \\
 \end{thesistblr}%
 }
