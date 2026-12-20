@@ -1,5 +1,6 @@
 % Table: Full KEM (KeyGen+Encaps+Decaps) instret results for all tiers and security levels
-% Data source: results/simulation/benchmarks/kem/sim_kem_*.csv (commit bdd9cf4, 2026-06-30/07-01)
+% Source: results/simulation/benchmarks/kem/sim_kem_{scalar-ref,scalar-zb,vector-rvv,vector-zvk}_latest.csv
+%   (Spike, VLEN 256, commit 035d354a = sources of the 1a7f95f8 freeze, refreshed in bf17d730).
 % Baseline convention: all speedups (xT1, xT2, xT3) computed vs scalar_ref.
 \begin{thesistblr}{
   colspec = {l l r r r r r r r},
@@ -9,16 +10,16 @@
   hline{6,10} = {0.4pt, figtablerule},
 }
 {Level} & {Operation} & {Reference} & {Tier~1} & {Tier~2} & {Tier~3} & {$\times$T1} & {$\times$T2} & {$\times$T3} \\
-HQC-128 & \KeyGen & \num{18750499} & \num{428923} & \num{294501} & \num{216092} & \num{43.7} & \num{63.7} & \num{86.8} \\
- & \Encaps & \num{37477397} & \num{834245} & \num{589121} & \num{432303} & \num{44.9} & \num{63.6} & \num{86.7} \\
- & \Decaps & \num{56937074} & \num{1972347} & \num{1139356} & \num{843459} & \num{28.9} & \num{50.0} & \num{67.5} \\
- & \best{Total} & \best{\num{113164970}} & \best{\num{3235515}} & \best{\num{2022978}} & \best{\num{1491854}} & \best{\num{35.0}} & \best{\num{55.9}} & \best{\num{75.9}} \\
-HQC-192 & \KeyGen & \num{56763859} & \num{1041343} & \num{710531} & \num{468166} & \num{54.5} & \num{79.9} & \num{121.2} \\
- & \Encaps & \num{113506273} & \num{2061241} & \num{1435368} & \num{950638} & \num{55.1} & \num{79.1} & \num{119.4} \\
- & \Decaps & \num{171349089} & \num{4181542} & \num{2579762} & \num{1773770} & \num{41.0} & \num{66.4} & \num{96.6} \\
- & \best{Total} & \best{\num{341619221}} & \best{\num{7284126}} & \best{\num{4725661}} & \best{\num{3192574}} & \best{\num{46.9}} & \best{\num{72.3}} & \best{\num{107.0}} \\
-HQC-256 & \KeyGen & \num{139979206} & \num{2019141} & \num{1461824} & \num{737070} & \num{69.3} & \num{95.8} & \num{189.9} \\
- & \Encaps & \num{279919351} & \num{3999221} & \num{2948854} & \num{1499346} & \num{70.0} & \num{94.9} & \num{186.7} \\
- & \Decaps & \num{421860950} & \num{7980756} & \num{5274100} & \num{2902352} & \num{52.9} & \num{80.0} & \num{145.4} \\
- & \best{Total} & \best{\num{841759507}} & \best{\num{13999118}} & \best{\num{9684778}} & \best{\num{5138768}} & \best{\num{60.1}} & \best{\num{86.9}} & \best{\num{163.8}} \\
+HQC-128 & \KeyGen & \num{18918663} & \num{464281} & \num{266836} & \num{235651} & \num{40.7} & \num{70.9} & \num{80.3} \\
+ & \Encaps & \num{37763159} & \num{856916} & \num{514945} & \num{452575} & \num{44.1} & \num{73.3} & \num{83.4} \\
+ & \Decaps & \num{57306919} & \num{1546081} & \num{880690} & \num{787135} & \num{37.1} & \num{65.1} & \num{72.8} \\
+ & \best{Total} & \best{\num{113988741}} & \best{\num{2867278}} & \best{\num{1662471}} & \best{\num{1475361}} & \best{\num{39.8}} & \best{\num{68.6}} & \best{\num{77.3}} \\
+HQC-192 & \KeyGen & \num{57273721} & \num{1193517} & \num{655853} & \num{560096} & \num{48.0} & \num{87.3} & \num{102.3} \\
+ & \Encaps & \num{114376471} & \num{2231400} & \num{1280605} & \num{1089091} & \num{51.3} & \num{89.3} & \num{105.0} \\
+ & \Decaps & \num{172474219} & \num{3682481} & \num{2115171} & \num{1827900} & \num{46.8} & \num{81.5} & \num{94.4} \\
+ & \best{Total} & \best{\num{344124411}} & \best{\num{7107398}} & \best{\num{4051629}} & \best{\num{3477087}} & \best{\num{48.4}} & \best{\num{84.9}} & \best{\num{99.0}} \\
+HQC-256 & \KeyGen & \num{141052431} & \num{2373136} & \num{1610673} & \num{1125594} & \num{59.4} & \num{87.6} & \num{125.3} \\
+ & \Encaps & \num{281747863} & \num{4449405} & \num{3171755} & \num{2201597} & \num{63.3} & \num{88.8} & \num{128.0} \\
+ & \Decaps & \num{424226076} & \num{7194595} & \num{5091002} & \num{3635765} & \num{59.0} & \num{83.3} & \num{116.7} \\
+ & \best{Total} & \best{\num{847026370}} & \best{\num{14017136}} & \best{\num{9873430}} & \best{\num{6962956}} & \best{\num{60.4}} & \best{\num{85.8}} & \best{\num{121.6}} \\
 \end{thesistblr}
