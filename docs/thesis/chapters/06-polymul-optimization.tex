@@ -41,19 +41,23 @@ vector-crypto επέκτασης \gls{zvbc}.
 
 \begin{table}[htbp]
   \centering
-  \caption[Στρατηγική διανυσματοποίησης ανά tier]{Διαφοροποίηση υλοποίησης ανά tier: οι βρόχοι ανασύνθεσης διανυσματοποιούνται ήδη από το Tier~2, ενώ στο Tier~3 οι κόμβοι βάσης μοιράζουν τα leaves ανάμεσα στη \Zvbc{} και στη \Zbc{}.}
+  \caption[Στρατηγική διανυσματοποίησης ανά tier]{Διαφοροποίηση υλοποίησης ανά tier. Από το Tier~2 και μετά, η ανασύνθεση των κόμβων με $n > 29$ words εκτελείται σε RVV, ενώ οι κατώτεροι κόμβοι κρατούν την scalar ανασύνθεση του Tier~1. Στο Tier~3 οι κόμβοι βάσης μοιράζουν τα leaves ανάμεσα στη \Zvbc{} και στη \Zbc{}.}
   \label{tab:tier-differentiation}
+  % Source: src/mult/karatsuba_zbc/karatsuba_combine_refined.h (scalar, every T1 node; T2/T3 nodes
+  %   n <= 29 = RVV_HYBRID_THRESHOLD in scripts/gen/gen_karatsuba_specialized.py, in T3 the fused
+  %   nodes kmul_17/18/28/29), src/mult/karatsuba_rvv/karatsuba_rvv_combine.h (rvv_combine_refined,
+  %   e64m2, nodes n > 29), vendor/hqc-ref/src/ref/gf2x.c karatsuba_mul (separate XOR passes).
   \begin{tabular}{lll}
     \toprule
     \textbf{Tier} & \textbf{Leaf Kernel} & \textbf{Βρόχοι Ανασύνθεσης} \\
     \midrule
-    Ref. & Bit-serial schoolbook & Scalar XOR loops \\
+    Ref. & Bit-serial schoolbook & Scalar XOR, ξεχωριστά περάσματα \\
     1 & Scalar \clmul/\clmulh (Zbc)
-      & Scalar unrolled XOR \\
+      & Scalar, ένα πέρασμα επί τόπου \\
     2 & Scalar \clmul/\clmulh (Zbc)
-      & Inlined RVV (\insn{vxor.vv}, tuned LMUL) \\
+      & Scalar ($n \le 29$) / RVV \code{m2} ($n > 29$) \\
     3 & Fused: \vclmul{} (Zvbc) $+$ \clmul{} (Zbc)
-      & Inlined RVV (\insn{vxor.vv}, tuned LMUL) \\
+      & Scalar (fused κόμβοι) / RVV \code{m2} ($n > 29$) \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -61,7 +65,8 @@ vector-crypto επέκτασης \gls{zvbc}.
 Η αρχιτεκτονική αυτή παρατήρηση εξηγεί εκ των προτέρων τη σχετική
 αποτελεσματικότητα κάθε tier. Στο Tier~1, τόσο ο leaf kernel όσο και οι βρόχοι
 ανασύνθεσης εκτελούνται με scalar εντολές. Στο Tier~2, η διανυσματοποίηση
-επιταχύνει μόνο τους γραμμικού κόστους $\BigO{n}$ βρόχους ανασύνθεσης, ενώ ο
+επιταχύνει μόνο τους γραμμικού κόστους $\BigO{n}$ βρόχους (προετοιμασία
+τελεστέων και ανασύνθεση) των ανώτερων κόμβων, ενώ ο
 κυρίαρχος, τετραγωνικού κόστους $\BigO{n^2}$, leaf kernel παραμένει scalar.
 Στο Tier~3, η διανυσματική μονάδα αναλαμβάνει και μέρος των leaf
 kernels: σε κάθε κόμβο βάσης ένα από τα τρία υπο-γινόμενα υπολογίζεται με
