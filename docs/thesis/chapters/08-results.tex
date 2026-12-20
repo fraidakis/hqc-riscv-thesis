@@ -398,180 +398,166 @@ Spike, ενώ πέρα από τα \num{1024} bits το κέρδος σχεδό�
 \section{Αξιολόγηση σε Hardware}
 \label{sec:hw-evaluation}
 
-Οι μετρήσεις \instret στο Spike \gls{iss} παρέχουν ντετερμινιστική αλγοριθμική
-σύγκριση, αλλά δεν αποτυπώνουν τη συμπεριφορά του πραγματικού pipeline: cache misses,
-store-to-load forwarding, dual-issue scheduling και scalar↔vector transition
-penalties παραμένουν αόρατα. Η παρούσα ενότητα
-συμπληρώνει την εικόνα με μετρήσεις κύκλων σε πραγματικό silicon, το Banana Pi
-BPI-F3 με τον SpacemiT K1 X60 (RV64GCVB, VLEN$= \num{256}$, \SI{1.6}{\giga\hertz},
-βλ.\ \cref{ssec:bpi-f3}). Οι μετρήσεις αφορούν τα Tier~1
-και Tier~2, καθώς ο X60 δεν υλοποιεί τις επεκτάσεις
-\gls{zvbc}/\gls{zvbb} και συνεπώς δεν μπορεί να εκτελέσει το Tier~3.
+Οι μετρήσεις \instret στο Spike \gls{iss} δίνουν ντετερμινιστική αλγοριθμική
+σύγκριση, αλλά δεν αποτυπώνουν το pipeline: πόσες εντολές εκτελούνται ανά
+κύκλο, πόσο κοστίζει μια διανυσματική εντολή ή πόσο περιμένει ένα load ένα
+προηγούμενο store. Η ενότητα αυτή μετρά κύκλους στον πυρήνα X100 του SpacemiT
+K3 (\VLEN $= \num{256}$), ο οποίος υποστηρίζει \gls{zbc}, \RVV και \gls{zvbc}
+και εκτελεί και τα τρία tiers.
 
+\paragraph{Συνθήκες μέτρησης.}
+Οι κύκλοι και οι εντολές διαβάζονται μέσω \code{perf\_event\_open}, όπως
+περιγράφει η \cref{ssec:hw-measurement}. Τα binaries μεταγλωττίζονται
+natively στο K3 με GCC~15.2, με προεπιλεγμένη ρύθμιση για τον X100. Ο K3
+είναι κοινόχρηστος cloud host, χωρίς δικαιώματα root και χωρίς απομόνωση
+πυρήνων. Για να μη μετρηθεί κάθε υλοποίηση σε διαφορετικό φορτίο, όλες οι
+υλοποιήσεις μετρώνται στους ίδιους γύρους, με τη σειρά τους ανακατεμένη σε
+κάθε γύρο, και αναφέρεται η διάμεσος των γύρων. Οι μετρήσεις
+του πλήρους \gls{kem} και της κατανομής ανά πυρήνα έγιναν σε πέντε γύρους
+στον πυρήνα~7, και η διασπορά από γύρο σε γύρο είναι κάτω από \pct{0.5}
+στο σύνολο του \gls{kem}.
+
+% Source: results/hardware/k3/attribution/final-1a7f95f8.md ("KEM" table: K3 X100 core 7, commit
+%   1a7f95f8, 5 interleaved rounds x N_ITER=100, median cycles per op; min-max of the Total within 0.4% of the median).
 %% --------------------------------------------------------------------------
 \subsection{Αξιολόγηση πλήρους \KEM}
 \label{ssec:hw-kem}
 
-Ο~\cref{tab:hw-kem} παρουσιάζει τα αποτελέσματα πλήρους \gls{kem} σε
-πραγματικούς κύκλους.
+Ο~\cref{tab:hw-kem} παρουσιάζει τους κύκλους του πλήρους \gls{kem} για την
+υλοποίηση αναφοράς και τα τρία tiers.
 
 \begin{table}[htbp]
   \centering
-  \caption{Πλήρες \KEM σε hardware ανά security level (BPI-F3).}
+  \caption[Πλήρες \KEM σε hardware ανά security level (K3)]{Κύκλοι του
+    πλήρους \KEM ανά security level και λειτουργία στον X100 του K3
+    (median).}
   \label{tab:hw-kem}
   \small
   \begin{thesistblr}{
-    colspec = {l l r r r r r},
+    colspec = {l l r r r r r r r},
     cell{2}{1} = {r=4}{l},
     cell{6}{1} = {r=4}{l},
     cell{10}{1} = {r=4}{l},
     hline{6,10} = {0.4pt, figtablerule},
   }
-    Level & Op & Reference & Tier~1 & Tier~2 & {$\times$T1} & {$\times$T2} \\
-    HQC-128 & \KeyGen & \num{11762776} & \num{232836} & \num{212671} & \num{50.5} & \num{55.3} \\
-     & \Encaps & \num{23488205} & \num{461278} & \num{425274} & \num{50.9} & \num{55.2} \\
-     & \Decaps & \num{35747311} & \num{1197341} & \num{910108} & \num{29.9} & \num{39.3} \\
-     & \best{Total} & \best{\num{70998292}} & \best{\num{1891455}} & \best{\num{1548053}} & \best{\num{37.5}} & \best{\num{45.9}} \\
-    HQC-192 & \KeyGen & \num{35682067} & \num{578051} & \num{528765} & \num{61.7} & \num{67.5} \\
-     & \Encaps & \num{71390781} & \num{1157009} & \num{1062094} & \num{61.7} & \num{67.2} \\
-     & \Decaps & \num{107748827} & \num{2493891} & \num{2021272} & \num{43.2} & \num{53.3} \\
-     & \best{Total} & \best{\num{214821675}} & \best{\num{4228951}} & \best{\num{3612131}} & \best{\num{50.8}} & \best{\num{59.5}} \\
-    HQC-256 & \KeyGen & \num{89379246} & \num{1111921} & \num{982499} & \num{80.4} & \num{91.0} \\
-     & \Encaps & \num{178710310} & \num{2275266} & \num{2019880} & \num{78.5} & \num{88.5} \\
-     & \Decaps & \num{269200932} & \num{4746244} & \num{3845521} & \num{56.7} & \num{70.0} \\
-     & \best{Total} & \best{\num{537290488}} & \best{\num{8133431}} & \best{\num{6847900}} & \best{\num{66.1}} & \best{\num{78.5}} \\
+    {Level} & {Op} & {Reference} & {Tier~1} & {Tier~2} & {Tier~3} & {$\times$T1} & {$\times$T2} & {$\times$T3} \\
+    HQC-128 & \KeyGen & \num{5596388} & \num{123937} & \num{93120} & \num{87651} & \num{45.2} & \num{60.1} & \num{63.8} \\
+     & \Encaps & \num{11175773} & \num{234973} & \num{182384} & \num{171040} & \num{47.6} & \num{61.3} & \num{65.3} \\
+     & \Decaps & \num{17007866} & \num{453367} & \num{313313} & \num{296603} & \num{37.5} & \num{54.3} & \num{57.3} \\
+     & \best{Total} & \best{\num{33782107}} & \best{\num{811992}} & \best{\num{588943}} & \best{\num{555135}} & \best{\num{41.6}} & \best{\num{57.4}} & \best{\num{60.9}} \\
+    HQC-192 & \KeyGen & \num{16942480} & \num{335853} & \num{238382} & \num{220808} & \num{50.4} & \num{71.1} & \num{76.7} \\
+     & \Encaps & \num{33842936} & \num{638195} & \num{468808} & \num{434774} & \num{53.0} & \num{72.2} & \num{77.8} \\
+     & \Decaps & \num{51093951} & \num{1082621} & \num{767107} & \num{718108} & \num{47.2} & \num{66.6} & \num{71.2} \\
+     & \best{Total} & \best{\num{101878224}} & \best{\num{2056382}} & \best{\num{1473835}} & \best{\num{1373614}} & \best{\num{49.5}} & \best{\num{69.1}} & \best{\num{74.2}} \\
+    HQC-256 & \KeyGen & \num{41195208} & \num{663606} & \num{452445} & \num{429613} & \num{62.1} & \num{91.1} & \num{95.9} \\
+     & \Encaps & \num{82318327} & \num{1271294} & \num{899612} & \num{852990} & \num{64.8} & \num{91.5} & \num{96.5} \\
+     & \Decaps & \num{124042105} & \num{2088004} & \num{1449144} & \num{1380052} & \num{59.4} & \num{85.6} & \num{89.9} \\
+     & \best{Total} & \best{\num{247554274}} & \best{\num{4023101}} & \best{\num{2801377}} & \best{\num{2662365}} & \best{\num{61.5}} & \best{\num{88.4}} & \best{\num{93.0}} \\
   \end{thesistblr}
 \end{table}
 
-Οι δύο βαθμίδες επιτυγχάνουν επιτάχυνση από \num{37.5}$\times$ έως
-\num{78.5}$\times$ έναντι της reference υλοποίησης. Η μόνη ουσιαστική διαφορά
-του Tier~2 έναντι του Tier~1 προέρχεται από το \Decaps, χάρη στη
-βελτιστοποίηση του decoder: ο \KeyGen και ο \Encaps, που κυριαρχούνται
-από τον polymul, μεταβάλλονται ελάχιστα, καθώς ο polymul έχει ήδη κορεστεί
-στο Tier~1. Το συνολικό \gls{kem} speedup αυξάνεται με το security level
-(Total Tier~2: \num{45.9}$\times$ στο HQC-128 έως \num{78.5}$\times$ στο HQC-256),
-αντίστοιχα με την τάση που τεκμηριώθηκε στην \cref{sec:end-to-end}.
+Τα τρία tiers επιταχύνουν το \gls{kem} \speedup{41.6}–\speedup{61.5}
+(Tier~1), \speedup{57.4}–\speedup{88.4} (Tier~2) και
+\speedup{60.9}–\speedup{93.0} (Tier~3). Όπως και στο Spike
+(\cref{sec:end-to-end}), το speedup αυξάνεται με το security level και η
+\Decaps έχει το χαμηλότερο speedup σε κάθε tier. Το Tier~2 κερδίζει έναντι
+του Tier~1 σε όλες τις λειτουργίες (\speedup{1.33} η \KeyGen,
+\speedup{1.29} η \Encaps, \speedup{1.45} η \Decaps στο HQC-128), κυρίως από
+τη διανυσματική δειγματοληψία και, στη \Decaps, από τον διανυσματικό \gls{rm}
+αποκωδικοποιητή. Ο polymul του Tier~2 χρειάζεται μόλις \pct{4}–\pct{11} λιγότερους
+κύκλους από του Tier~1 (\cref{sec:polymul-base-rvv}). Το Tier~3 διαφέρει από το
+Tier~2 μόνο στον polymul και χρειάζεται \pct{5}–\pct{7} λιγότερους κύκλους
+σε κάθε λειτουργία.
 
-\paragraph{RVV polymul (Tier~2): ίδιοι κύκλοι παρά τις λιγότερες εντολές.}
-Το Tier~2 εκτελεί \pct{19} λιγότερες εντολές από το Tier~1
-($\num{148479}$ έναντι $\num{182726}$ \instret), όμως οι πραγματικοί κύκλοι
-παραμένουν ουσιαστικά ταυτόσημοι (\num{122085} έναντι \num{122503}, διαφορά
-μόλις $\pct{0.3}$). Το μοντέλο CPI$=1$ του Spike προβλέπει έτσι πλεονέκτημα
-\pct{19} που το hardware δεν αποδίδει: το χαμηλότερο IPC του vector path
-($1.22$ έναντι $1.49$) απορροφά ολόκληρο το κέρδος σε instruction count.
-
+% Source (T2 vs T1 attribution): kem_split L128 T1 -> T2: sample -140k, rm -69k, polymul -12k cycles.
+%   Polymul component cycles T1/T2 45,041/43,091, 142,438/130,308, 295,765/264,138.
+% Source: final-1a7f95f8.md, kem_split cycle and instret tables (IPC = instret / cycles per
+%   component, summed over keypair + encaps + decaps). Decode = rm + rs + fft.
 %% --------------------------------------------------------------------------
-\subsection{Μικροαρχιτεκτονική ανάλυση: IPC και dual-issue}
+\subsection{Μικροαρχιτεκτονική ανάλυση: IPC}
 \label{ssec:hw-ipc}
 
-Το \gls{ipc} ($= \instret / \text{HW cycles}$) αποτελεί τον κεντρικό δείκτη
-μικροαρχιτεκτονικής αποδοτικότητας. Τιμή IPC $> 1$ αντανακλά αποτελεσματική
-αξιοποίηση του dual-issue, ενώ τιμές κοντά ή κάτω από τη μονάδα υποδηλώνουν
-περιορισμένο instruction-level parallelism ή pipeline stalls (π.χ.\ data
-dependencies, latency μνήμης). Ο~\cref{tab:hw-ipc} παρουσιάζει το IPC ανά Tier και πυρήνα για τα τρία security levels.
+Το \gls{ipc} ($= \instret / \text{κύκλοι}$) δείχνει πόσο καλά
+αξιοποιεί κάθε κώδικας το pipeline. Ο~\cref{tab:hw-ipc} το δίνει ανά πυρήνα,
+όπως μετρήθηκε μέσα στο πλήρες \gls{kem}.
 
 \begin{table}[htbp]
   \centering
-  \caption{IPC ανά security level, Tier και πυρήνα (BPI-F3).}
+  \caption{IPC ανά πυρήνα και tier μέσα στο πλήρες \KEM (K3).}
   \label{tab:hw-ipc}
   \begin{thesistblr}{
-    colspec = {l l r r r},
-    cell{2}{1} = {r=3}{l},
-    cell{5}{1} = {r=3}{l},
-    cell{8}{1} = {r=3}{l},
-    hline{5,8} = {0.4pt, figtablerule},
+    colspec = {l l r r r r},
+    cell{2}{1} = {r=5}{l},
+    cell{7}{1} = {r=5}{l},
+    hline{7} = {0.4pt, figtablerule},
   }
-    Level & Πυρήνας & Reference & Tier~1 & Tier~2 \\
-    HQC-128 & Polymul & \num{1.59} & \num{1.49} & \num{1.22} \\
-     & Keccak & \num{1.46} & \num{1.56} & {—} \\
-     & Decode & \num{1.45} & \num{1.31} & \num{0.66} \\
-    HQC-192 & Polymul & \num{1.59} & \num{1.55} & \num{1.26} \\
-     & Keccak & \num{1.47} & \num{1.55} & {—} \\
-     & Decode & \num{1.46} & \num{1.35} & \num{0.60} \\
-    HQC-256 & Polymul & \num{1.58} & \num{1.60} & \num{1.43} \\
-     & Keccak & \num{1.46} & \num{1.55} & {—} \\
-     & Decode & \num{1.49} & \num{1.38} & \num{0.79} \\
+    Level & Πυρήνας & Reference & Tier~1 & Tier~2 & Tier~3 \\
+    HQC-128 & Polymul & \num{3.60} & \num{3.25} & \num{2.88} & \num{2.49} \\
+     & Keccak & \num{3.44} & \num{3.47} & \num{3.27} & \num{3.27} \\
+     & Δειγματοληψία & \num{3.04} & \num{2.92} & \num{2.13} & \num{2.13} \\
+     & Decode & \num{2.57} & \num{2.59} & \num{1.48} & \num{1.45} \\
+     & \best{\gls{kem}} & \best{\num{3.58}} & \best{\num{3.08}} & \best{\num{2.79}} & \best{\num{2.62}} \\
+    HQC-256 & Polymul & \num{3.56} & \num{3.44} & \num{3.09} & \num{2.60} \\
+     & Keccak & \num{3.38} & \num{3.47} & \num{3.29} & \num{3.29} \\
+     & Δειγματοληψία & \num{3.09} & \num{2.98} & \num{2.02} & \num{2.03} \\
+     & Decode & \num{2.73} & \num{2.55} & \num{1.73} & \num{1.73} \\
+     & \best{\gls{kem}} & \best{\num{3.56}} & \best{\num{3.20}} & \best{\num{2.87}} & \best{\num{2.59}} \\
   \end{thesistblr}
 \end{table}
 
-\paragraph{Scalar code: πλήρης αξιοποίηση dual-issue (IPC $> 1.4$).}
-Ο reference polymul επιτυγχάνει IPC $= 1.59$. 
-Η τιμή αυτή υπερβαίνει τη μονάδα διότι ο
-schoolbook πολλαπλασιασμός αποτελείται από μακρές ακολουθίες ανεξάρτητων
-\insn{xor} εντολών (partial product accumulation) που ο dual-issue
-pipeline εκτελεί παράλληλα. Το Tier~1 polymul στο HQC-128 παρουσιάζει
-ελαφρώς χαμηλότερο IPC ($1.49$) λόγω των data dependencies μεταξύ
-\insn{clmul}/\insn{clmulh} pairs: κάθε \insn{clmulh} εξαρτάται από το
-ίδιο operand με το προηγούμενο \insn{clmul}, περιορίζοντας έτσι τις ευκαιρίες
-dual-issue. Η διαφορά αυτή όμως συρρικνώνεται με το μέγεθος
-($1.49 \to 1.60$ για το Tier~1) και στο HQC-256 το Tier~1 προσπερνά οριακά
-($1.49 \to 1.60$ για το Tier~1) και στο HQC-256 το Tier~1 προσπερνά οριακά
-τον reference ($1.60$ έναντι $1.58$, \cref{tab:hw-ipc}) και αποδίδεται στην καλύτερη πλήρωση του
-dual-issue σε μεγαλύτερα operands. Παρόμοια, η scalar μετάθεση 
-Keccak-f[1600] επιτυγχάνει IPC $= 1.56$. Ο Keccak αποτελείται από μακρές
-ακολουθίες \insn{xor}, \insn{rori} και \insn{andn}
-χωρίς memory accesses (η κατάσταση 25$\times$64-bit χωράει σε registers),
-παρέχοντας ιδανικό instruction-level parallelism για dual-issue.
+\paragraph{Scalar κώδικας: IPC πάνω από 3.}
+Ο X100 εκτελεί τον scalar κώδικα με περισσότερες από τρεις εντολές ανά
+κύκλο. Ο polymul αναφοράς φτάνει τις \num{3.60}: ο bit-serial
+πολλαπλασιασμός αποτελείται από ανεξάρτητες εντολές \insn{and}, \insn{xor}
+και shift. Ο Keccak, ίδιος σε όλα τα tiers, τρέχει με \num{3.3}–\num{3.5},
+επειδή η κατάσταση των \num{25} λέξεων χωρά σε καταχωρητές και κάθε γύρος
+έχει πολλές ανεξάρτητες πράξεις. Ο polymul του Tier~1 μένει πάνω από
+\num{3.2}, παρότι οι στήλες Comba συσσωρεύουν σε λίγους καταχωρητές.
 
-\paragraph{Vector code: μερική αξιοποίηση dual-issue (IPC $\approx 1.2$).}
-Το Tier~2 polymul παρουσιάζει IPC $= 1.22$, πάνω από τη
-μονάδα αλλά χαμηλότερο από τα scalar. 
-
-\begin{enumerate}
-  \item \textbf{Scalar$\leftrightarrow$vector μεταβάσεις και store-to-load forwarding:} Ο X60
-    διαθέτει αποσυζευγμένο scalar/vector pipeline, όπου ο scalar store buffer
-    δεν προωθεί δεδομένα απευθείας στη vector load unit. Στο Tier~2, κάθε
-    επίπεδο της αναδρομής Karatsuba γράφει ενδιάμεσα αποτελέσματα ($z_0$, $z_2$)
-    μέσω scalar \insn{sd} και στη συνέχεια τα διαβάζει μέσω \insn{vle64},
-    αναγκάζοντας drain του store buffer στην L1 σε κάθε επίπεδο αναδρομής. Το
-    συσσωρευμένο κόστος αυτών των μεταβάσεων εμφανίζεται ως stalls στη
-    διανυσματική μονάδα και αποτελεί την κύρια πηγή της απόκλισης έναντι του Spike.
-
-  \item \textbf{Half-width vector execution (2 micro-ops ανά \num{256}-bit op):}
-    Οι vector units του X60 έχουν εύρος \num{128} bits, οπότε κάθε \num{256}-bit
-    \RVV op στο \VLEN$= \num{256}$ αποσυντίθεται σε \num{2} back-end micro-ops
-    που μοιράζονται τον ίδιο 128-bit datapath. Η διανυσματική μονάδα επομένως
-    ολοκληρώνει το πραγματικό vector work με περίπου τον μισό ρυθμό από ό,τι
-    υποδηλώνει το instruction count, θέτοντας πρακτικό πλαφόν IPC $\approx 1.0$
-    στα vector-dominated τμήματα ακόμη και απουσία των υπόλοιπων penalties.
-
-  \item \textbf{Vectorized decoder (IPC $= 0.66$, ο χαμηλότερος όλων):} Ο
-    \gls{rs}/\gls{rm} decoder κυριαρχείται από σειριακή $\GF{2^8}$ αριθμητική
-    (syndromes, error-locator) με ισχυρά data dependencies και κοντά vector
-    lengths που αφήνουν τη διανυσματική μονάδα σε μεγάλο βαθμό ανεκμετάλλευτη
-    (οι λειτουργίες τρέχουν με μικρό \code{vl} σε σχέση με το VLMAX), ενώ οι
-    συχνές scalar$\leftrightarrow$vector μεταβάσεις προσθέτουν stalls.
-\end{enumerate}
+\paragraph{Διανυσματικός κώδικας: λιγότερες εντολές, χαμηλότερο IPC.}
+Σε κάθε πυρήνα που διανυσματοποιείται, το IPC πέφτει. Ο polymul του Tier~3
+εκτελεί \pct{36} λιγότερες εντολές από του Tier~1 στο HQC-128 μέσα στο
+\gls{kem}, αλλά με IPC \num{2.49} αντί \num{3.25}. Μία \vclmul{} κάνει τη
+δουλειά πολλών scalar εντολών, αλλά απασχολεί τη μονάδα για περισσότερους
+κύκλους: στον X100 επεξεργάζεται δύο στοιχεία ανά κύκλο
+(\cref{ssec:vclmul-leaf}). Ο διανυσματικός αποκωδικοποιητής τρέχει με
+\num{1.5}–\num{1.7} και η διανυσματική δειγματοληψία με περίπου \num{2.1}.
+Στον \gls{rm} αποκωδικοποιητή η πρώτη υλοποίηση ανά κωδική λέξη
+είχε IPC μόλις \num{0.16}, επειδή κάθε στάδιο του μετασχηματισμού διάβαζε
+από τη μνήμη ό,τι είχε μόλις γράψει το προηγούμενο
+(\cref{sec:decode-rvv}). Στον X100 ένα διανυσματικό load που διαβάζει ένα
+πρόσφατο διανυσματικό store περιμένει πολύ περισσότερο από ένα load από την
+cache (\cref{ssec:vclmul-leaf}), οπότε οι διανυσματικές υλοποιήσεις αυτής
+της εργασίας κρατούν τα ενδιάμεσα αποτελέσματα σε καταχωρητές όπου είναι
+δυνατό.
 
 %% --------------------------------------------------------------------------
 \subsection{Σύγκριση Spike Predictions vs Hardware Reality}
 \label{ssec:hw-spike-vs-hw}
 
-Το μοντέλο του Spike αγνοεί microarchitectural penalties (cache
-misses, store-to-load forwarding, scalar$\leftrightarrow$vector transitions).
-Η ενότητα αυτή ποσοτικοποιεί πόσο αξιόπιστα προβλέπει τη \emph{σχετική}
-απόδοση σε πραγματικό hardware, αντιπαραβάλλοντας per-kernel και per-level
-speedups Spike έναντι BPI-F3
-(\cref{tab:hw-spike-prediction,tab:hw-spike-prediction-levels}).
+Το Spike μετρά εντολές, δηλαδή υποθέτει ότι κάθε εντολή κοστίζει το ίδιο. Ο
+\cref{tab:hw-spike-prediction} και ο \cref{tab:hw-spike-prediction-levels}
+συγκρίνουν τα speedups που προβλέπει με όσα μετρήθηκαν στο K3. Η
+αποκωδικοποίηση δεν συγκρίνεται, επειδή η υλοποίηση αναφοράς του
+microbenchmark της στο Spike μεταγλωττίζεται με ενεργή τη \RVV, οπότε ο
+GCC τη διανυσματοποιεί αυτόματα, ενώ στο K3 μεταγλωττίζεται scalar.
 
+% Source: Spike: tab:microbench-polymul, tab:microbench-keccak, tab:kem-results (HQC-128 rows /
+%   Total rows). K3: results/hardware/k3/benchmarks/components/{poly_mul,keccak}/hw_*_latest.csv
+%   (commit 1a7f95f, median cycles: keccak ref 359,820 / opt 198,130 at L128; instret 1,142,525 /
+%   632,718, IPC 3.18 / 3.19) and tab:hw-kem.
 \begin{table}[htbp]
   \centering
   \caption{Σύγκριση Spike predictions vs hardware reality ανά πυρήνα (HQC-128).}
   \label{tab:hw-spike-prediction}
   \begin{thesistblr}{
     colspec = {l r r r},
-    cell{2}{1} = {c=4}{l},
-    cell{6}{1} = {c=4}{l},
-    hline{6} = {0.4pt, figtablerule},
   }
-    Μετρική & Spike Speedup & HW Speedup & HW/Spike \\
-    \SetCell[c=4]{l} \textit{Tier~1 (scalar) vs Reference} & & & \\
-    \quad Polymul & \num{101.27} & \num{94.98} & \num{0.94} \\
-    \quad Keccak & \num{1.37} & \num{1.46} & \num{1.07} \\
-    \quad Decode & \num{1.74} & \num{1.58} & \num{0.91} \\
-    \SetCell[c=4]{l} \textit{Tier~2 (vector) vs Reference} & & & \\
-    \quad Polymul & \num{124.63} & \num{95.31} & \num{0.76} \\
-    \quad Decode & \num{7.81} & \num{3.54} & \num{0.45} \\
+    Πυρήνας & {Spike speedup} & {K3 speedup} & {K3/Spike} \\
+    Polymul, Tier~1 & \num{125.4} & \num{121.7} & \num{0.97} \\
+    Polymul, Tier~2 & \num{149.3} & \num{127.2} & \num{0.85} \\
+    Polymul, Tier~3 & \num{199.5} & \num{145.6} & \num{0.73} \\
+    Keccak, Tiers~1–3 & \num{1.60} & \num{1.82} & \num{1.14} \\
   \end{thesistblr}
 \end{table}
 
@@ -581,56 +567,51 @@ speedups Spike έναντι BPI-F3
   \label{tab:hw-spike-prediction-levels}
   \begin{thesistblr}{
     colspec = {l l r r r},
-    cell{2}{1} = {r=2}{l},
-    cell{4}{1} = {r=2}{l},
-    cell{6}{1} = {r=2}{l},
-    hline{4,6} = {0.4pt, figtablerule},
+    cell{2}{1} = {r=3}{l},
+    cell{5}{1} = {r=3}{l},
+    cell{8}{1} = {r=3}{l},
+    hline{5,8} = {0.4pt, figtablerule},
   }
-    Level & Tier & Spike Speedup & HW Speedup & HW/Spike \\
-    HQC-128 & Tier~1 & \num{34.98} & \num{37.54} & \num{1.07} \\
-     & Tier~2 & \num{55.94} & \num{45.86} & \num{0.82} \\
-    HQC-192 & Tier~1 & \num{46.90} & \num{50.80} & \num{1.08} \\
-     & Tier~2 & \num{72.29} & \num{59.47} & \num{0.82} \\
-    HQC-256 & Tier~1 & \num{60.13} & \num{66.06} & \num{1.10} \\
-     & Tier~2 & \num{86.92} & \num{78.46} & \num{0.90} \\
+    Level & Tier & {Spike speedup} & {K3 speedup} & {K3/Spike} \\
+    HQC-128 & Tier~1 & \num{39.8} & \num{41.6} & \num{1.05} \\
+     & Tier~2 & \num{68.6} & \num{57.4} & \num{0.84} \\
+     & Tier~3 & \num{77.3} & \num{60.9} & \num{0.79} \\
+    HQC-192 & Tier~1 & \num{48.4} & \num{49.5} & \num{1.02} \\
+     & Tier~2 & \num{84.9} & \num{69.1} & \num{0.81} \\
+     & Tier~3 & \num{99.0} & \num{74.2} & \num{0.75} \\
+    HQC-256 & Tier~1 & \num{60.4} & \num{61.5} & \num{1.02} \\
+     & Tier~2 & \num{85.8} & \num{88.4} & \num{1.03} \\
+     & Tier~3 & \num{121.6} & \num{93.0} & \num{0.76} \\
   \end{thesistblr}
 \end{table}
 
-\paragraph{Scalar path: ακριβής πρόβλεψη (HW/Spike $\approx 1.07$).}
-Στο πλήρες \gls{kem} ο λόγος HW/Spike για το Tier~1 φτάνει το $1.07$: το
-hardware αποδίδει ελαφρώς μεγαλύτερο speedup από ό,τι προβλέπει το μοντέλο
-CPI$=1$, διότι ο βελτιστοποιημένος κώδικας εκμεταλλεύεται το dual-issue
-(IPC $> 1$). Στον isolated polymul η σχέση αντιστρέφεται (HW/Spike $= 0.94$),
-καθώς ο μακρύς schoolbook loop του reference προσφέρει περισσότερο
-instruction-level parallelism από τα εξαρτημένα \insn{clmul}/\insn{clmulh}
-pairs του Tier~1. Συνολικά όμως στο reference ο polymul καταναλώνει το συντριπτικό ποσοστό του χρόνου, ενώ το
-Tier~1 τον επιταχύνει κατά δύο τάξεις μεγέθους, μεταθέτοντας το βάρος του
-βελτιστοποιημένου \gls{kem} σε Keccak, decode και sampling, πυρήνες όπου το
-dual-issue αποδίδει IPC $> 1$ και το hardware ξεπερνά την πρόβλεψη. Η τάση
-παραμένει σταθερή στα HQC-192/256 (HW/Spike $\approx 1.07$–$1.10$).
+\paragraph{Scalar κώδικας: ακριβής πρόβλεψη.}
+Για το Tier~1 η πρόβλεψη του Spike απέχει από το K3 \pct{2}–\pct{5} στο
+πλήρες \gls{kem} και \pct{3} στον polymul. Η υλοποίηση αναφοράς και το
+Tier~1 είναι scalar κώδικας με παρόμοιο IPC, οπότε ο λόγος των εντολών
+είναι κοντά στον λόγο των κύκλων. Ο Keccak επιταχύνεται στο K3 περισσότερο
+από όσο προβλέπει το Spike (\num{1.14}), όχι λόγω IPC: στο K3 και οι δύο
+υλοποιήσεις τρέχουν με IPC \num{3.2}, αλλά η βελτιστοποιημένη εκτελεί
+\num{1.81} φορές λιγότερες εντολές, έναντι \num{1.60} στο Spike. Η διαφορά
+προέρχεται από τον κώδικα που παράγει ο μεταγλωττιστής κάθε πλατφόρμας.
 
-\paragraph{Vector path: απόκλιση (HW/Spike $= 0.82$–$0.90$).}
-Το Tier~2 παρουσιάζει HW/Spike $= 0.82$ στο HQC-128 \gls{kem}, δηλαδή η πρόβλεψη Spike υπερεκτιμά το πραγματικό speedup. 
-Η απόκλιση όμως συρρικνώνεται στα υψηλότερα security levels (HW/Spike $= 0.90$ στο HQC-256), 
-καθώς τα μεγαλύτερα δεδομένα αποσβένουν το σταθερό κόστος των scalar↔vector μεταβάσεων. Σε επίπεδο
-πυρήνα, κύριος οδηγός της απόκλισης είναι ο vectorized decoder (HW/Spike $=
-0.45$, IPC $= 0.66$, \cref{tab:hw-spike-prediction}), ενώ το Tier~2 polymul
-αποκλίνει λιγότερο (HW/Spike $= 0.76$). Η
-απόκλιση οφείλεται εξ ολοκλήρου στα microarchitectural penalties που
-αναλύθηκαν στην~\cref{ssec:hw-ipc}: το Spike μοντελοποιεί κάθε εντολή
-ως CPI$=$1, αγνοώντας τα scalar↔vector transition costs και τα store
-forwarding failures. Η παρατήρηση αυτή τεκμηριώνει ότι:
+\paragraph{Διανυσματικός κώδικας: το Spike υπερεκτιμά το κέρδος.}
+Για τα Tier~2 και Tier~3 το Spike υπερεκτιμά το speedup, επειδή οι
+διανυσματικές εντολές έχουν χαμηλότερο IPC (\cref{ssec:hw-ipc}). Η απόκλιση
+είναι μεγαλύτερη στο Tier~3, ο οποίος έχει και την περισσότερη διανυσματική
+δουλειά: στον polymul το K3 αποδίδει μόλις \pct{73} του speedup που
+προβλέπει το Spike, και στο πλήρες \gls{kem} \pct{75}–\pct{79}. Η
+εξαίρεση του Tier~2 στο HQC-256 (\num{1.03}) οφείλεται στον μεταγλωττιστή του
+Spike, που διογκώνει τον polymul του Tier~2 σε αυτό το επίπεδο
+(\cref{sec:microbenchmarks}). Οι μετρήσεις αυτές τεκμηριώνουν ότι:
 \begin{itemize}
-  \item Για \textbf{scalar-only variants} (Tier~1), το \instret
-    αποτελεί αξιόπιστο δείκτη σχετικής απόδοσης ($\pct{7}$–$\pct{10}$
-    υπο-εκτίμηση λόγω dual-issue).
-  \item Για \textbf{hybrid scalar/vector variants} (Tier~2), το \instret
-    αποτελεί \textbf{αισιόδοξη εκτίμηση}: υπερεκτιμά το επιτεύξιμο speedup,
-    καθώς αγνοεί τα scalar$\leftrightarrow$vector penalties.
-  \item Για \textbf{pure-vector variants} (Tier~3), η πρόβλεψη
-    αναμένεται ακριβέστερη διότι ολόκληρος ο υπολογισμός παραμένει στο
-    vector pipeline, χωρίς scalar$\leftrightarrow$vector transitions. Η επαλήθευση
-    αυτής της υπόθεσης απαιτεί hardware με \gls{zvbc}.
+  \item Για \textbf{scalar κώδικα} (Tier~1), το \instret αποτελεί αξιόπιστο
+    δείκτη σχετικής απόδοσης.
+  \item Για \textbf{διανυσματικό κώδικα} (Tier~2 και Tier~3), το \instret
+    είναι \textbf{αισιόδοξη εκτίμηση}, και η απόκλιση μεγαλώνει όσο
+    μεγαλώνει το διανυσματικό μέρος του υπολογισμού. Η σύγκριση
+    διανυσματικών υλοποιήσεων χρειάζεται μετρήσεις κύκλων, σε hardware ή
+    στον gem5 (\cref{sec:vlen-scaling}).
 \end{itemize}
 
 %% --------------------------------------------------------------------------
