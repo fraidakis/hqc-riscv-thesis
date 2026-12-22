@@ -1,0 +1,38 @@
+# gcc (Bianbu 15.2.0-16ubuntu1bb5) 15.2.0, start 2026-12-22 15:44:45 Athens
+== scalar_ref HQC-128
+Built: build-hw/kat_hw_hqc128_scalar_ref (scalar_ref, HQC-128, DECODE=ref)
+PASS [HQC-128]: 100/100 vectors matched (pk, sk, ct, ss)
+== scalar_ref HQC-192
+Built: build-hw/kat_hw_hqc192_scalar_ref (scalar_ref, HQC-192, DECODE=ref)
+PASS [HQC-192]: 100/100 vectors matched (pk, sk, ct, ss)
+== scalar_ref HQC-256
+Built: build-hw/kat_hw_hqc256_scalar_ref (scalar_ref, HQC-256, DECODE=ref)
+PASS [HQC-256]: 100/100 vectors matched (pk, sk, ct, ss)
+== scalar_zb HQC-128
+Built: build-hw/kat_hw_hqc128_scalar_zb (scalar_zb, HQC-128, DECODE=ref)
+PASS [HQC-128]: 100/100 vectors matched (pk, sk, ct, ss)
+== scalar_zb HQC-192
+Built: build-hw/kat_hw_hqc192_scalar_zb (scalar_zb, HQC-192, DECODE=ref)
+PASS [HQC-192]: 100/100 vectors matched (pk, sk, ct, ss)
+== scalar_zb HQC-256
+Built: build-hw/kat_hw_hqc256_scalar_zb (scalar_zb, HQC-256, DECODE=ref)
+PASS [HQC-256]: 100/100 vectors matched (pk, sk, ct, ss)
+== vector_rvv HQC-128
+Built: build-hw/kat_hw_hqc128_vector_rvv (vector_rvv, HQC-128, DECODE=rvv)
+PASS [HQC-128]: 100/100 vectors matched (pk, sk, ct, ss)
+== vector_rvv HQC-192
+Built: build-hw/kat_hw_hqc192_vector_rvv (vector_rvv, HQC-192, DECODE=rvv)
+PASS [HQC-192]: 100/100 vectors matched (pk, sk, ct, ss)
+== vector_rvv HQC-256
+Built: build-hw/kat_hw_hqc256_vector_rvv (vector_rvv, HQC-256, DECODE=rvv)
+PASS [HQC-256]: 100/100 vectors matched (pk, sk, ct, ss)
+== vector_zvk HQC-128
+Built: build-hw/kat_hw_hqc128_vector_zvk (vector_zvk, HQC-128, DECODE=zvbc)
+PASS [HQC-128]: 100/100 vectors matched (pk, sk, ct, ss)
+== vector_zvk HQC-192
+Built: build-hw/kat_hw_hqc192_vector_zvk (vector_zvk, HQC-192, DECODE=zvbc)
+PASS [HQC-192]: 100/100 vectors matched (pk, sk, ct, ss)
+== vector_zvk HQC-256
+Built: build-hw/kat_hw_hqc256_vector_zvk (vector_zvk, HQC-256, DECODE=zvbc)
+PASS [HQC-256]: 100/100 vectors matched (pk, sk, ct, ss)
+# end 2026-12-22 15:45:26 Athens

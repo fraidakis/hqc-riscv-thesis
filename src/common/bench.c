@@ -10,6 +10,7 @@
  * Public API (declared in bench.h):
  *   hqc_read_mcycle()          — read mcycle CSR
  *   hqc_htif_puts(s)       — print NUL-terminated string
+ *   hqc_htif_write(b, n)   — write a buffer (one host call on Spike)
  *   hqc_htif_putu64(v)     — print uint64_t as decimal
  *   hqc_htif_exit(code)    — halt the simulator with an exit code
  *
@@ -72,6 +73,11 @@ static void bench_putchar(char c)
     *UART_THR = (uint8_t)c;
 }
 
+void hqc_htif_write(const char *buf, size_t len)
+{
+    for (size_t i = 0; i < len; i++) bench_putchar(buf[i]);
+}
+
 void hqc_htif_exit(int code)
 {
     *QEMU_FINISHER = (code == 0) ? QEMU_PASS : QEMU_FAIL;
@@ -105,6 +111,34 @@ static void bench_putchar(char c)
     if (&tohost == (volatile uint64_t *)0) return;
     tohost = (1ULL << 56) | (1ULL << 48) | (uint8_t)c;
     while (tohost) {}   /* wait for Spike to clear tohost after processing */
+}
+
+/*
+ * HTIF device 0 also proxies system calls: tohost = address of
+ * {number, arg0, arg1, arg2}, with an even payload (an odd one means exit).
+ * Spike runs the call, stores the result in word 0 and sets fromhost.
+ */
+void hqc_htif_write(const char *buf, size_t len)
+{
+    static volatile uint64_t call[8] __attribute__((aligned(64)));
+
+    if (&tohost == (volatile uint64_t *)0 || &fromhost == (volatile uint64_t *)0) return;
+    while (len > 0) {
+        call[0] = 64;   /* write */
+        call[1] = 1;    /* stdout */
+        call[2] = (uint64_t)(uintptr_t)buf;
+        call[3] = len;
+        __asm__ volatile ("fence" ::: "memory");
+        tohost = (uint64_t)(uintptr_t)call;
+        while (fromhost == 0) {}
+        fromhost = 0;
+        __asm__ volatile ("fence" ::: "memory");
+
+        int64_t n = (int64_t)call[0];
+        if (n <= 0) return;   /* host write error: kat_check.py sees the missing output */
+        buf += n;
+        len -= (size_t)n;
+    }
 }
 
 void hqc_htif_exit(int code)

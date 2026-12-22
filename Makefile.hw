@@ -1,7 +1,7 @@
 # Makefile.hw — Unified on-board build for BPI-F3 (SpacemiT X60)
 #
 # Standalone Makefile for native compilation on hardware. Does NOT require
-# CMake — just GCC on the board.  Consolidates bench and dudect suites.
+# CMake — just GCC on the board.  Consolidates bench, dudect and kat suites.
 #
 # ═══════════════════════════════════════════════════════════════════════════════
 # Usage:
@@ -11,11 +11,14 @@
 # Run (pinned to isolated core, max priority):
 #   make -f Makefile.hw SUITE=bench  LEVEL=128 POLYMUL=scalar_zb run_kem
 #   make -f Makefile.hw SUITE=dudect TARGET=kem LEVEL=128 POLYMUL=scalar_zb run
+#   make -f Makefile.hw SUITE=kat    LEVEL=128 POLYMUL=scalar_zb run
+#   make -f Makefile.hw SUITE=kat    run_all    (every variant and level)
 #
 # ═══════════════════════════════════════════════════════════════════════════════
 # SUITE (required):
 #   bench   — performance benchmarks (kem, mul, keccak, decode)
 #   dudect  — constant-time verification via dudect
+#   kat     — NIST known-answer tests, compared with tests/kat/PQCkemKAT_<L>.rsp
 #
 # Common parameters:
 #   LEVEL   = 128 | 192 | 256       (security level)
@@ -64,6 +67,15 @@ KECCAK_LABEL ?= ref
 #   rm_rvv_E  — ablation: RVV expand_and_sum only (hadamard+peaks scalar) + Zbc RS
 #   rm_rvv_EH — ablation: RVV expand_and_sum + hadamard (peaks scalar) + Zbc RS
 #   rm_rvv_EHP — ablation: full RVV RM (E+H+P) + Zbc RS (isolates RM from RS)
+#   SUITE=kat defaults to the decoder the variant ships with; the other suites
+#   default to ref and need DECODE for the vector tracks.
+ifeq ($(SUITE),kat)
+  ifneq ($(filter vector_rvv%,$(POLYMUL)),)
+    DECODE ?= rvv
+  else ifeq ($(POLYMUL),vector_zvk)
+    DECODE ?= zvbc
+  endif
+endif
 DECODE   ?= ref
 
 # Extra CFLAGS for ablation decode builds (set by decode source selection below)
@@ -74,6 +86,7 @@ VENDOR   := vendor/hqc-ref
 SRC      := src
 BENCH_DIR := tests/bench
 DUDECT_DIR := tests/ct/dudect
+KAT_DIR := tests/kat
 
 # ── Security-level → variant directory mapping ───────────────────────────────
 ifeq ($(LEVEL),128)
@@ -586,8 +599,65 @@ clean:
 
 
 # ══════════════════════════════════════════════════════════════════════════════
+# SUITE: kat
+# ══════════════════════════════════════════════════════════════════════════════
+# The runner of the Spike KATs (tests/kat/kat_gen.c) as a Linux program. The KEM
+# sources and code generation flags are those of the bench suite (CFLAGS_BASE,
+# HQC_BENCH_MODE included: the KEM never calls randombytes()), so the test runs
+# the code that is timed.
+else ifeq ($(SUITE),kat)
+
+CFLAGS := $(CFLAGS_BASE)
+
+INCLUDES += -I$(KAT_DIR)
+
+KAT_SOURCES := $(KAT_DIR)/kat_gen.c $(KAT_DIR)/kat_console_hosted.c $(KEM_CHAIN)
+
+BIN := $(OUTDIR)/kat_hw_hqc$(LEVEL)_$(POLYMUL)
+RSP := $(KAT_DIR)/PQCkemKAT_$(LEVEL).rsp
+
+.PHONY: all build clean run run_all info
+
+all: build
+
+build: $(BIN)
+
+$(BIN): $(KAT_SOURCES) $(KAT_DIR)/generated/kat_seeds_$(LEVEL).h
+	$(CC) $(CFLAGS) $(INCLUDES) $(KAT_SOURCES) -lm -o $@
+	@echo "Built: $@ ($(POLYMUL), HQC-$(LEVEL), DECODE=$(DECODE))"
+
+# Not a timing run: no core pinning.
+run: $(BIN)
+	./$(BIN) > $(BIN).log
+	python3 $(KAT_DIR)/kat_check.py --actual $(BIN).log --rsp $(RSP) --level $(LEVEL)
+
+# Every shipped variant at every level; fails if any of them fails.
+KAT_VARIANTS ?= scalar_ref scalar_zb vector_rvv vector_zvk
+KAT_LEVELS   ?= 128 192 256
+
+run_all:
+	@rc=0; for v in $(KAT_VARIANTS); do for l in $(KAT_LEVELS); do \
+	    echo "== $$v HQC-$$l"; \
+	    $(MAKE) -s --no-print-directory -f Makefile.hw SUITE=kat LEVEL=$$l POLYMUL=$$v run || rc=1; \
+	done; done; exit $$rc
+
+info:
+	@echo "Suite: kat"
+	@echo "  CC      = $(CC)"
+	@echo "  LEVEL   = $(LEVEL)"
+	@echo "  POLYMUL = $(POLYMUL)"
+	@echo "  DECODE  = $(DECODE)"
+	@echo "  MARCH   = $(MARCH)"
+	@echo "  RSP     = $(RSP)"
+	@echo "  BIN     = $(BIN)"
+
+clean:
+	rm -f $(OUTDIR)/kat_hw_*
+
+
+# ══════════════════════════════════════════════════════════════════════════════
 # Invalid SUITE
 # ══════════════════════════════════════════════════════════════════════════════
 else
-  $(error Unsupported SUITE=$(SUITE). Use bench or dudect)
+  $(error Unsupported SUITE=$(SUITE). Use bench, dudect or kat)
 endif

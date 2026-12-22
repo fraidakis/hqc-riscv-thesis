@@ -6,6 +6,7 @@
 #ifndef HQC_BENCH_H
 #define HQC_BENCH_H
 
+#include <stddef.h>
 #include <stdint.h>
 
 /* Read the current machine-cycle counter. */
@@ -19,6 +20,10 @@ void hqc_htif_exit(int code);
 
 /* Print a NUL-terminated string to the HTIF console (no newline added). */
 void hqc_htif_puts(const char *s);
+
+/* Write len bytes to the console. On Spike this is one host call for the whole
+ * buffer, where hqc_htif_puts needs one per character: use it for bulk output. */
+void hqc_htif_write(const char *buf, size_t len);
 
 /* Print a uint64_t as an unsigned decimal integer to the HTIF console. */
 void hqc_htif_putu64(uint64_t v);

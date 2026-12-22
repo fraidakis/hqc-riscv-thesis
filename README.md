@@ -72,7 +72,7 @@ Benchmark targets are excluded from `all`; build them by name, for example
 |---|---|---|
 | Spike | deterministic instruction counts, KAT reference | `scripts/bench/run_bench.sh --platform sim` |
 | gem5 O3 4-wide (SE, 1.5 GHz, VLEN 256) | cycle estimates | `experiments/EXP-t3t2-attrib/gem5_*.sh` |
-| SpacemiT K3 (X100 cores) | real cycles, dudect | `make -f Makefile.hw SUITE=bench LEVEL=128 POLYMUL=scalar_zb run_kem` |
+| SpacemiT K3 (X100 cores) | real cycles, dudect, native KATs (`SUITE=kat run_all`) | `make -f Makefile.hw SUITE=bench LEVEL=128 POLYMUL=scalar_zb run_kem` |
 
 `results/hardware/x60/` holds earlier BPI-F3 (SpacemiT X60) data. That board is
 no longer available, so the data is historical.
