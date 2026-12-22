@@ -202,7 +202,7 @@ bench_auto_configure_and_build() {
     local build_dir="$1" repo_root="$2" target="$3" sim_type="${4:-spike}" trace_mode="${5:-0}" tag="${6:-bench}"
     local _keccak="${KECCAK_IMPL:-opt}"
     local _decode="${DECODE_IMPL:-ref}"
-    local _scalar_march="${BENCH_EXPECT_HQC_SCALAR_MARCH:-rv64gc_zbc_zbb_zbs}"
+    local _scalar_march="${BENCH_EXPECT_HQC_SCALAR_MARCH:-rv64gc}"
     # Keccak with Zbb but no Zbs: compiles the KEM's src/common/fips202_zbb.c (see options.cmake).
     local _keccak_bench_march="${BENCH_EXPECT_HQC_KECCAK_BENCH_MARCH:-rv64gc_zbc_zbb}"
     # Optimized decoders at their track's Zkt-safe base march (no Zbb/Zbs), as in the KEM.
@@ -218,24 +218,24 @@ bench_auto_configure_and_build() {
     # recognition is disabled (baseline for Keccak Zbb ablation).
     # --keccak opt → keep Zbb in the keccak bench march (optimized scalar Keccak).
     # Both use the same vendor fips202 source; the difference is ISA flags only.
-    # The global HQC_SCALAR_MARCH is NOT affected (KAT/KEM targets keep Zbb).
+    # The global HQC_SCALAR_MARCH is NOT affected.
     if [[ "$_keccak" == "ref" ]]; then
         _keccak_bench_march="rv64gc_zbc_zbs"
     fi
     # CMake always sees HQC_KECCAK_IMPL=ref (same source for both ref and opt).
     _keccak="ref"
 
-    # --decode ref → strip Zbc from the decode bench march so gf_mul uses the
-    # software schoolbook path (gf_carryless_mul).  Baseline for Zbc ablation.
+    # --decode ref → no Zbc in the decode bench march: CMake then builds the vendor
+    # decoder (RM, RS, FFT, gf.c) at the scalar_ref march.
     # --decode scalar_zb → keep Zbc so gf_mul uses clmul (optimized scalar decode),
     # no Zbb/Zbs (Zkt-safe base march, as in the KEM).
-    # Both use HQC_DECODE_IMPL=ref (same vendor source); the difference is ISA flags.
+    # Both use HQC_DECODE_IMPL=ref; the march selects vendor or src/decode/*_scalar.c.
     # --decode rvv/zvbc → vector paths at the default decode bench march.
     if [[ "$_decode" == "ref" ]]; then
-        _decode_bench_march="rv64gcv_zbb_zvbc_zvbb"
+        _decode_bench_march="$_scalar_march"
     elif [[ "$_decode" == "scalar_zb" ]]; then
         _decode_bench_march="rv64gcv_zbc_zvbc_zvbb"
-        _decode="ref"  # CMake still uses ref sources; the difference is march only
+        _decode="ref"  # src/decode/*_scalar.c, selected by the Zbc march
     fi
 
     # zvbb_x2_soa and rvv_soa Keccak have been archived — all builds now use

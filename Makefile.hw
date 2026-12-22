@@ -110,12 +110,12 @@ endif
 # decoder, gf and Keccak with non-Zvkt reductions/vcompress.
 # See cmake/options.cmake; checked by scripts/ci/check_zvkt.py --scalar.
 ifeq ($(POLYMUL),scalar_ref)
-  MARCH := rv64gc_zbc_zbb_zbs
+  # Unmodified vendor sources at the base ISA (KEM_CHAIN below). The loop alignment
+  # fixes code placement: without it the vendor multiplication runs at one of two
+  # speeds 10% apart, depending on unrelated flags (EXP-ref-official).
+  MARCH := rv64gc
   POLYMUL_SRC := $(VENDOR)/src/ref/gf2x.c
-  # HQC_REF_SUPPORT_WRITE: src/vector.c keeps the 8-word support write and the
-  # one-entry duplicate check (the optimized tracks use the XOR-prefix pass,
-  # EXP-support-scalar, and the packed check, EXP-sample-swar).
-  EXTRA_CFLAGS := -fno-tree-vectorize -DHQC_REF_SUPPORT_WRITE=1
+  EXTRA_CFLAGS := -fno-tree-vectorize -falign-loops=32
 else ifeq ($(POLYMUL),scalar_zb)
   MARCH := rv64gc_zbc
   POLYMUL_SRC := $(SRC)/mult/karatsuba_zbc/gf2x_clmul.c
@@ -185,10 +185,20 @@ CFLAGS_BASE := -$(OPT) -static -march=$(MARCH) -mabi=lp64d \
                $(EXTRA_CFLAGS)
 
 # ── Core sources (invariant across polymul variants) ─────────────────────────
+# scalar_ref takes gf.c, hqc.c and vector.c from the vendor too.
+ifeq ($(POLYMUL),scalar_ref)
+  GF_SRC := $(VENDOR)/src/ref/gf.c
+  PKE_SRC := $(VENDOR)/src/ref/hqc.c
+  VECTOR_SRC := $(VENDOR)/src/ref/vector.c
+else
+  GF_SRC := $(SRC)/common/gf.c
+  PKE_SRC := $(SRC)/hqc.c
+  VECTOR_SRC := $(SRC)/vector.c
+endif
 CORE_SOURCES := $(VENDOR)/src/common/kem.c \
                 $(VENDOR)/src/common/crypto_memset.c \
                 $(VENDOR)/src/ref/parsing.c \
-                $(SRC)/common/gf.c
+                $(GF_SRC)
 
 # ── KEM keccak source selection ────────────────────────────────────────────────
 # Scalar Keccak only (vectorized paths archived). The optimized variants use
@@ -240,10 +250,10 @@ endif
 
 # ── Full KEM source chain (shared by bench_kem and dudect_kem) ───────────────
 KEM_CHAIN := $(CORE_SOURCES) \
-             $(SRC)/hqc.c \
+             $(PKE_SRC) \
              $(VENDOR)/src/common/code.c \
              $(VENDOR)/src/common/symmetric.c \
-             $(SRC)/vector.c \
+             $(VECTOR_SRC) \
              $(SRC)/common/randombytes.c \
              $(POLYMUL_SRC) \
              $(KEM_KECCAK_SOURCES) \
@@ -355,8 +365,11 @@ else
   # This strips Zbc so the compiler uses the schoolbook gf_carryless_mul path.
   DECODE_SOURCES += $(VENDOR)/src/ref/reed_muller.c \
                     $(VENDOR)/src/ref/reed_solomon.c \
-                    $(VENDOR)/src/common/fft.c
-  DECODE_MARCH := rv64gc_zbb_zbs
+                    $(VENDOR)/src/common/fft.c \
+                    $(VENDOR)/src/ref/gf.c
+  DECODE_SOURCES := $(filter-out $(SRC)/common/gf.c,$(DECODE_SOURCES))
+  DECODE_MARCH := rv64gc
+  DECODE_EXTRA_CFLAGS := -fno-tree-vectorize -falign-loops=32
 endif
 
 # ── Binary names ─────────────────────────────────────────────────────────────

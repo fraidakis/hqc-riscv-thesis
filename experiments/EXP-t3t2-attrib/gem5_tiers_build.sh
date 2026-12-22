@@ -8,8 +8,8 @@
 #   T3RW  the row-wise Zvbc leaf (vector_zvk before EXP-zvbc-comba, the first Zvbc design;
 #         experiments/dropped/snapshots/karatsuba_zvbc_pre_comba/) + RVV RM + scalar RS,
 #         rv64gcv_zbc_zba_zvbc, for the paper's row-wise vs RVV-step comparison
-#   REF   scalar_ref : vendor gf2x.c + vendor RM/RS/FFT + vendor fips202.c, rv64gc_zbc_zbb_zbs,
-#                      -DHQC_REF_SUPPORT_WRITE=1 (= Makefile.hw scalar_ref); FFT wrapped in the split
+#   REF   scalar_ref : vendor sources only, rv64gc, -falign-loops=32 (= Makefile.hw scalar_ref);
+#                      FFT wrapped in the split
 #
 #   ZVBC_VLEN=128|512 (T3/T3RW only): fused leaf shapes for that VLEN (-DHQC_ZVBC_VLEN),
 #         output out/T3v<VLEN>_L<L>_*; run it with VLEN=<VLEN> gem5_run.sh. T2 is VLA,
@@ -40,6 +40,7 @@ case $L in 128) VD=hqc-1;; 192) VD=hqc-3;; 256) VD=hqc-5;; esac
 R=vendor/hqc-ref
 DV="src/decode/reed_muller_rvv.c src/decode/reed_solomon_scalar.c"
 DSC="src/decode/reed_muller_scalar.c src/decode/reed_solomon_scalar.c"
+GF=src/common/gf.c; PKE=src/hqc.c; VEC=src/vector.c
 LTO=""; ONLY_PLAIN=0; KEC=src/common/fips202_zbb.c; NOFFT=-DSPLIT_NO_FFT=1; XW=""
 case $TAG in
   T1)    M=rv64gc_zbc;           P=src/mult/karatsuba_zbc/gf2x_clmul.c;   X=""; DS=$DSC ;;
@@ -48,7 +49,8 @@ case $TAG in
   T3)    M=rv64gcv_zbc_zba_zvbc; P=src/mult/karatsuba_zvbc/gf2x_vclmul.c; X="-DHQC_POLYMUL_ZVBC=1"; DS=$DV ;;
   T3RW)  M=rv64gcv_zbc_zba_zvbc; P=experiments/dropped/snapshots/karatsuba_zvbc_pre_comba/gf2x_vclmul.c
          X="-DHQC_POLYMUL_ZVBC=1"; DS=$DV ;;
-  REF)   M=rv64gc_zbc_zbb_zbs;   P=$R/src/ref/gf2x.c;                    X="-DHQC_REF_SUPPORT_WRITE=1"
+  REF)   M=rv64gc;               P=$R/src/ref/gf2x.c;                    X="-falign-loops=32"
+         GF=$R/src/ref/gf.c; PKE=$R/src/ref/hqc.c; VEC=$R/src/ref/vector.c
          DS="$R/src/ref/reed_muller.c $R/src/ref/reed_solomon.c $R/src/common/fft.c"
          KEC=$R/lib/fips202/fips202.c; NOFFT=""; XW="fft fft_retrieve_error_poly" ;;
   *) echo "unknown tag $TAG" >&2; exit 1 ;;
@@ -60,8 +62,8 @@ if [[ -n ${ZVBC_VLEN:-} && $ZVBC_VLEN != 256 ]]; then
 fi
 INC="-I$R/src/common/$VD -I$R/src/common -I$R/src/ref/$VD -I$R/src/ref -I$R/lib/fips202 -Isrc/common -Iinclude -I$D"
 CF="-O3 $TUNEF -static -march=$M -mabi=lp64d -fno-tree-vectorize -DSECURITY_LEVEL=$L -DHQC_$L -DHQC_PLATFORM_HW=1 -DHQC_BENCH_MODE=1 $NOFFT $X"
-KEM="$R/src/common/kem.c $R/src/common/crypto_memset.c $R/src/ref/parsing.c src/common/gf.c src/hqc.c \
-$R/src/common/code.c $R/src/common/symmetric.c src/vector.c src/common/randombytes.c $KEC $P $DS"
+KEM="$R/src/common/kem.c $R/src/common/crypto_memset.c $R/src/ref/parsing.c $GF $PKE \
+$R/src/common/code.c $R/src/common/symmetric.c $VEC src/common/randombytes.c $KEC $P $DS"
 WRAP="vect_mul reed_muller_decode reed_solomon_decode code_encode xof_init xof_get_bytes hash_g hash_h hash_i hash_j \
 vect_sample_fixed_weight1 vect_sample_fixed_weight2 vect_set_random $XW"
 WRAPF=""; DEFS=""; for s in $WRAP; do WRAPF+=" -Wl,--wrap=$s"; DEFS+=" -Wl,--defsym=__real_$s=$s"; done

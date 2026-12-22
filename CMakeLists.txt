@@ -126,7 +126,7 @@ set(SECURITY_LEVELS 128 192 256)
 #
 # The --keccak ref|opt distinction now controls whether Zbb (rori, andn) is
 # available to the compiler for idiom-recognition optimization of the scalar
-# Keccak permutation. scalar_ref gets Zbb from HQC_SCALAR_MARCH. The optimized
+# Keccak permutation. scalar_ref has no Zbb (HQC_SCALAR_MARCH). The optimized
 # tracks are built without Zbb/Zbs (Zkt-safe, see options.cmake) and compile
 # Keccak from src/common/fips202_zbb.c (KECCAK_CT_SOURCES): the vendor code with
 # word-wise incremental absorb/squeeze and Zbb for the permutation only.
@@ -236,7 +236,6 @@ endif()
 # VARIANT_FFT_SOURCES: only scalar_ref (vendor reed_solomon.c) and the
 # rm_rvv_* decode ablations link it.
 set(VENDOR_INVARIANT_SOURCES
-    ${CMAKE_SOURCE_DIR}/src/hqc.c       # PKE encrypt/decrypt (calls gf2x + rs)
     ${HQC_REF}/src/common/code.c        # HQC encode/decode (wraps RM/RS)
     ${HQC_REF}/src/common/symmetric.c   # SHAKE-256 absorb/squeeze wrapper
 )
@@ -280,6 +279,8 @@ foreach(LEVEL ${SECURITY_LEVELS})
         # Validated correct across all 3 security levels via KAT (300/300 pass).
         # Performance: 20.99% → not in top 20 hotspots at HQC-128.
         set(VECTOR_SOURCES ${CMAKE_SOURCE_DIR}/src/vector.c)
+        # PKE encrypt/decrypt (calls gf2x + rs)
+        set(VARIANT_PKE_SOURCES ${CMAKE_SOURCE_DIR}/src/hqc.c)
         set(VARIANT_KECCAK_SOURCES ${KECCAK_CT_SOURCES})
         set(VARIANT_CORE hqc_core_ct_${LEVEL})   # Zkt-safe march (cmake/hqc_core.cmake)
         set(VARIANT_DECODE_SOURCES ${DECODE_SOURCES})
@@ -296,13 +297,15 @@ foreach(LEVEL ${SECURITY_LEVELS})
                 ${HQC_REF}/src/ref/reed_solomon.c)
             set(VARIANT_FFT_SOURCES ${HQC_REF}/src/common/fft.c)
             set(VARIANT_CORE hqc_core_${LEVEL})
-            # HQC_REF_SUPPORT_WRITE: src/vector.c keeps the 8-word support write and the
-            # one-entry duplicate check (the optimized tracks use the XOR-prefix pass,
-            # EXP-support-scalar, and the packed check, EXP-sample-swar).
+            # The vendor sampler and PKE too (gf.c: hqc_core.cmake), so the baseline is the
+            # unmodified vendor code. The loop alignment fixes code placement, as in
+            # Makefile.hw (EXP-ref-official).
+            set(VECTOR_SOURCES ${HQC_REF}/src/ref/vector.c)
+            set(VARIANT_PKE_SOURCES ${HQC_REF}/src/ref/hqc.c)
             list(APPEND VARIANT_COMPILE_OPTIONS
-                -DHQC_REF_SUPPORT_WRITE=1
                 -march=${HQC_SCALAR_MARCH}
                 -mabi=lp64d
+                -falign-loops=32
                 $<$<C_COMPILER_ID:Clang>:-mno-zvector>
                 -fno-tree-vectorize
                 $<$<C_COMPILER_ID:Clang>:-fno-vectorize>
@@ -451,6 +454,7 @@ foreach(LEVEL ${SECURITY_LEVELS})
             ${VARIANT_KECCAK_SOURCES}
             ${VARIANT_DECODE_SOURCES}
             ${VARIANT_FFT_SOURCES}
+            ${VARIANT_PKE_SOURCES}
             ${VENDOR_INVARIANT_SOURCES}
             ${VECTOR_SOURCES}
             ${LOCAL_COMMON_SOURCES}
@@ -515,6 +519,7 @@ foreach(LEVEL ${SECURITY_LEVELS})
             ${VARIANT_KECCAK_SOURCES}
             ${VARIANT_DECODE_SOURCES}
             ${VARIANT_FFT_SOURCES}
+            ${VARIANT_PKE_SOURCES}
             ${VENDOR_INVARIANT_SOURCES}
             ${VECTOR_SOURCES}
             ${LOCAL_BENCH_SOURCES}
@@ -621,6 +626,7 @@ foreach(LEVEL ${SECURITY_LEVELS})
             ${VARIANT_KECCAK_SOURCES}
             ${VARIANT_DECODE_SOURCES}
             ${VARIANT_FFT_SOURCES}
+            ${VARIANT_PKE_SOURCES}
             ${VENDOR_INVARIANT_SOURCES}
             ${VECTOR_SOURCES}
             ${LOCAL_BENCH_SOURCES}
@@ -767,7 +773,7 @@ foreach(LEVEL ${SECURITY_LEVELS})
         ${CMAKE_SOURCE_DIR}/src/common/bench.c
         ${KECCAK_BENCH_SOURCES}
         ${HQC_REF}/src/common/symmetric.c
-        ${VECTOR_SOURCES}
+        ${CMAKE_SOURCE_DIR}/src/vector.c
         ${CMAKE_SOURCE_DIR}/sim/common/mem.c
         ${CMAKE_SOURCE_DIR}/sim/common/printf_stub.c
     )
@@ -819,18 +825,26 @@ foreach(LEVEL ${SECURITY_LEVELS})
     # NOTE: This target does NOT link hqc_core_${LEVEL}.  Instead, gf.c and
     # crypto_memset.c are compiled directly with the decode bench march flag
     # (HQC_DECODE_BENCH_MARCH) so that gf_mul() respects the Zbc ablation:
-    #   --decode ref       → no Zbc → schoolbook gf_carryless_mul
+    #   --decode ref       → no Zbc → the vendor decoder, built as in scalar_ref
     #   --decode scalar_zb → Zbc    → clmul-based gf_mul
     set(DECODE_BENCH_TARGET "bench_decode_hqc${LEVEL}")
+    set(DECODE_BENCH_SOURCES ${DECODE_SOURCES} ${FFT_SOURCES} ${CMAKE_SOURCE_DIR}/src/common/gf.c)
+    set(DECODE_BENCH_OPTIONS "")
+    if(HQC_DECODE_IMPL STREQUAL "ref" AND NOT HQC_DECODE_BENCH_MARCH MATCHES "_zbc")
+        set(DECODE_BENCH_SOURCES
+            ${HQC_REF}/src/ref/reed_muller.c
+            ${HQC_REF}/src/ref/reed_solomon.c
+            ${HQC_REF}/src/common/fft.c
+            ${HQC_REF}/src/ref/gf.c)
+        set(DECODE_BENCH_OPTIONS -fno-tree-vectorize -falign-loops=32)
+    endif()
 
     add_executable(${DECODE_BENCH_TARGET} EXCLUDE_FROM_ALL
         ${STARTUP_S}
         ${CMAKE_SOURCE_DIR}/tests/bench/bench_decode.c
         ${CMAKE_SOURCE_DIR}/src/common/bench.c
-        ${DECODE_SOURCES}
-        ${FFT_SOURCES}
         # gf.c compiled with decode bench march (Zbc ablation-aware)
-        ${CMAKE_SOURCE_DIR}/src/common/gf.c
+        ${DECODE_BENCH_SOURCES}
         # crypto_memset needed by reed_solomon
         ${HQC_REF}/src/common/crypto_memset.c
         ${CMAKE_SOURCE_DIR}/sim/common/mem.c
@@ -855,6 +869,7 @@ foreach(LEVEL ${SECURITY_LEVELS})
         -O3
         -march=${HQC_DECODE_BENCH_MARCH}
         -mabi=lp64d
+        ${DECODE_BENCH_OPTIONS}
     )
     set_target_properties(${DECODE_BENCH_TARGET} PROPERTIES
         SUFFIX ".elf"

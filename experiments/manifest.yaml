@@ -1597,3 +1597,20 @@ experiments:
           hqc128: {T1_SHIPPED: 815042, T1_NOLTO: 811536, T2_SHIPPED: 589154, T2_LTO: 591232, T3_SHIPPED: 555708, T3_LTO: 555761}
           hqc192: {T1_SHIPPED: 2066847, T1_NOLTO: 2055729, T2_SHIPPED: 1473997, T2_LTO: 1462971, T3_SHIPPED: 1374490, T3_LTO: 1363576}
           hqc256: {T1_SHIPPED: 4030098, T1_NOLTO: 4027832, T2_SHIPPED: 2800883, T2_LTO: 2794335, T3_SHIPPED: 2662301, T3_LTO: 2656616}
+
+  - id: EXP-ref-official
+    date: 2026-12-22
+    hypothesis: >
+      scalar_ref links our support write, clmul field multiplication and hqc.c
+      at rv64gc_zbc_zbb_zbs. Building it from the vendor files only, at plain
+      rv64gc, gives an unmodified baseline; the cost should be a few percent of
+      the KEM.
+    status: promoted_to_stable
+    verdict: >
+      Promoted. KEM (K3, N=10000) 31.49M / 94.21M / 231.63M cycles against
+      31.33M / 101.16M / 235.75M before. The old spread came from code placement
+      of the bit-serial loop (4.95M or 5.48M cycles per HQC-128 multiplication),
+      so the build now uses -falign-loops=32. Optimized variants unchanged.
+    path: experiments/EXP-ref-official
+    target_levels: [HQC-128, HQC-192, HQC-256]
+    target_variant: scalar_ref

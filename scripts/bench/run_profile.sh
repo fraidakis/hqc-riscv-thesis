@@ -135,7 +135,7 @@ profile_trace_mode() {
     # --keccak opt  → Zbb for Keccak, so rori/andn idiom recognition fires.
     # Note: polymul code uses only Zbc intrinsics; stripping Zbb doesn't affect it.
     local _cmake_keccak="ref"
-    local _cmake_scalar_march="${HQC_SCALAR_MARCH:-rv64gc_zbc_zbb_zbs}"
+    local _cmake_scalar_march="${HQC_SCALAR_MARCH:-rv64gc}"
     local _cmake_keccak_bench_march="rv64gc_zbc_zbb"
     local _cmake_vector_march="rv64gcv_zbc_zba"
     local _cmake_vector_zvk_march="rv64gcv_zbc_zba_zvbc_zvbb"

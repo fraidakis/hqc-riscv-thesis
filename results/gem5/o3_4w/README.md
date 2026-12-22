@@ -27,7 +27,24 @@ KEM cycles = the sum of the `TOTAL` rows (keypair + encaps + decaps) of `*_plain
 | 192 | 116,400,151 | 1,919,984 | 1,249,669 | 1,171,483 | 1.536 | 1.067 |
 | 256 | 292,364,145 | 3,953,083 | 2,530,549 | 2,324,930 | 1.562 | 1.088 |
 
+**The REF column above is the old `scalar_ref`** (our support write, `clmul` field multiplication and
+`hqc.c`, at `rv64gc_zbc_zbb_zbs`). See the next section for the current one.
+
 gem5 times `vclmul` with a generic vector latency. Treat the T3 numbers as the potential of a fast `vclmul`, not as evidence. Polymul instruction counts are identical to the previous run (3de879d8, `EXP-t3t2-attrib/data/gem5/tiers-3de879d8-gcc15_summary.csv`). The KEM is 0–8% faster than in that run, because of the packed duplicate check in the samplers (EXP-sample-swar).
+
+## Official Reference (REF, 2026-12-22)
+
+`ref-official_summary.csv`: `scalar_ref` built from the vendor sources only, `-march=rv64gc`,
+`-falign-loops=32` (`gem5_tiers_build.sh REF L`, uncommitted tree on 652d0961; K3 GCC 15.2, same
+config). It replaces the REF rows of `final-1a7f95f8_summary.csv`; T1/T2/T3 are unchanged. A rerun of the
+old `T2_L128_plain` binary in the same session reproduced its cycles exactly. Seven runs, all exit 0. Raw stats:
+`~/Thesis/archive/ref-official-gem5-raw-2026-12-22.tar.gz`.
+
+| L | REF KEM cycles | REF/T1 | REF/T3 | polymul share | polymul REF/T1 | polymul REF/T3 |
+|---|---|---|---|---|---|---|
+| 128 | 39,847,602 | 52.2 | 83.6 | 95.9% | 144.8 | 205.6 |
+| 192 | 119,831,640 | 62.4 | 102.3 | 97.1% | 139.8 | 199.7 |
+| 256 | 294,412,195 | 74.5 | 126.6 | 97.3% | 154.9 | 219.7 |
 
 ## Row-wise Zvbc leaf (T3RW, 2026-12-18)
 

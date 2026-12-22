@@ -1,16 +1,16 @@
-# date: 2026-12-16 00:07
-# commit: 1a7f95f
+# date: 2026-12-22 16:05
+# commit: 652d096+ (uncommitted scalar_ref switch: official sources, rv64gc, -falign-loops=32; see experiments/EXP-ref-official/notes.md)
 # variant: scalar_ref
 # platform: k3
-# board: SpacemiT K3 (X100 core 7, VLEN=256), shared cloud host, no sudo/isolation
+# board: SpacemiT K3 (X100 core 3, VLEN=256), shared cloud host, no sudo/isolation
 # n_iter: 10000
 # n_warmup: 100
 # mode: publish
 # isolation_irq: off
 # isolation_aslr: off
 # isolation_isolcpus: off
-# isolation_core: 7
+# isolation_core: 3
 level,op,iterations,min_cycles,p25_cycles,median_cycles,p75_cycles,iqr_cycles,max_cycles,instret
-128,vect_mul,10000,5478880,5480151,5481065,5485049,4898,5495198,18241492
-192,vect_mul,10000,16658507,16661189,16662745,16666019,4830,16691285,55470865
-256,vect_mul,10000,40671790,40675174,40676418,40678110,2936,40797880,137901096
+128,vect_mul,10000,4948958,4957630,4976661,5027106,69476,5067241,18655748
+192,vect_mul,10000,15041885,15058727,15075653,15252497,193770,15418214,56722380
+256,vect_mul,10000,37337325,37357060,37403120,37486360,129300,38166308,139898746

@@ -15,17 +15,19 @@
 # rather than once per (level × polymul) combination (up to 15 compilations).
 #
 # Two copies per level:
-#   hqc_core_<LEVEL>     toolchain -march (Zbb/Zbs): the vendor baseline scalar_ref
+#   hqc_core_<LEVEL>     HQC_SCALAR_MARCH and the vendor gf.c: the vendor baseline scalar_ref
 #   hqc_core_ct_<LEVEL>  HQC_SCALAR_CT_MARCH (no Zbb/Zbs): the optimized tracks, so
 #                        kem.c and gf.c only get Zkt-listed bitmanip (see
 #                        cmake/options.cmake and src/common/fips202_zbb.c)
 
 function(hqc_add_core LEVEL)
-    _hqc_add_core_lib(${LEVEL} "hqc_core_${LEVEL}" "")
-    _hqc_add_core_lib(${LEVEL} "hqc_core_ct_${LEVEL}" "-march=${HQC_SCALAR_CT_MARCH}")
+    _hqc_add_core_lib(${LEVEL} "hqc_core_${LEVEL}" "-march=${HQC_SCALAR_MARCH};-falign-loops=32"
+        "${CMAKE_SOURCE_DIR}/vendor/hqc-ref/src/ref/gf.c")
+    _hqc_add_core_lib(${LEVEL} "hqc_core_ct_${LEVEL}" "-march=${HQC_SCALAR_CT_MARCH}"
+        "${CMAKE_SOURCE_DIR}/src/common/gf.c")
 endfunction()
 
-function(_hqc_add_core_lib LEVEL TGT EXTRA_OPTS)
+function(_hqc_add_core_lib LEVEL TGT EXTRA_OPTS GF_SOURCE)
     if(LEVEL EQUAL 128)
         set(VARIANT "hqc-1")
     elseif(LEVEL EQUAL 192)
@@ -66,7 +68,7 @@ function(_hqc_add_core_lib LEVEL TGT EXTRA_OPTS)
         # <riscv_bitmanip.h> — see experiments/EXP-intrinsics-vs-asm/.
         $<IF:$<STREQUAL:${HQC_GF_IMPL},intrinsic>,
             ${CMAKE_SOURCE_DIR}/experiments/EXP-intrinsics-vs-asm/gf_intrinsic.c,
-            ${CMAKE_SOURCE_DIR}/src/common/gf.c>
+            ${GF_SOURCE}>
 
         # NOT included here — per-target source selection via HQC_*_IMPL flags:
         #   fips202.c / symmetric.c  ← HQC_KECCAK_IMPL  (Phase 2)

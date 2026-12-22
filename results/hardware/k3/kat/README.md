@@ -20,9 +20,14 @@ ciphertext and shared secret byte for byte. The Spike KATs
 | vector_rvv | 100/100 | 100/100 | 100/100 |
 | vector_zvk | 100/100 | 100/100 | 100/100 |
 
+The `scalar_ref` build changed after this run: it now uses only the official
+sources, compiled for plain `rv64gc` with `-falign-loops=32`. All 12
+configurations were run again with that build on 2026-12-22, 15:50 Athens, and
+pass 100/100 (`kat_ref_official.txt`).
+
 Log: `kat_latest.txt` (the 12 configurations were run in parallel).
 
-**Same code as the benchmark.** Every KEM source file, compiled with the flags
+**Same code as the benchmark** (checked for the first run). Every KEM source file, compiled with the flags
 of the KAT build and with those of the KEM benchmark (`SUITE=bench
 MODE=publish`), gives byte-identical objects (159 pairs over the 12
 configurations).

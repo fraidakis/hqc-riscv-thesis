@@ -17,7 +17,7 @@ is in `scripts/implemented_variants.txt`.
 
 | Variant | Polymul | Decoder | Default `-march` |
 |---|---|---|---|
-| `scalar_ref` | vendor `gf2x.c` (auto-vectorization off) | vendor | `rv64gc_zbc_zbb_zbs` |
+| `scalar_ref` | vendor `gf2x.c`; the whole KEM is unmodified vendor code (auto-vectorization off, `-falign-loops=32`) | vendor | `rv64gc` |
 | `scalar_zb` | Karatsuba + Zbc `clmul`, product-scanning (Comba) leaves (`src/mult/karatsuba_zbc/`) | scalar: SWAR Hadamard RM, message-only RS, constant-time barriers (`src/decode/*_scalar.c`) | `rv64gc_zbc` |
 | `vector_rvv` | Karatsuba, RVV hybrid, Comba leaves (`src/mult/karatsuba_rvv/`) | RVV RM batched across codewords (`src/decode/reed_muller_rvv.c`) + the scalar track's message-only RS (`reed_solomon_scalar.c`) | `rv64gcv_zbc_zba` |
 | `vector_zvk` | the `vector_rvv` tree with fused bottom nodes: Zvbc `vclmul` rows accumulated in registers, interleaved with Comba `clmul` columns (`src/mult/karatsuba_zvbc/`; built for one VLEN, `HQC_VECTOR_BITS`, default 256) | same as `vector_rvv` | `rv64gcv_zbc_zba_zvbc_zvbb` |

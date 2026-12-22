@@ -1,9 +1,9 @@
-# date: 2026-12-16 00:09
-# commit: 1a7f95f
-# variant: scalar_zb
+# date: 2026-12-22 16:36
+# commit: 652d096+ (uncommitted: DECODE=ref is the official RM/RS/FFT/gf.c at rv64gc, -falign-loops=32; see experiments/EXP-ref-official/notes.md)
+# variant: decode ref
 # platform: k3
 # board: SpacemiT K3 (X100 core 7, VLEN=256), shared cloud host, no sudo/isolation
-# n_iter: 10000
+# n_iter: 10000 (5 rounds interleaved with DECODE=scalar_zb and rvv; each row is the round with the median of the medians)
 # n_warmup: 100
 # mode: publish
 # isolation_irq: off
@@ -11,6 +11,6 @@
 # isolation_isolcpus: off
 # isolation_core: 7
 level,op,iterations,min_cycles,p25_cycles,median_cycles,p75_cycles,iqr_cycles,max_cycles,instret
-128,decode,10000,401978,442120,444652,445183,3063,457158,1113182
-192,decode,10000,531218,532091,537471,537808,5717,583667,1497071
-256,decode,10000,1102133,1122651,1125234,1126910,4259,1140263,3249489
+128,decode,10000,420183,424811,424997,426093,1282,468352,1235718
+192,decode,10000,566638,584349,590077,599735,15386,641987,1662032
+256,decode,10000,1194299,1212004,1212638,1213890,1886,1302656,3590771

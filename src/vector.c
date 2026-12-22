@@ -40,16 +40,13 @@ static inline uint32_t barrett_reduce(uint32_t x) {
     return r;
 }
 
-/**
- * @brief Constant-time check whether `value` appears in support[begin, end)
- * (scalar_ref baseline only; the other tracks use swar_contains below).
+/*
+ * Type of the duplicate checks' result (1 if found, else 0).
  *
- * Always scans the whole range (no early exit). Returns 1 if found, else 0.
- *
- * Scalar on every track (EXP-sample-scalar): per entry lw, xor, seqz, or, all
- * Zkt. The earlier RVV path (LMUL=8 vmseq/masked vor, a log2(VLMAX)
- * vslidedown/vor fold, then vse32 + a scalar load per call) was 2.6x slower in
- * K3 cycles on these short ranges (at most `weight` entries); see
+ * The checks are scalar on every track (EXP-sample-scalar). The earlier RVV path
+ * (LMUL=8 vmseq/masked vor, a log2(VLMAX) vslidedown/vor fold, then vse32 + a
+ * scalar load per call) was 2.6x slower in K3 cycles on these short ranges (at
+ * most `weight` entries); see
  * experiments/dropped/snapshots/vector_pre_sample_scalar/.
  *
  * With Zba (the vector marches) the accumulator is size_t: with a uint32_t
@@ -65,19 +62,9 @@ typedef size_t support_match_t;
 typedef uint32_t support_match_t;
 #endif
 
-#if defined(HQC_REF_SUPPORT_WRITE)
-static inline support_match_t support_contains_value(const uint32_t *support, size_t begin, size_t end, uint32_t value) {
-    support_match_t global_match = 0;
-    for (size_t i = begin; i < end; i++) {
-        global_match |= (support[i] == value);
-    }
-    return global_match;
-}
-
-#else
 /*
- * Packed duplicate check (EXP-sample-swar), every track except the scalar_ref baseline
- * (-DHQC_REF_SUPPORT_WRITE, which keeps support_contains_value above). Every support entry
+ * Packed duplicate check (EXP-sample-swar), every track that builds this
+ * file (scalar_ref builds the vendor vector.c). Every support entry
  * is < PARAM_N <= 57637 < 2^16, so the samplers keep a second copy of the support as 16-bit
  * lanes, four per 64-bit word (lane i = entry i); lanes not holding an entry are 0xFFFF,
  * which no entry equals. For x = word ^ (value * 0x0001000100010001), a lane of x is zero
@@ -114,7 +101,6 @@ static inline void swar_set(uint64_t *packed, size_t i, uint32_t value, uint64_t
     __asm__("" : "+r"(lane));
     packed[i >> 2] ^= ((lane ^ 0xFFFFu) & -keep) << ((i & 3) * 16);
 }
-#endif
 
 /**
  * @brief Generates a random support set with uniform and unbiased sampling.
@@ -138,12 +124,10 @@ void vect_generate_random_support1(shake256_xof_ctx *ctx, uint32_t *support, uin
     uint8_t rand_bytes[3 * PARAM_OMEGA_R] = {0};
     uint8_t inc;
     size_t i, j;
-#if !defined(HQC_REF_SUPPORT_WRITE)
     uint64_t packed[SWAR_WORDS];
     for (size_t k = 0; k < SWAR_WORDS; k++) {
         packed[k] = ~(uint64_t)0;
     }
-#endif
 
     i = 0;
     j = random_bytes_size;
@@ -162,13 +146,9 @@ void vect_generate_random_support1(shake256_xof_ctx *ctx, uint32_t *support, uin
 
         support[i] = barrett_reduce(support[i]);
 
-#if !defined(HQC_REF_SUPPORT_WRITE)
         /* Lanes 0..i-1 hold the accepted entries, lane i and up are 0xFFFF. */
         inc = (uint8_t)!swar_contains(packed, 0, (i + 3) >> 2, support[i]);
         swar_set(packed, i, support[i], inc);
-#else
-        inc = (uint8_t)!support_contains_value(support, 0, i, support[i]);
-#endif
         i += inc;
     }
 }
@@ -192,7 +172,6 @@ void vect_generate_random_support2(shake256_xof_ctx *ctx, uint32_t *support, uin
         support[i] = i + ((buff * (PARAM_N - i)) >> 32);
     }
 
-#if !defined(HQC_REF_SUPPORT_WRITE)
     /* Lane j holds the final support[j] for j > i; lanes 0..i are 0xFFFF. */
     uint64_t packed[SWAR_WORDS];
     for (size_t k = 0; k < SWAR_WORDS; k++) {
@@ -200,19 +179,12 @@ void vect_generate_random_support2(shake256_xof_ctx *ctx, uint32_t *support, uin
     }
     const size_t end_w = ((size_t)weight + 3) >> 2;
     swar_set(packed, (size_t)weight - 1, support[weight - 1], 1);
-#endif
     for (int32_t i = (weight - 1); i-- > 0;) {
-#if !defined(HQC_REF_SUPPORT_WRITE)
         uint32_t found = (uint32_t)swar_contains(packed, ((size_t)i + 1) >> 2, end_w, support[i]);
-#else
-        uint32_t found = support_contains_value(support, (size_t)i + 1, weight, support[i]);
-#endif
 
         uint32_t mask = ct_barrier_u32(-found);   /* else GCC branches on found */
         support[i] = (mask & i) ^ (~mask & support[i]);
-#if !defined(HQC_REF_SUPPORT_WRITE)
         swar_set(packed, (size_t)i, support[i], 1);
-#endif
     }
 }
 
@@ -234,8 +206,7 @@ void vect_generate_random_support2(shake256_xof_ctx *ctx, uint32_t *support, uin
  * entry would cancel instead of setting its bit. The 8-word loop it replaced
  * (xor + sltiu + sll + or, word bases in registers) needed 4.5 instructions
  * per pair and this needs 3.25: 0.74x the cycles of the write, -9 to -11% of the
- * scalar_zb KEM on the K3. scalar_ref (-DHQC_REF_SUPPORT_WRITE) keeps the 8-word
- * loop, which accepts repeated entries, so the vendor baseline is unchanged.
+ * scalar_zb KEM on the K3.
  * The K3's GCC (default -mtune=spacemit-x100) keeps acc[] in stack memory for
  * passes of 16+ words when pre-RA scheduling runs, so it is off for this
  * function. The old loop is in
@@ -264,7 +235,7 @@ void vect_generate_random_support2(shake256_xof_ctx *ctx, uint32_t *support, uin
 #define SUPPORT_STRIPS 12
 /* X(k) for each strip k of a pass. */
 #define SUPPORT_REP(X) X(0) X(1) X(2) X(3) X(4) X(5) X(6) X(7) X(8) X(9) X(10) X(11)
-#elif !defined(HQC_REF_SUPPORT_WRITE)
+#else
 #define SUPPORT_PASS 20
 #if defined(__GNUC__) && !defined(__clang__)
 #define SUPPORT_ATTR __attribute__((optimize("no-schedule-insns")))
@@ -296,7 +267,7 @@ static inline __attribute__((always_inline)) SUPPORT_ATTR void support_pass(uint
 }
 #endif
 
-#if !defined(__riscv_vector) && !defined(HQC_REF_SUPPORT_WRITE)
+#if !defined(__riscv_vector)
 SUPPORT_ATTR
 #endif
 void vect_write_support_to_vector(uint64_t *v, uint32_t *support, uint16_t weight) {
@@ -342,41 +313,13 @@ void vect_write_support_to_vector(uint64_t *v, uint32_t *support, uint16_t weigh
         SUPPORT_REP(SUPPORT_STORE)
 #undef SUPPORT_STORE
     }
-#elif !defined(HQC_REF_SUPPORT_WRITE)
+#else
     size_t i = 0;
     for (; i + SUPPORT_PASS <= VEC_N_SIZE_64; i += SUPPORT_PASS) {
         support_pass(v, support, weight, i, SUPPORT_PASS);
     }
     if (VEC_N_SIZE_64 % SUPPORT_PASS) {            /* public, folds at compile time */
         support_pass(v, support, weight, i, VEC_N_SIZE_64 % SUPPORT_PASS);
-    }
-#else
-    /* scalar_ref: the 8-word loop (accepts repeated entries). */
-    size_t i = 0;
-    for (; i + 8 <= VEC_N_SIZE_64; i += 8) {
-        const uint32_t b = (uint32_t)i << 6;
-        uint64_t acc[8] = {0};
-        for (size_t j = 0; j < weight; j++) {
-            const uint32_t s = support[j];
-            const uint32_t sh = s & 63;
-#pragma GCC unroll 8
-            for (uint32_t k = 0; k < 8; k++) {
-                acc[k] |= (uint64_t)((s ^ (b + 64 * k)) < 64) << sh;
-            }
-        }
-#pragma GCC unroll 8
-        for (size_t k = 0; k < 8; k++) {
-            v[i + k] |= acc[k];
-        }
-    }
-    for (; i < VEC_N_SIZE_64; i++) {
-        uint32_t b = (uint32_t)i << 6;
-        uint64_t a = 0;
-        for (size_t j = 0; j < weight; j++) {
-            uint32_t s = support[j];
-            a |= (uint64_t)((s ^ b) < 64) << (s & 63);
-        }
-        v[i] |= a;
     }
 #endif
 }

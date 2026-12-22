@@ -316,7 +316,7 @@ case "$PLATFORM" in
         SPIKE="${RISCV}/bin/spike"
         SPIKE_RUNNER="${REPO_ROOT}/sim/spike/run.sh"
         ISA="rv64gcv_zbc_zbb_zba_zvbc_zvbb_zvl256b"
-        BENCH_EXPECT_HQC_SCALAR_MARCH="${BENCH_EXPECT_HQC_SCALAR_MARCH:-rv64gc_zbc_zbb_zbs}"
+        BENCH_EXPECT_HQC_SCALAR_MARCH="${BENCH_EXPECT_HQC_SCALAR_MARCH:-rv64gc}"
         export BENCH_EXPECT_HQC_SCALAR_MARCH
         BENCH_TIME="$(date +'%Y-%m-%d_%H-%M')"
         GIT_HASH="$(git rev-parse --short HEAD 2>/dev/null || echo 'unknown')"

@@ -1,7 +1,8 @@
-# date: 2026-12-18 20:55
-# commit: 035d354a
+# date: 2026-12-22 16:34
+# commit: 652d0961
+# Reference = official sources only at rv64gc, -falign-loops=32 (uncommitted tree on 652d0961; experiments/EXP-ref-official/notes.md)
 # Decode variant: ref
 level,op,instructions,codesize
-128,decode,330324,21442
-192,decode,416810,23486
-256,decode,891888,33410
+128,decode,1166216,14220
+192,decode,1578525,17116
+256,decode,3361509,22260
