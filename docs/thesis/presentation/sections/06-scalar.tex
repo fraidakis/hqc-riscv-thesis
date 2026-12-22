@@ -1,12 +1,9 @@
-% src (leaf x38.61): author-confirmed (leaf clmul vs bit-serial, HQC-128)
 % --- 06 Scalar optimization (Zbc clmul) --------------------------------------
 % Slide 1: word-level clmul concept (schoolbook -> word-level leaf).
 % Slide 2: compile-time specialization (static generator + assign-on-first-write),
-%          cumulative scalar polymul speedup. Multi-backend moved to speaker notes.
-% src (headline x101.3): results/reports/summaries/speedups_simulation.md,
-%   Table 1 vect_mul, Spike instret, HQC-128: 18,504,302 -> 182,726 = x101.3.
-% src (assign-on-first-write -21%): results/reports/ablation/
-%   polymul_scalar_zbc.md, transition AC->ACB instret x1.27 (HQC-128).
+%          Comba leaf, cumulative scalar polymul speedup. Multi-backend moved to speaker notes.
+% src (x33.6, x110.5): thesis tab:scalar-ablation, K3 X100 cycles, HQC-128:
+%   4,976,661 -> 148,095 (word-level leaf) -> 45,041 (final Tier 1).
 
 \begin{frame}[fragile]{Tier 1: ο word-level \clmul αντικαθιστά τον bit-serial schoolbook}
   \vspace{0.3em}
@@ -17,7 +14,7 @@
   \vfill
   \begin{center}
     \adjustbox{max width=\linewidth,max totalheight=0.60\textheight,center}{\input{../figures/ch6-polymul/schoolbook-vs-clmul}}\\[0.6em]
-    {\small \pos{\speedup{38.61} \instret} στο \en{leaf kernel} vs \en{bit-serial} (\HQC-128)}
+    {\small \pos{\speedup{33.6} σε κύκλους} στον \en{polymul} με \en{word-level leaf} vs \en{bit-serial} (\HQC-128, K3)}
   \end{center}
   \vfill
   \pdfpcnote{budget ≈75s | exit ≈6:40}
@@ -25,7 +22,7 @@
   \pdfpcnote{- bit-serial: 64 iter/word, predicated shift-XOR του b[j] στο r[i+j], ακριβο}
   \pdfpcnote{- clmul/clmulh: τα δυο μερη r[i+j], r[i+j+1] απευθειας, χωρις βροχο}
   \pdfpcnote{- figure: αριστερα μασκα ανα bit (XOR σε low/high), δεξια clmul/clmulh μαζι}
-  \pdfpcnote{- so-what: ο βροχος 64-bit εξαφανιζεται, >x38 στο leaf}
+  \pdfpcnote{- so-what: ο βροχος 64-bit εξαφανιζεται, x33.6 στον polymul (κυκλοι K3)}
   \pdfpcnote{}
   \pdfpcnote{cut: λεπτομερεια μασκας, πες μονο "loop -> 1 instruction"}
 \end{frame}
@@ -43,10 +40,11 @@
   \pause
   \begin{itemize}
     \item \HL{\en{Assign-on-first-write}}: χωρίς μηδενισμό \en{buffer} ($0 \oplus x = x$)
+    \item \HL{\en{Comba leaf}}: γινόμενα ανά στήλη, λιγότερα \en{loads/stores}
   \end{itemize}
   \vspace{0.2em}
   \begin{block}{Αποτέλεσμα}
-    Σωρευτικά \HL{\speedup{101.3}} \instret σε isolated polymul benchmark (\HQC-128, Tier 1).
+    Σωρευτικά \HL{\speedup{110.5}} σε κύκλους στον \en{polymul} (\HQC-128, Tier 1, K3).
   \end{block}
   \pdfpcnote{budget ≈90s | exit ≈8:10}
   \pdfpcnote{}
@@ -55,7 +53,8 @@
   \pdfpcnote{- ενας generator, τρια backends (zbc/rvv/zvbc), εδω η βαθμωτη Zbc διαδρομη}
   \pdfpcnote{- compiler: full unrolling + constant propagation, μηδεν runtime checks}
   \pdfpcnote{- assign-on-first-write: 0 XOR x = x εξαλειφει το memset}
-  \pdfpcnote{- so-what: σωρευτικα x101.3 μονο με Zbc}
+  \pdfpcnote{- Comba leaf: αθροιση ανα στηλη σε καταχωρητες, x1.40 επιπλεον}
+  \pdfpcnote{- so-what: σωρευτικα x110.5 σε κυκλους μονο με Zbc (Spike instret: x128.3)}
   \pdfpcnote{}
   \pdfpcnote{cut: το multi-backend, παε κατευθειαν στο αποτελεσμα}
 \end{frame}

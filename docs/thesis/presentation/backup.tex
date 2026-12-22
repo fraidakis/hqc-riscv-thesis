@@ -135,77 +135,97 @@
 (~a) & b                  =>  andn   // not+and fused into one op
   \end{lstlisting}
   \begin{itemize}\small
-    \item \pos{Αποτέλεσμα}: ${\approx}$\speedup{1.36} στον πυρήνα \en{Keccak}-$f[1600]$ (μόνο \code{-march}, χωρίς αλλαγή πηγαίου)
+    \item \pos{Αποτέλεσμα}: \speedup{1.69}--\speedup{1.70} στον χρόνο \en{Keccak} του \KEM (K3, \en{GCC}~15.2, χωρίς αλλαγή πηγαίου)
   \end{itemize}
 \end{frame}
 
-\begin{frame}{Παράρτημα: διανυσματοποίηση \en{decode} (\en{RM} FHT $+$ \en{RS})}
+\begin{frame}{Παράρτημα: αποκωδικοποίηση, διανυσματικό \en{RM} και scalar \en{RS}}
+  % src: chapters/07-kernel-optimization.tex :: sec:decode-rvv, sec:decode-scalar
+  \textbf{\en{Reed--Muller} (Tiers 2--3): \HL{μία κωδική λέξη ανά lane}}
   \begin{itemize}\small
-    \item \code{expand\_and\_sum} (bit-extraction): \insn{vid} για shift amounts $[0,\ldots,31]$, \insn{vsrl.vv}$+$\insn{vand} εξάγει \num{32} bits/word (\en{SEW=32}, \en{LMUL=4})
-    \item \code{hadamard} (7-pass FHT): \num{64} butterfly ζεύγη με \insn{vlse16} (strided, byte-stride \num{4}), \num{6} vector εντολές/pass έναντι \num{896} scalar 
-    \item \code{find\_peaks} (argmax): 32-bit κλειδί $|t|\,\|\,(127-i)\,\|\,[t>0]$, μέγιστο με αριθμητική επιλογή και δέντρο \insn{vslidedown}
-    \item \en{RS} Στάδιο~A (syndromes): \en{Horner}, ένα syndrome ανά lane, bit-sliced \GF{2^8} πολλαπλασιασμός με public σταθερές $x\alpha^k$ (
+    \item \num{16} κωδικές λέξεις ανά καταχωρητή (\SEW=16, \LMUL=1), \num{3}/\num{4}/\num{6} ομάδες στα \HQC-128/192/256
+    \item \en{FHT}: \insn{vadd}/\insn{vsub} μεταξύ καταχωρητών, χωρίς ενδιάμεση μνήμη
+    \item Κορυφή ανά lane: σύγκριση $+$ \insn{vmerge}, χωρίς \en{reductions}
+    \item \pos{\speedup{6.7}--\speedup{7.4}} έναντι της πρώτης \RVV έκδοσης (μία λέξη τη φορά)
   \end{itemize}
+  \vspace{0.6em}
+  \textbf{\en{Reed--Solomon} (όλα τα Tiers): \HL{scalar με \Zbc}}
+  \begin{itemize}\small
+    \item Πακεταρισμένες δυνάμεις: ένα \clmul δίνει \num{4} γινόμενα στο \GF{2^8}
+    \item Διόρθωση μόνο στις θέσεις του μηνύματος, \en{Berlekamp--Massey} χωρίς αντιστροφές
+  \end{itemize}
+  \pdfpcnote{- πρώτη RVV έκδοση: διανυσματοποίηση μέσα στη λέξη -> κάθε στάδιο FHT διάβαζε ό,τι μόλις έγραψε το προηγούμενο -> IPC 0.16. Τελική: IPC 0.77.}
+  \pdfpcnote{- χωρίς reductions/vmv.x.s: δεν ανήκουν στη λίστα Zvkt (σταθερός χρόνος)}
+  \pdfpcnote{- γιατί όχι Zvbc στο RS: λίγα και εξαρτημένα γινόμενα. Syndromes HQC-128: Zvbc 2942 κύκλοι, πακεταρισμένα scalar 499.}
 \end{frame}
 
-\begin{frame}{Παράρτημα: βαθμωτή κλιμάκωση ανά στάδιο (\en{ablation}, \instret)}
+\begin{frame}{Παράρτημα: βαθμωτή κλιμάκωση ανά στάδιο (\en{ablation}, κύκλοι)}
   \small
   \begin{center}
   \begin{tabular}{@{}lccc@{}}
     \toprule
-    Στάδιο (\instret) & \HQC-128 & \HQC-192 & \HQC-256 \\
+    Στάδιο (επιτάχυνση) & \HQC-128 & \HQC-192 & \HQC-256 \\
     \midrule
-    A: word-level \clmul & \speedup{38.6} & \speedup{38.4} & \speedup{45.4} \\
-    B: static tree & \speedup{1.99} & \speedup{1.99} & \speedup{2.05} \\
-    C: assign-on-first-write & \speedup{1.27} & \speedup{1.27} & \speedup{1.18} \\
+    A: word-level \clmul & \speedup{33.6} & \speedup{32.9} & \speedup{40.2} \\
+    B: static tree & \speedup{1.69} & \speedup{1.68} & \speedup{1.43} \\
+    C: assign-on-first-write & \speedup{1.39} & \speedup{1.33} & \speedup{1.26} \\
+    D: Comba leaf & \speedup{1.40} & \speedup{1.44} & \speedup{1.74} \\
     \midrule
-    Σωρευτικά & \speedup{97.4} & \speedup{97.3} & \speedup{109.6} \\
+    Σωρευτικά & \speedup{110.5} & \speedup{105.8} & \speedup{126.5} \\
     \bottomrule
   \end{tabular}
   \end{center}
   \vspace{0.3em}
-  \footnotesize Πλατφόρμα: \en{BPI-F3} (\instret ablation), scalar \en{polymul} \HQC-128).
-  % src: results/reports/ablation/polymul_scalar_zbc.md (instret incremental + cumulative)
+  \footnotesize Πλατφόρμα: \en{SpacemiT K3} (\en{X100}), scalar \en{polymul}, \en{median} κύκλων.
+  % src: thesis tab:scalar-ablation (results/hardware/k3/benchmarks/components/poly_mul/)
 \end{frame}
 
 \begin{frame}{Παράρτημα: γιατί το \en{threshold} $T=16$ (και όχι $32/64$)}
   \begin{itemize}
-    \item Το $T=16$ ταιριάζει το \VLMAX{} ($\VLEN{}=256$, \code{LMUL=m4}): ο leaf καλύπτει ακριβώς μία vector iteration
-    \item Αύξηση $T$ αυξάνει τετραγωνικά τα γινόμενα ανά leaf ($T^2$ αντί $(T/2)^2\times3$), ακυρώνοντας ένα επίπεδο Karatsuba
+    \item Μεγαλύτερο $T$ $\Rightarrow$ περισσότερα γινόμενα: ένα leaf κοστίζει $T^2$, ένα ακόμη επίπεδο Karatsuba $3\,(T/2)^2$
+    \item Στο Tier~3 δύο από τα τρία leaves κάθε κόμβου βάσης είναι scalar: δεν ωφελούνται από το \VLEN
   \end{itemize}
   \vspace{0.2em}
   \begin{center}
   \small
-  \begin{tabular}{@{}lrr@{}}
+  % src: chapters/06-polymul-optimization.tex :: ssec:leaf-vlen-tradeoff (argument). Counts computed from
+  %   the recursion n -> 2 ceil(n/2) + 1 floor(n/2) down to n <= T, n^2 products per leaf, n = 277 words.
+  \begin{tabular}{@{}lrrr@{}}
     \toprule
-    $T$ & median \instret & $\Delta$ vs $T=16$ \\
+    $T$ & Φύλλα & Γινόμενα $64\times64$ & $\Delta$ vs $T=16$ \\
     \midrule
-    \textbf{16} & \textbf{\num{354187}} & (βάση) \\
-    32 & \num{365221} & \con{+\pct{3.1}} \\
-    64 & \num{428584} & \con{+\pct{21.0}} \\
-    128 & \num{540060} & \con{+\pct{52.5}} \\
+    \textbf{16} & \textbf{\num{243}} & \textbf{\num{19054}} & (βάση) \\
+    32 & \num{81} & \num{24949} & \con{+\pct{30.9}} \\
+    64 & \num{27} & \num{32730} & \con{+\pct{71.8}} \\
+    128 & \num{9} & \num{43405} & \con{+\pct{127.8}} \\
     \bottomrule
   \end{tabular}
   \end{center}
   \vspace{0.2em}
+  \footnotesize Υπολογισμός από το δέντρο αναδρομής, \HQC-128 ($n=\num{277}$ \en{words}). Όχι μέτρηση χρόνου.
+  \pdfpcnote{- T=16 -> leaves 8/9 words (HQC-128/192), 14/15 (HQC-256). HQC-192/256: T=32 -> +31.9/+32.1 τοις εκατό γινόμενα.}
+  \pdfpcnote{- Q: γιατί όχι μικρότερο; T=8 -> 16 τοις εκατό λιγότερα γινόμενα, αλλά 655 αντί 243 φύλλα και ένα ακόμη επίπεδο ανασύνθεσης. T=16 είναι και η τιμή του κώδικα αναφοράς.}
 \end{frame}
 
-\begin{frame}{Παράρτημα: πλήρης πίνακας επιταχύνσεων \en{KEM} (\instret)}
+\begin{frame}{Παράρτημα: πλήρης πίνακας επιταχύνσεων \en{KEM}}
   \small
   \begin{center}
-  \begin{tabular}{lccc}
+  % src: thesis tab:hw-kem, tab:kem-results, tab:hw-spike-prediction, tab:microbench-polymul
+  \begin{tabular}{lcccccc}
     \toprule
-    & Tier 1 & Tier 2 & Tier 3 \\
+    & \multicolumn{3}{c}{Κύκλοι (K3)} & \multicolumn{3}{c}{\instret (\en{Spike})} \\
+    \cmidrule(lr){2-4}\cmidrule(l){5-7}
+    & Tier 1 & Tier 2 & Tier 3 & Tier 1 & Tier 2 & Tier 3 \\
     \midrule
-    \HQC-128 & \speedup{35.0} & \speedup{55.9} & \speedup{75.9} \\
-    \HQC-192 & \speedup{46.9} & \speedup{72.3} & \speedup{107.0} \\
-    \HQC-256 & \speedup{60.1} & \speedup{86.9} & \speedup{163.8} \\
+    \HQC-128 & \speedup{38.8} & \speedup{53.5} & \speedup{56.8} & \speedup{41.5} & \speedup{71.6} & \speedup{80.7} \\
+    \HQC-192 & \speedup{45.8} & \speedup{63.9} & \speedup{68.6} & \speedup{50.4} & \speedup{88.3} & \speedup{102.9} \\
+    \HQC-256 & \speedup{57.6} & \speedup{82.7} & \speedup{87.0} & \speedup{62.2} & \speedup{88.3} & \speedup{125.2} \\
     \bottomrule
   \end{tabular}
   \end{center}
   \vspace{0.4em}
-  \footnotesize \en{polymul} (\HQC-128): \speedup{101.3}/\speedup{124.6}/\speedup{264.1}.
-  \HQC-256: \speedup{110.2}/\speedup{133.4}/\speedup{436.5}.
+  \footnotesize \en{polymul} σε κύκλους (Tiers 1/2/3), \HQC-128: \speedup{110.5}/\speedup{115.5}/\speedup{132.2},
+  \HQC-256: \speedup{126.5}/\speedup{141.6}/\speedup{156.6}.
 \end{frame}
 
 \begin{frame}{Παράρτημα: \en{Keccak} \& αποκωδικοποίηση}
@@ -215,73 +235,82 @@
     \toprule
     Επιτάχυνση & \HQC-128 & \HQC-192 & \HQC-256 \\
     \midrule
-    \en{Keccak} & \speedup{1.36} & \speedup{1.36} & \speedup{1.36} \\
-    \en{Decode} & \speedup{14.3} & \speedup{15.9} & \speedup{13.2} \\
-    \bottomrule
-  \end{tabular}
-  \end{center}
-\end{frame}
-
-\begin{frame}{Παράρτημα: υλικό (BPI-F3, \HQC-128)}
-  \small
-  \begin{center}
-  \begin{tabular}{lcc}
-    \toprule
-    & scalar (\Zbc) & vector (\RVV) \\
-    \midrule
-    \en{polymul} & \speedup{95.0} & \speedup{95.3} \\
-    Πλήρες \en{KEM} & \speedup{37.5} & \speedup{45.9} \\
+    \en{Keccak} (Tiers 1--3) & \speedup{2.73} & \speedup{2.76} & \speedup{2.79} \\
+    \en{Decode} (Tier 1) & \speedup{4.85} & \speedup{5.04} & \speedup{6.34} \\
+    \en{Decode} (Tiers 2--3) & \speedup{20.3} & \speedup{20.4} & \speedup{22.1} \\
     \bottomrule
   \end{tabular}
   \end{center}
   \par\vspace{0.3em}
-  \footnotesize \en{IPC}$\approx 1.49$, ο \instret υπερεκτιμά τους κύκλους κατά ${\approx}$\pct{50}.
+  \footnotesize Κύκλοι στο K3. \en{Keccak}: χρόνος μέσα στο \KEM.
+  % src: results/hardware/k3/attribution/keccak-steps-kem.md, thesis tab:decode-summary
+\end{frame}
+
+\begin{frame}{Παράρτημα: υλικό (\en{SpacemiT K3}, \HQC-128)}
+  \small
+  \begin{center}
+  % src: thesis tab:hw-kem, tab:hw-ipc, tab:hw-spike-prediction(-levels)
+  \begin{tabular}{lccc}
+    \toprule
+    & Tier 1 (\Zbc) & Tier 2 (\RVV) & Tier 3 (\Zvbc) \\
+    \midrule
+    \en{polymul} & \speedup{110.5} & \speedup{115.5} & \speedup{132.2} \\
+    Πλήρες \en{KEM} & \speedup{38.8} & \speedup{53.5} & \speedup{56.8} \\
+    \en{IPC} (\en{KEM}) & \num{3.08} & \num{2.79} & \num{2.62} \\
+    \en{K3/Spike} (\en{KEM}) & \num{0.93} & \num{0.75} & \num{0.70} \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \par\vspace{0.3em}
+  \footnotesize Υλοποίηση αναφοράς: \en{IPC} \num{3.73}. Το \instret υπερεκτιμά το κέρδος, κυρίως στον διανυσματικό κώδικα.
 \end{frame}
 
 \begin{frame}{Παράρτημα: επικυρωμένο ISA vs custom hardware (kernel-level)}
   \centering
   \resizebox{\linewidth}{!}{\input{../figures/ch9-discussion/ratified-vs-custom-hw-table}}
   % src: figures/ch9-discussion/ratified-vs-custom-hw-table.tex
-  \pdfpcnote{Q alles RISC-V ergasies: TYRCA/Seo ftanoun x100+ se kernel ALLA me tightly-coupled custom ISE. Emeis: x95 poly-mul me MONO ratified Zbc/Zvbc, xoris custom silicon -> pio portable/maintainable.}
+  \pdfpcnote{Q alles RISC-V ergasies: TYRCA/Seo ftanoun x100+ se kernel ALLA me tightly-coupled custom ISE. Emeis: x132 poly-mul (kykloi K3, Tier 3) me MONO ratified Zbc/Zvbc, xoris custom silicon -> pio portable/maintainable.}
 \end{frame}
 
-\begin{frame}{Ευρύτερο \VLEN αποδίδει ελάχιστα: το κρίσιμο κλάσμα είναι οριακό}
-  \HL{Μόνο $\approx\pct{3}$ του \KEM κλιμακώνει με ευρύτερο \VLEN.}
+\begin{frame}{Παράρτημα: ευρύτερο \VLEN, κέρδος πολύ μικρότερο του αναλογικού}
+  \HL{\VLEN \num{256} $\to$ \num{512}: μόνο \pct{5}--\pct{11} λιγότεροι κύκλοι στο \KEM (\en{gem5}).}
   \begin{columns}[c,onlytextwidth]
-    \begin{column}{0.48\textwidth}
+    \begin{column}{0.45\textwidth}
       \footnotesize
       \begin{itemize}
-        \item Στο \VLEN$=\num{2048}$: Tier~3 $-\pct{2.6}$ (\HQC-256), Tier~2 $<\pct{1.7}$.
-        \item Κυριαρχεί scalar εργασία (\en{Keccak}/\Zbb $\approx\pct{56.5}$).
-        \item \code{vclmul\_leaf} κορεσμένο ($n=\num{16}$, $\VLMAX \ge n$).
-        \item Μόνο Karatsuba (VLA strip-mining, $\approx\pct{2.9}$) κλιμακώνει.
+        \item Στα \num{512} bits: Tier~2 $-\pct{5.0}$ έως $-\pct{7.7}$, Tier~3 $-\pct{7.2}$ έως $-\pct{11.3}$
+        \item \en{Keccak} scalar: \pct{21}--\pct{35} των κύκλων του Tier~3, \con{καμία αλλαγή}
+        \item Δειγματοληψία: κλιμακώνει περισσότερο, αλλά είναι μόνο \pct{15}--\pct{16}
+        \item Στα \num{128} bits: Tier~3 $+\pct{17}$/$+\pct{21}$ (\HQC-128/192), \con{$+\pct{90}$} στο \HQC-256 (\en{spills})
       \end{itemize}
     \end{column}
     \begin{column}{0.52\textwidth}
       \centering
-      \tikzsetnextfilename{pres-backup-vlen-budget-hbar}
+      \tikzsetnextfilename{pres-backup-vlen-components-512}
       \begin{tikzpicture}
       \begin{axis}[
-        width=\linewidth, height=5.0cm,
-        xbar stacked, bar width=11pt,
-        symbolic y coords={Other,Decode,Keccak,Polymul},
-        ytick=data, xmin=0, xmax=60, xtick={0,20,40,60},
-        xlabel={Ποσοστό \instret (\%)},
-        legend style={at={(0.5,-0.30)}, anchor=north, legend columns=1,
+        width=0.9\linewidth, height=5.4cm,
+        xbar, bar width=6pt,
+        symbolic y coords={Other,Keccak,Sampling,Polymul},
+        ytick=data, xmin=0, xmax=1.15, xtick={0,0.25,0.5,0.75,1},
+        xlabel={Tier 3: κύκλοι στα 512 / 256 bits},
+        nodes near coords, every node near coord/.append style={font=\tiny,
+          /pgf/number format/.cd, fixed, fixed zerofill, precision=2},
+        legend style={at={(0.5,-0.30)}, anchor=north, legend columns=2,
                       font=\scriptsize, draw=none},
         every axis plot/.append style={draw=none},
-        enlarge y limits=0.22,
+        enlarge y limits=0.18, reverse legend,
       ]
-      \addplot[fill=green!50!black,fill opacity=0.75] coordinates {(2.9,Polymul) (0,Keccak) (0.1,Decode) (0,Other)};
-      \addlegendentry{Κλιμακώνει με \VLEN}
-      \addplot[fill=blue!60,fill opacity=0.75] coordinates {(15.6,Polymul) (0,Keccak) (1.6,Decode) (0,Other)};
-      \addlegendentry{Σταθερό (vectorized)}
-      \addplot[fill=gray!50] coordinates {(10.1,Polymul) (56.5,Keccak) (5.3,Decode) (8.0,Other)};
-      \addlegendentry{Scalar / μη κλιμακούμενο}
+      \addplot[fill=blue!60,fill opacity=0.75,text opacity=1] coordinates {(0.90,Polymul) (0.63,Sampling) (1.00,Keccak) (0.97,Other)};
+      \addlegendentry{HQC-256}
+      \addplot[fill=green!50!black,fill opacity=0.75,text opacity=1] coordinates {(0.91,Polymul) (0.81,Sampling) (1.00,Keccak) (0.94,Other)};
+      \addlegendentry{HQC-128}
       \end{axis}
       \end{tikzpicture}
-      % src: results/simulation/profiling/hotspots/vector_Zvk/hotspots_kem_L128_vector-zvk_latest.csv (commit bdd9cf4)
+      % src: figures/ch8-results/{vlen-gem5-table,vlen-gem5-components-table}.tex (gem5 O3 4-wide, Tier 3)
     \end{column}
   \end{columns}
-  \pdfpcnote{HQC-128, Tier3, VLEN=256: scalable 3.0\% / fixed-vec 17.2\% / scalar 79.9\%. Horizontal layout -> kernel labels no overlap.}
+  \pdfpcnote{- gem5 O3 4-wide, Tier 3 χωρίς Zvbb (δεν την υλοποιεί το gem5). Το μοντέλο έχει datapath εύρους VLEN -> οι τιμές στα 512 bits είναι άνω όριο.}
+  \pdfpcnote{- Spike: 256 -> 512 αφαιρεί 4--7 τοις εκατό των εντολών, πέρα από τα 1024 το κέρδος σχεδόν μηδενίζεται (Tier 2: 0.2--1.8 τοις εκατό).}
+  \pdfpcnote{- 128 bits, HQC-256: οι γραμμές 16 words θέλουν LMUL=8 -> 4 ομάδες καταχωρητών -> spills, polymul x2.41. Τα σχήματα του Tier 3 είναι για VLEN >= 256.}
 \end{frame}

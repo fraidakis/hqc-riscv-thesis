@@ -2,8 +2,8 @@
 \begin{frame}{Συμπεράσματα, περιορισμοί \& μελλοντική εργασία}
   \textbf{Συμπεράσματα}
   \begin{enumerate}
-    \item \HL{Πρώτη πλήρης υλοποίηση του \HQC σε RISC-V} με επεκτάσεις \en{ISA}
-    \item Επιτάχυνση \KEM \HL{\speedup{76}} (\HQC-128) έως \HL{\speedup{164}} (\HQC-256) σε \instret
+    \item \HL{Πρώτη υλοποίηση του \HQC που αξιοποιεί \RVV και \Zvbc}, σε καθαρό λογισμικό, μόνο με επικυρωμένες επεκτάσεις
+    \item Επιτάχυνση \KEM \HL{\speedup{57}} (\HQC-128) έως \HL{\speedup{87}} (\HQC-256) σε κύκλους στο K3
   \end{enumerate}
   \vspace{0.8em}
   {\color{gray!45}\hrule}
@@ -13,14 +13,14 @@
     \begin{column}{0.5\textwidth}
       \textbf{Περιορισμοί}
       \begin{itemize}
-        \item Tier 3 (\Zvbc/\Zvbb): μόνο σε Spike, όχι μετρήσεις σε κύκλους
+        \item Μία πλατφόρμα \en{hardware}: πυρήνας \en{X100}, \VLEN=256
         \item \en{Keccak floor}: άνω όριο χωρίς την εντολή \code{vkeccak.vi}
       \end{itemize}
     \end{column}
     \begin{column}{0.5\textwidth}
       \textbf{Μελλοντική εργασία}
       \begin{itemize}
-        \item Tier~3 σε \en{hardware}: \en{SpacemiT K3} (\Zvbc, Μάιος 2026)
+        \item Μετρήσεις σε \en{silicon} με άλλο \VLEN
         \item Ενσωμάτωση \code{vkeccak.vi} (\en{RVS-2360})
       \end{itemize}
     \end{column}

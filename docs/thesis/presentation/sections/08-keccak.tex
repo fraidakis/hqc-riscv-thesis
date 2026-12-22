@@ -1,11 +1,14 @@
 % --- 08 Keccak & decode ------------------------------------------------------
+% src: results/hardware/k3/attribution/keccak-steps-kem.md (Keccak time inside the KEM, HQC-128);
+%   thesis tab:keccak-vector-k3 (cycles per permutation call on the K3 X100);
+%   thesis tab:decode-summary (K3 X100 cycles, HQC-128: 424,997 / 20,917).
 \begin{frame}{Οι δύο εναπομείναντες πυρήνες: \en{Keccak} (scalar \Zbb) \& \en{decode} (\RVV)}
   \begin{columns}[T]
     \begin{column}{0.50\textwidth}
       \textbf{\en{Keccak}-$f[1600]$}
       \begin{itemize}\small
-        \item \HL{Scalar \Zbb idiom recognition}: \rori, \insn{andn} \enspace$\Rightarrow$\enspace \speedup{1.36}
-        \item \con{Παράδοξο RVV}: \en{LMUL=8} \con{πιο αργό} από scalar: \num{4} register groups $\Rightarrow$ \con{spills} $+$ κόστος \insn{vrgather.vv} \con{${\sim}$τετραγωνικό με} \en{LMUL}
+        \item \HL{Scalar \Zbb idiom recognition}: \rori, \insn{andn} \enspace$\Rightarrow$\enspace \speedup{1.69}, τελικά \HL{\speedup{2.73}} με \en{absorb/squeeze} ανά λέξη
+        \item \con{Παράδοξο RVV}: μία διανυσματική μετάθεση κοστίζει \con{\num{6213}} κύκλους (\num{3559} με \Zvbb), έναντι \pos{\num{1111}} της scalar
         \item \pos{Ουσιαστική λύση}: αφιερωμένη εντολή \en{HW} (\en{RISC-V PQC}, v1.0 στόχος 31/12/2026)
       \end{itemize}
     \end{column}
@@ -14,17 +17,18 @@
       \begin{itemize}\small
         \item \en{Tier 1} scalar: \code{gf\_mul} $\to$ ένα \clmul
         \item \en{RM} \en{FHT}: διανυσματικά \RVV βήματα
-        \item \en{RS} επί του \GF{2^8} με \vclmul (\Zvbc)
-        \item Έναντι βαθμωτής \en{ref.} \enspace$\Rightarrow$\enspace \HL{\speedup{14.3}}
+        \item \en{RS} επί του \GF{2^8}: scalar \clmul, ίδιος σε όλα τα Tiers
+        \item Έναντι βαθμωτής \en{ref.} \enspace$\Rightarrow$\enspace \HL{\speedup{20.3}} (Tiers 2--3)
       \end{itemize}
     \end{column}
   \end{columns}
   \pdfpcnote{budget 75s}
   \pdfpcnote{}
   \pdfpcnote{- Keccak: το idiom recognition (rori/andn) φτάνει ήδη το βέλτιστο scalar. Vectorization = τεκμηριωμένο αρνητικό αποτέλεσμα, όχι παράλειψη.}
-  \pdfpcnote{- LMUL=8 βραδύτερη: 4 μόνο register groups -> spills/γύρο + vrgather.vv ~τετραγωνικό στο LMUL. Δρόμος: αφιερωμένη εντολή HW (ολόκληρη μετάθεση σε μία εντολή).}
-  \pdfpcnote{- Q: μεταφορές μία φορά πριν/μετά; Όχι: 4 fused βήματα στενά συζευγμένα, καθένα διαφορετικό cross-lane pattern -> hybrid = per-element μεταφορές μέσα στη ροή. Πλήρως vector = ακριβά shuffles στα ρ/π/χ.}
-  \pdfpcnote{- Decode: x14.3 = RM (FHT/RVV) + RS (Zvbc). Αν ρωτηθώ, backup με ανάλυση ανά βήμα.}
+  \pdfpcnote{- Γιατί χάνει το RVV (X100): logic ops 1/κύκλο, shifts και vror κρατούν τη μονάδα 2 κύκλους. Βασική RVV: περίπου 212 εντολές/γύρο έναντι 130 scalar με IPC 3.4. Όριο = ρυθμός της διανυσματικής μονάδας.}
+  \pdfpcnote{- Q: πολλές καταστάσεις μαζί; Ίδιο κόστος για 1--4. Ανά κατάσταση: 2 καταστάσεις x2.80 (Zvbb x1.60) πιο αργά, μόνο 4 με Zvbb κερδίζουν (890 κύκλοι, x0.80). Οι ροές του HQC είναι όμως άνισες -> μέγιστο κέρδος κάτω από 1 τοις εκατό του KEM.}
+  \pdfpcnote{- Q: hybrid (1 scalar + 1 vector κατάσταση); x3.02 Tier 2, x1.66 Tier 3, πιο αργό. Δρόμος: αφιερωμένη εντολή HW.}
+  \pdfpcnote{- Decode (κύκλοι K3, HQC-128): Tier 1 x4.9, Tiers 2--3 x20.3 = RM (FHT/RVV) + RS (scalar clmul). Η Zvbc δεν βοήθησε στο RS: λίγα και εξαρτημένα γινόμενα. Αν ρωτηθώ, backup με ανάλυση ανά βήμα.}
   \pdfpcnote{}
-  \pdfpcnote{cut: αν καθυστερώ, μόνο τα δύο headline (x1.36, x14.3).}
+  \pdfpcnote{cut: αν καθυστερώ, μόνο τα δύο headline (x2.73, x20.3, κύκλοι K3).}
 \end{frame}

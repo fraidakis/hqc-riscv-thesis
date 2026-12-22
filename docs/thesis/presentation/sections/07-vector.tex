@@ -21,17 +21,17 @@
   \vspace{0.3em}
   \pause
   \begin{itemize}
-    \item Σε \VLEN{}=256, \code{LMUL=m4}: \HL{VLMAX $= T = 16$}, αρκεί ένα vector iteration ανά $i$
-    \item \textbf{Αποτέλεσμα:} \HL{\speedup{264}} στον πυρήνα πολ/σμού (\HQC-128, Tier 3)
+    \item Οι κατώτεροι κόμβοι μοιράζουν τα γινόμενα: \HL{\vclmul{} και scalar \clmul{} ταυτόχρονα}
+    \item \textbf{Αποτέλεσμα:} \HL{\speedup{132}} σε κύκλους στον πολ/σμό (\HQC-128, Tier 3, K3)
   \end{itemize}
   \pdfpcnote{Tier 2: ο κρίσιμος βρόχος ανασύνθεσης περνά από scalar XOR σε vxor.vv, γραμμικό κόστος. Ο leaf clmul/clmulh (O(n^2)) ήταν ήδη ο κυρίαρχος όρος, όχι κάτι που εμφανίζεται μετά το Tier 2.}
-  \pdfpcnote{.vx μορφή: για κάθε i, το scalar a[i] πολλαπλασιάζεται carry-less με ολόκληρο τον πίνακα b[0..n-1]. Σε VLMAX=16=T ο inner j-loop γίνεται μία iteration, μηδενίζοντας τον scalar inner loop.}
-  \pdfpcnote{264 = polymul HQC-128 Tier 3 (σωρευτικά vs scalar_ref). Το HQC-256 (x436) πάει στο results slide.}
+  \pdfpcnote{.vx μορφή: για κάθε i, το scalar a[i] πολλαπλασιάζεται carry-less με ολόκληρο τον πίνακα b[0..n-1]. Κάθε γραμμή 8 ή 16 words χωρά σε μία εντολή (LMUL ανάλογα με τη γραμμή).}
+  \pdfpcnote{132 = polymul HQC-128 Tier 3 σε κύκλους K3 (4,976,661 / 37,637, vs επίσημη υλοποίηση αναφοράς). Spike instret: x204. Το HQC-256 (x157) πάει στο results slide.}
 \end{frame}
 
-\begin{frame}{Μετά την βελτιστοποίηση: \HL{\en{Keccak}} γίνεται το νέο \en{Amdahl} floor (\pct{49.2})}
+\begin{frame}{Μετά τη βελτιστοποίηση: ο \HL{\en{Keccak}} φτάνει το \pct{31} των κύκλων}
   \pdfpcnote{budget ≈45s}
-  \HL{Ο πολ/σμός (αρχικά ${\approx}$\pct{97}) υποχωρεί σε ${\approx}$\pct{33} (Tier 1) $\to$ ${\approx}$\pct{22} (Tier 3). Κυρίαρχο πλέον το \en{Keccak}.}
+  \HL{Ο πολ/σμός (αρχικά ${\approx}$\pct{94}) υποχωρεί σε ${\approx}$\pct{33} (Tier 1) και ${\approx}$\pct{40} (Tier 3). Κάθε άλλος πυρήνας πλέον μετράει.}
   \vspace{0.3em}
   \begin{columns}[T,onlytextwidth]
     \begin{column}{0.5\textwidth}
@@ -43,6 +43,7 @@
       \resizebox{0.9\linewidth}{!}{\input{../figures/ch6-polymul/pie-vector-zvk}}
     \end{column}
   \end{columns}
-  % src: figures/ch6-polymul/{pie-scalar-zb,pie-vector-zvk}.tex (HQC-128 instret profile)
-  \pdfpcnote{Scalar Zb (Tier 1): polymul 32.7, Keccak 33.7, decode 15.3, other 18.2. Vector Zvk (Tier 3): polymul 21.8, Keccak 49.2, decode 24.0, other 5.1. Αυτό αιτιολογεί γιατί τα επόμενα βήματα στοχεύουν Keccak/decode.}
+  % src: figures/ch6-polymul/{pie-scalar-zb,pie-vector-zvk}.tex (HQC-128, share of the KEM cycles on the K3 X100);
+  %   baseline share: thesis tab:kem-split-shares
+  \pdfpcnote{Κύκλοι K3. Tier 1: polymul 32.9, sampling 28.7, Keccak 21.2, decode 11.1, other 6.1. Tier 3: polymul 40.2, Keccak 31.2, sampling 17.0, decode 3.8, other 7.8. Το μερίδιο του polymul ανεβαίνει στο Tier 3 επειδή μικραίνουν decode και sampling. Ο Keccak μένει scalar σε όλα τα tiers.}
 \end{frame}

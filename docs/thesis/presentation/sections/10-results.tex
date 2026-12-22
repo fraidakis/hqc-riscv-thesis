@@ -1,7 +1,10 @@
 % Variant of 10-results.tex — INFORMATION-SCOPE (I) + LAYOUT (L=_tablefocus): table-only, plot dropped.
 % Message = exact numbers; kernel-multiplier line promoted into the table body.
-% Data/provenance unchanged: results/reports/summaries/speedups_simulation.md
-\begin{frame}{Το πλήρες \KEM επιταχύνεται \HL{\speedup{76}} (\en{HQC-128}) έως \HL{\speedup{164}} (\en{HQC-256})}
+% src: thesis tab:hw-kem, tab:kem-results (KEM totals), tab:microbench-polymul;
+%   K3: results/hardware/k3/attribution/{final-1a7f95f8,ref-official}.md and
+%   results/hardware/k3/benchmarks/components/poly_mul/; Spike: results/simulation/benchmarks/.
+% Baseline = official HQC v5.0.0 sources at rv64gc.
+\begin{frame}{Το πλήρες \KEM επιταχύνεται \HL{\speedup{57}} (\en{HQC-128}) έως \HL{\speedup{87}} (\en{HQC-256})}
   \pdfpcnote{budget ≈60s}
   \begin{center}\small
     \HL{Η επιτάχυνση κλιμακώνεται με το επίπεδο ασφάλειας.}
@@ -9,18 +12,20 @@
   \vspace{0.6em}
   \begin{center}
     \renewcommand{\arraystretch}{1.25}\normalsize
-    \begin{tabular}{@{}lcc@{}}
+    \begin{tabular}{@{}lcccc@{}}
       \toprule
-      Tier & \HQC-128 & \HQC-256 \\
+      & \multicolumn{2}{c}{Κύκλοι (K3)} & \multicolumn{2}{c}{\instret (\en{Spike})} \\
+      \cmidrule(lr){2-3}\cmidrule(l){4-5}
+      Tier & \HQC-128 & \HQC-256 & \HQC-128 & \HQC-256 \\
       \midrule
-      1, scalar (\Zbc)    & \speedup{35.0}      & \speedup{60.1} \\
-      2, \RVV               & \speedup{55.9}      & \speedup{86.9} \\
-      3, \en{vector-crypto} & \HL{\speedup{75.9}} & \HL{\speedup{163.8}} \\
+      1, scalar (\Zbc)    & \speedup{38.8}      & \speedup{57.6} & \speedup{41.5} & \speedup{62.2} \\
+      2, \RVV               & \speedup{53.5}      & \speedup{82.7} & \speedup{71.6} & \speedup{88.3} \\
+      3, \en{vector-crypto} & \HL{\speedup{56.8}} & \HL{\speedup{87.0}} & \speedup{80.7} & \speedup{125.2} \\
       \midrule
-      Isolated polymul (Tier 3) & \HL{\speedup{264}} & \HL{\speedup{436}} \\
+      Isolated polymul (Tier 3) & \HL{\speedup{132.2}} & \HL{\speedup{156.6}} & \speedup{204.2} & \speedup{223.6} \\
       \bottomrule
     \end{tabular}
   \end{center}
   \vspace{0.4em}
-  {\footnotesize\centering Έναντι υλοποίησης αναφοράς \HQC, \en{Spike} \instret.\par}
+  {\footnotesize\centering Έναντι της επίσημης υλοποίησης αναφοράς \HQC (\en{v5.0.0}, \en{rv64gc}).\par}
 \end{frame}

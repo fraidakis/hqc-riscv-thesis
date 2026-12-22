@@ -1,27 +1,27 @@
 % Variant of 11-hardware.tex — LAYOUT (L=_bigfact) + INFORMATION-SCOPE (I):
 %   δύο κυρίαρχα big-fact ratio (regime dichotomy)· absolute speedups demoted/dropped.
-% Data/provenance unchanged: chapters/08-results.tex :: tab:hw-spike-prediction-levels
+% src: chapters/08-results.tex :: tab:hw-spike-prediction-levels (full KEM, three levels)
 \begin{frame}{Το \instret προβλέπει \pos{αξιόπιστα} το scalar, \con{αισιόδοξα} το vector}
   \vspace{0.4em}
   \begin{columns}[T,onlytextwidth]
     \begin{column}{0.5\textwidth}
       \centering
       {\large\pos{\textbf{Scalar (Tier~1)}}}\\[0.3em]
-      {\Huge\pos{\num{1.07}--\num{1.10}}}\\[0.2em]
+      {\Huge\pos{\num{0.91}--\num{0.93}}}\\[0.2em]
       {\footnotesize λόγος speedup \en{HW/Spike}}\\[0.6em]
-      \pos{\en{HW} $>$ πρόβλεψη}
+      \pos{\en{HW} $\approx$ πρόβλεψη}
     \end{column}
     \begin{column}{0.5\textwidth}
       \centering
-      {\large\con{\textbf{Vector (Tier~2)}}}\\[0.3em]
-      {\Huge\con{\num{0.82}--\num{0.90}}}\\[0.2em]
+      {\large\con{\textbf{Vector (Tier~3)}}}\\[0.3em]
+      {\Huge\con{\num{0.67}--\num{0.70}}}\\[0.2em]
       {\footnotesize λόγος \en{HW/Spike}}\\[0.6em]
-      \con{\en{HW} $<$ πρόβλεψη}
+      \con{\en{HW} $\ll$ πρόβλεψη}
     \end{column}
   \end{columns}
   \vspace{0.8em}
   \begin{center}\footnotesize
-    Πλήρες \KEM, \en{BPI-F3} (\en{SpacemiT X60}, \en{VLEN}$=$256).
+    Πλήρες \KEM, \HQC-128/192/256, \en{SpacemiT K3} (\en{X100}, \en{VLEN}$=$256).
   \end{center}
-  \pdfpcnote{Bigfact variant: δυο καθεστωτα. Scalar 1.07-1.10 (HW ξεπερνα). Vector 0.82-0.90 (Spike overpredicts, penalties). Οι absolute speedups ειναι στο table/fulldata variant.}
+  \pdfpcnote{Bigfact variant: δυο καθεστωτα. Scalar 0.91-0.93 (ο bit-serial κωδικας αναφορας εχει IPC 3.77, οι στηλες Comba 3.25). Vector Tier 3 0.67-0.70 (Spike overpredicts: το IPC πεφτει στο 2.6). Tier 2: 0.75 / 0.72 / 0.94, το HQC-256 λογω του compiler του Spike.}
 \end{frame}
