@@ -605,10 +605,10 @@ I/O/μνήμη λειτουργίες). Η μείωση του \Encaps \instret 
 idiom recognition (\cf \cref{ssec:idiom-recognition}): ο μεταγλωττιστής
 αναγνωρίζει αυτόματα C idioms και εκπέμπει εξειδικευμένες εντολές χωρίς
 αλλαγή πηγαίου κώδικα. Αρκεί η αντίστοιχη extension να είναι δηλωμένη
-στο \code{-march} flag. Δύο extensions αξιολογήθηκαν συστηματικά μέσω
-ablation: η \ext{Zba} (address generation) και η \ext{Zbs} (single-bit
-operations). Παρουσιάζονται ο μηχανισμός εφαρμογής σε κάθε περίπτωση και
-η ερμηνεία της ασυμμετρικής επίπτωσης μεταξύ tiers. Τα πλήρη
+στο \code{-march} flag. Παρουσιάζεται πρώτα η \ext{Zba}
+(address generation), που υιοθετήθηκε στα vector variants, με τον μηχανισμό
+εφαρμογής της και την ερμηνεία της ασυμμετρικής επίπτωσης μεταξύ tiers, και
+έπειτα οι extensions που απορρίφθηκαν. Τα πλήρη
 ποσοτικά αποτελέσματα ablation παρουσιάζονται στην~\cref{sec:isa-ablation}.
 
 %% --------------------------------------------------------------------------
@@ -689,85 +689,12 @@ extension στο RVA22U64 profile. Η ενεργοποίησή της δεν ε�
 processor.
 
 %% --------------------------------------------------------------------------
-\subsection{\ext{Zbs} Single-Bit Operations: \insn{bset}/\insn{bclr}/\insn{bext}}
-\label{ssec:zbs-single-bit}
-
-Η \ext{Zbs} παρέχει εντολές μονού bit: \insn{bset} (set bit),
-\insn{bclr} (clear bit), \insn{bext} (extract bit), \insn{binv} (invert
-bit). Ο μεταγλωττιστής αναγνωρίζει αυτόματα το C pattern
-\code{x |= (1ULL << pos)} και εκπέμπει μία μόνο εντολή \insn{bset}, αντί
-τριών (load immediate, shift, OR), βλ.~\cref{fig:zbs-disasm}.
-
-\begin{figure}[htbp]
-  \input{figures/ch7-kernels/zbs-disassembly-comparison}
-  \caption{Bit-set operation χωρίς και με \ext{Zbs}. Η εντολή \insn{bset}
-           αντικαθιστά τρεις scalar εντολές (\insn{li}~+~\insn{sll}~+~\insn{or}),
-           μειώνοντας το loop body κατά \num{2} εντολές ανά iteration.}
-  \label{fig:zbs-disasm}
-\end{figure}
-
-\paragraph{Εφαρμογή στον \HQC κώδικα.}
-Η κύρια θέση εμφάνισης είναι η συνάρτηση scatter
-(βλ.~\cref{ssec:scatter}), η οποία τοποθετεί \code{weight} bits σε
-συγκεκριμένες θέσεις ενός πολυωνυμικού bit-vector:
-%
-\begin{lstlisting}[language=C, basicstyle=\small\ttfamily]
-for (size_t i = 0; i < weight; i++) {
-    uint32_t word_idx = support[i] >> 6;
-    uint32_t bit_pos  = support[i] & 0x3f;
-    v[word_idx] |= (UINT64_C(1) << bit_pos); /* bset */
-}
-\end{lstlisting}
-%
-Ο μεταγλωττιστής (Clang~21.1.1, \code{-O3}) εκπέμπει \num{5} στατικές εντολές
-\insn{bset} στο ELF, εντός της scatter function και της
-\code{barrett\_reduce}. Δεν εκπέμπεται καμία \insn{bclr}, \insn{bext} ή
-\insn{binv}. Ο κώδικας \gls{hqc} δεν περιέχει τα αντίστοιχα patterns στα
-hot paths.
-
-\paragraph{Επίπτωση σε επίπεδο \KEM.}
-Στατικά, η βελτιστοποίηση \ext{Zbs} επηρεάζει \num{2} call sites της scatter
-function. Δυναμικά, η re-encapsulation στο \Decaps path εκτελεί τρεις
-κλήσεις ($r_1$, $r_2$, $e$), εκάστη \num{75} iterations, ήτοι
-$\approx\num{225}$ εντολές καθαρά scatter εξοικονόμησης ανά \Decaps. Η
-συνολική διαφορά \instret είναι ωστόσο μεγαλύτερη: τα \code{scalar\_ref} και
-\code{scalar\_zb} μοιράζονται πανομοιότυπο \code{vector.c}, οπότε η
-ενεργοποίηση της \ext{Zbs} επαναμεταγλωττίζει ολόκληρη τη μονάδα και το
-καταγεγραμμένο delta αντανακλά τη συνολική recompile, όχι μόνο τη scatter.
-Σε σχετικούς όρους:
-%
-\begin{itemize}
-  \item \code{scalar\_zb} (Tier~1): $-\num{14684}$ \instret στο
-        \Decaps ($-\pct{0.70}$), $-\pct{0.43}$ στο πλήρες \gls{kem}
-        (delta πλήρους recompile της κοινής \code{vector.c}, όχι μόνο της
-        scatter).
-  \item \code{vector\_zvk} (Tier~3): $-\num{881}$ \instret
-        ($-\pct{0.12}$), αμελητέα, διότι το συνολικό \gls{kem} \instret
-        (\num{760132}) είναι δραματικά μικρότερο.
-\end{itemize}
-%
-Η αντίστροφη σχέση μεταξύ σχετικής ωφέλειας και tier
-επιβεβαιώνει ότι η \ext{Zbs} προσφέρει σταθερή \emph{απόλυτη}
-εξοικονόμηση, αλλά η \emph{σχετική} σημασία μειώνεται καθώς οι
-κρυπτογραφικοί πυρήνες βελτιστοποιούνται και το συνολικό \instret
-συρρικνώνεται.
-
-\paragraph{Απόφαση.}
-Η \ext{Zbs} ενεργοποιήθηκε μόνο στο scalar march string
-(\code{rv64gc\_zbc\_zbb\_zbs}), όπου η σχετική ωφέλεια είναι μετρήσιμη
-(\pct{0.43}–\pct{0.70} στο \Decaps). Δεν προστέθηκε στα vector variant
-march strings: η ωφέλεια \pct{0.12} δεν δικαιολογεί την πρόσθετη ISA
-δήλωση. Η επέκταση αποτελεί mandatory στο RVA22U64, επομένως η
-διαθεσιμότητά της σε hardware είναι εγγυημένη. Η σχεδιαστική επιλογή
-αφορά αποκλειστικά τη σαφήνεια του ελάχιστου ISA profile ανά tier. Τα ποσοστά \ext{Zbs} προέρχονται από screening ablation στο scalar profile. Καθώς η επέκταση απορρίφθηκε για τα vector variants, δεν εκτελέστηκαν production runs σε L128 με ενεργή \ext{Zbs}. Η τιμή \num{760132} αντιστοιχεί στη μέτρηση ablation, έναντι \num{1491854} του \code{vector\_zvk\_L128}.
-
-%% --------------------------------------------------------------------------
 \subsection{Πρόσθετες Extensions: Αξιολόγηση και Απόρριψη}
 \label{ssec:extensions-dropped}
 
-Η μεθοδολογία ablation εφαρμόστηκε σε τέσσερις πρόσθετες extensions πέραν
-της \ext{Zba} και \ext{Zbs}. Σε όλες τις περιπτώσεις, η μέτρηση
-αποκάλυψε μηδενική ή αμελητέα ωφέλεια:
+Η μεθοδολογία ablation εφαρμόστηκε σε πέντε πρόσθετες extensions πέραν
+της \ext{Zba}. Σε τέσσερις από αυτές, η μέτρηση αποκάλυψε μηδενική ή
+αμελητέα ωφέλεια:
 %
 \begin{itemize}
   \item \textbf{\ext{Zbkb}} (pack, packh, brev8, zip, unzip): μηδενικές
@@ -788,7 +715,28 @@ march strings: η ωφέλεια \pct{0.12} δεν δικαιολογεί την
         μείωση \code{.text} ($-\pct{1}$, $-456$ bytes) είναι αμελητέα
         σε σχέση με τη χωρητικότητα L1I (\SI{32}{\kilo\byte}).
 \end{itemize}
-%
+
+\paragraph{\ext{Zbs}: αποκλεισμός από τα βελτιστοποιημένα variants.}
+% Source: Spike instret, full KEM (keypair+encaps+decaps), HQC-128/192/256, sources at 874a94cb,
+%   riscv64-unknown-elf-gcc 15.2.0, N_ITER=1, march with vs without _zbs (2026-12-22):
+%   scalar_ref  113,988,742 / 344,124,412 / 847,026,371 vs 114,819,390 / 346,616,024 / 851,008,651
+%   scalar_zb     2,867,327 /   7,107,449 /  14,017,241 vs   2,867,279 /   7,107,399 /  14,017,137
+%   vector_rvv    1,662,521 /   4,051,682 /   9,873,536 vs   1,662,472 /   4,051,630 /   9,873,431
+%   vector_zvk    1,475,411 /   3,477,140 /   6,963,062 vs   1,475,362 /   3,477,088 /   6,962,957
+%   GCC emitting Zbs on secrets in the earlier builds: experiments/EXP-zkt-march/notes.md
+Η \ext{Zbs} παρέχει εντολές μονού bit (\insn{bset}, \insn{bclr},
+\insn{bext}, \insn{binv}), αλλά δεν χρησιμοποιείται σε κανένα
+βελτιστοποιημένο variant. Στον τελικό κώδικα, η ενεργοποίησή της μεταβάλλει
+το \instret του πλήρους \gls{kem} στα \code{scalar\_zb},
+\code{vector\_rvv} και \code{vector\_zvk} κατά λιγότερο από \pct{0.01}
+σε όλα τα security levels (Spike, GCC~15.2). Όφελος εμφανίζεται μόνο στο
+\code{scalar\_ref} ($-\pct{0.72}$ στα HQC-128 και HQC-192, $-\pct{0.47}$
+στο HQC-256), όπου ο μεταγλωττιστής εκπέμπει \insn{bext} στον schoolbook
+πολλαπλασιασμό του κώδικα αναφοράς. Επιπλέον, οι εντολές της \ext{Zbs} δεν
+ανήκουν στη λίστα σταθερού χρόνου της Zkt~\cite{RISCV-crypto-spec}, και σε προηγούμενα builds ο GCC
+τις εξέπεμπε πάνω σε μυστικά δεδομένα. Για τους δύο αυτούς λόγους, η
+\ext{Zbs} παραμένει ενεργή μόνο στο \code{-march} του \code{scalar\_ref}.
+
 Ο \cref{tab:extensions-summary} συνοψίζει τα αποτελέσματα αξιολόγησης
 όλων των extensions.
 
@@ -804,7 +752,7 @@ march strings: η ωφέλεια \pct{0.12} δεν δικαιολογεί την
     Extension & Εντολές (static) & \instret Δ (best) & Απόφαση \\
     \ext{Zba} (\insn{sh3add})   & 146–211 & $-\pct{5.61}$ polymul (zvbc) & Promoted \\
     \ext{Zbb} (\rori, \insn{andn}) & 9+ & Ήδη στο baseline & Included \\
-    \ext{Zbs} (\insn{bset})     & 5       & $-\pct{0.43}$ KEM (zbc) & Scalar only \\
+    \ext{Zbs} (\insn{bext})     & 21      & $-\pct{0.72}$ KEM (ref) & Baseline only \\
     \ext{Zbkb} (pack, brev8)    & 0       & \pct{0}        & Dropped \\
     \ext{Zbkc} (\insn{clmul}, \insn{clmulh}) & 0 & \pct{0} & Dropped \\
     \ext{Zicond} (czero)        & 0–73    & $-\pct{0.38}$  & Dropped \\

@@ -1,6 +1,8 @@
 % Summary table: ISA extension ablation results
 % §9.2.1
 % Data source: commit bdd9cf4 (2026-06-30) KEM CSVs + earlier ablation studies
+% Zbs row: scalar_ref, GCC 15.2, 2026-12-22; numbers in the Zbs paragraph of ssec:extensions-dropped (ch. 7).
+%   Static count = bext/bexti in the project functions of the HQC-128 scalar_ref bench ELF.
 \begin{thesistblr}{
   colspec = {l l r r l},
   hline{9} = {0.4pt, figtablerule},
@@ -9,7 +11,7 @@
 \Zbc (\clmul/\clmulh) & carry-less multiply & {1200+} & \best{\num{-96.00}} & Υποχρεωτική \\
 \Zbb (\rori, \insn{andn}) & rotate, AND-NOT & \num{58} & \num{-10.48} & Υποχρεωτική \\
 \gls{zba} (\insn{sh3add}) & address generation & \num{211} & \num{-5.61} & Promoted (Tier 2/3) \\
-\gls{zbs} (\insn{bset}) & single-bit set & \num{5} & \num{-0.71} & Ενεργή (scalar) \\
+\gls{zbs} (\insn{bext}) & single-bit extract & \num{21} & \num{-0.72} & Μόνο στο baseline \\
 \RVV (\insn{vxor}, \insn{vle64}) & διανυσματική ανασύνθεση & — & \num{-42.22} & Tier 2+ \\
 \Zvbc (\vclmul/\vclmulh) & vector carry-less mul & — & \num{-25.97} & Tier 3 \\
 \Zvbb (\insn{vror}, \insn{vandn}) & vector rotate/AND-NOT & — & — & Tier 3 (combined) \\

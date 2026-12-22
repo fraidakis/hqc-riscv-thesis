@@ -865,10 +865,12 @@ hardware δυνατοτήτων και αλγοριθμικής απόδοσης
 Ο \cref{tab:ablation-summary} συνοψίζει τα αποτελέσματα ablation για
 \num{11} extensions που αξιολογήθηκαν. Η στήλη \q{Δ\% (best)} αναφέρεται
 στη μέγιστη μετρηθείσα βελτίωση σε οποιοδήποτε variant και security level.
-Μόνο τέσσερις scalar extensions (\gls{zbc}, \gls{zbb}, \gls{zba}, \gls{zbs}) και
+Μόνο τρεις scalar extensions (\gls{zbc}, \gls{zbb}, \gls{zba}) και
 τρεις vector extensions (\RVV, \gls{zvbc}, \gls{zvbb}) παρουσιάζουν μετρήσιμη
-συνεισφορά. Οι υπόλοιπες απορρίφθηκαν λόγω μηδενικής ή αμελητέας
-επίδρασης. Σημειώνεται ότι οι \ext{Zicond} και \ext{Zcb} απορρίπτονται εδώ αποκλειστικά για λόγους απόδοσης (αμελητέα επίδραση στο \gls{hqc}). Παραμένουν ωστόσο υποχρεωτικές στο RVA23U64 profile, οπότε είναι ούτως ή άλλως παρούσες στο hardware-στόχο του vector path, απλώς χωρίς όφελος για το \gls{hqc}.
+συνεισφορά στα βελτιστοποιημένα variants. Οι υπόλοιπες απορρίφθηκαν λόγω
+μηδενικής ή αμελητέας επίδρασης. Η \gls{zbs} ωφελεί μόνο το \code{scalar\_ref}
+και αποκλείστηκε επιπλέον επειδή δεν ανήκει στη λίστα Zkt
+(\cref{ssec:extensions-dropped}). Σημειώνεται ότι οι \ext{Zicond} και \ext{Zcb} απορρίπτονται εδώ αποκλειστικά για λόγους απόδοσης (αμελητέα επίδραση στο \gls{hqc}). Παραμένουν ωστόσο υποχρεωτικές στο RVA23U64 profile, οπότε είναι ούτως ή άλλως παρούσες στο hardware-στόχο του vector path, απλώς χωρίς όφελος για το \gls{hqc}.
 
 \begin{table}[htbp]
   \centering
@@ -978,70 +980,6 @@ standards-conformant application processor που υλοποιεί \RVV παρέ
 απαίτηση.
 
 %% --------------------------------------------------------------------------
-\subsection{Zbs Single-Bit — Αποτελέσματα Ablation}
-\label{ssec:zbs-ablation}
-
-% DATA SOURCE: results/reports/ablation/isa_zba_zbs_sim.md (Part B; runs of 2026-05-25)
-% scalar_zb Decaps delta:  −14,684 instret (−0.71%) — from production Decaps baseline 2,088,352
-% scalar_ref Decaps delta: −14,684 instret (−0.025%) — identical absolute saving, larger denominator
-% vector_zvk KEM delta:    −881 instret (−0.12%)
-% All 5 static bset instructions in vect_write_support_to_vector (shared vector.c)
-% NOTE: Raw ablation total-KEM delta for scalar_zb is −14,837 (slightly larger than −14,684
-% Decaps-only split); the difference of 153 instructions corresponds to keypair+encaps
-% contribution and is within Spike startup noise (±300 insns). Decaps-only figure used
-% in prose to match the §9.2 focus on Decaps performance.
-
-Η επέκταση \gls{zbs} παρέχει εντολές single-bit manipulation
-(\insn{bset}, \insn{bclr}, \insn{bext}, \insn{binv}). Ο μηχανισμός
-βελτιστοποίησης περιγράφεται στην~\cref{ssec:zbs-single-bit}. Η παρούσα
-ενότητα παρουσιάζει τα ποσοτικά αποτελέσματα.
-
-Ο \cref{fig:zbs-ablation} δείχνει ότι η \gls{zbs} ωφελεί αποκλειστικά
-τη συνάρτηση \code{vect\_write\_support\_to\_vector}, η οποία εκτελεί
-bit-scatter: \code{v[word] |= (1ULL << bit\_pos)}. Με \gls{zbs}, το
-ζεύγος \code{sll + or} αντικαθίσταται από μία εντολή \insn{bset}.
-
-\begin{figure}[htbp]
-  \centering
-  \input{figures/ch9-discussion/zbs-ablation-bar}
-  \caption[Επίδραση Zbs στο Decaps instret ανά variant (HQC-128)]{Επίδραση \glsfmtshort{zbs} στο \Decaps \instret ανά variant (HQC-128).
-    Η απόλυτη εξοικονόμηση ($-\num{14684}$ \instret) είναι ταυτόσημη
-    μεταξύ \code{scalar\_zb} και \code{scalar\_ref}, επιβεβαιώνοντας
-    ότι η βελτίωση προέρχεται αποκλειστικά από τη shared
-    \code{hqc\_core} βιβλιοθήκη.}
-  \label{fig:zbs-ablation}
-\end{figure}
-
-Τα αποτελέσματα (HQC-128, Spike ISS) αποκαλύπτουν χαρακτηριστική δομή:
-
-\begin{itemize}
-  \item \code{scalar\_zb} \Decaps: $-\num{14684}$ \instret ($-\pct{0.71}$)
-  \item \code{scalar\_ref} \Decaps: $-\num{14684}$ \instret ($-\pct{0.025}$)
-  \item \code{vector\_rvv} / \code{vector\_zvk}: $-\num{881}$ \instret
-        ($-\pct{0.12}$ επί συνολικού \KEM, $-\pct{0.22}$ επί \Decaps), αμελητέο
-\end{itemize}
-
-Η απόλυτη εξοικονόμηση είναι \emph{ταυτόσημη} μεταξύ \code{scalar\_ref}
-και \code{scalar\_zb} ($-\num{14684}$ \instret). Η διαφορά στο σχετικό
-ποσοστό ($\pct{0.025}$ έναντι $\pct{0.71}$) αντικατοπτρίζει αποκλειστικά
-τη διαφορά στο συνολικό \instret (παρονομαστής). Η παρατήρηση αυτή
-επιβεβαιώνει ότι η βελτίωση προέρχεται από τη shared \code{vector.c}
-βιβλιοθήκη (κοινή σε όλα τα variants) και όχι από τον polymul πυρήνα.
-
-Τα vector variants παρουσιάζουν σημαντικά μικρότερο απόλυτο κέρδος
-($-\num{881}$ \instret) διότι το συνολικό τους \instret
-(\cycles{1491854} για \code{vector\_zvk}, σε βάση συνολικού \KEM) είναι $2.2\times$ μικρότερο.
-Η συνάρτηση \code{vect\_write\_support\_to\_vector} αποτελεί μικρότερο
-κλάσμα του συνολικού φόρτου. Η \gls{zbs} δεν έχει vector αντίστοιχο και
-ο scalar bit-scatter παραμένει στο shared code path, οπότε η εξοικονόμηση
-($-\pct{0.12}$ επί συνολικού \KEM, ισοδύναμη με $-\pct{0.22}$ επί \Decaps) είναι πραγματική αλλά αμελητέα.
-
-Η \gls{zbs} ενεργοποιήθηκε μόνο στο \code{HQC\_SCALAR\_MARCH}
-(\code{rv64gc\_zbc\_zbb\_zbs}). Η προσθήκη στα vector variant march
-strings δεν δικαιολογείται: η σχετική βελτίωση ($-\pct{0.12}$) είναι
-αμελητέα και δεν επιβάλλει πρόσθετη ISA δήλωση.
-
-%% --------------------------------------------------------------------------
 \subsection{Idiom Recognition — Όρια και Ευρήματα}
 \label{ssec:ablation-idiom-recognition}
 
@@ -1115,7 +1053,7 @@ shift-and-XOR loop υλοποιεί carry-less πολλαπλασιασμό, δ�
 \paragraph{Αρχιτεκτονική συνέπεια.}
 Η παρατήρηση αυτή τεκμηριώνει τη σχεδιαστική επιλογή των Κεφαλαίων~6–7:
 τα scalar paths χρησιμοποιούν plain C με idiom recognition (ο μεταγλωττιστής
-αξιοποιεί αυτόματα \gls{zbb}/\gls{zba}/\gls{zbs}), ενώ τα vector paths
+αξιοποιεί αυτόματα \gls{zbb}/\gls{zba}), ενώ τα vector paths
 απαιτούν ρητά intrinsics (\code{\_\_riscv\_vclmul\_vv\_u64m1()},
 \code{\_\_riscv\_vror\_vv\_u64m1()}). Η διαφοροποίηση δεν είναι
 αυθαίρετη. Αντικατοπτρίζει ένα θεμελιώδες όριο στη δυνατότητα
@@ -1174,7 +1112,7 @@ Spike). Η \ext{Zbkb} απορρίφθηκε υπέρ της \gls{zbb} λόγω 
 διαθεσιμότητας: κάθε processor με \ext{Zbkb} υλοποιεί και \gls{zbb}, αλλά
 το αντίστροφο δεν ισχύει.
 
-Συνοψίζοντας, το ablation αποκαλύπτει σαφή ιεραρχία συνεισφοράς: \gls{zbc} $\gg$ \RVV/\gls{zvbc} $\gg$ \gls{zbb} $\gg$ \gls{zba}/\gls{zbs}. Η carry-less πολλαπλασιαστική υποστήριξη (\gls{zbc}/\gls{zvbc}) είναι ο καθοριστικός παράγοντας, ενώ οι bit-manipulation extensions προσφέρουν οριακά οφέλη. Πέρα όμως από την απόδοση, κάθε extension επιφέρει και κόστος σε μέγεθος κώδικα, ζήτημα που εξετάζεται στην επόμενη ενότητα.
+Συνοψίζοντας, το ablation αποκαλύπτει σαφή ιεραρχία συνεισφοράς: \gls{zbc} $\gg$ \RVV/\gls{zvbc} $\gg$ \gls{zbb} $\gg$ \gls{zba}. Η carry-less πολλαπλασιαστική υποστήριξη (\gls{zbc}/\gls{zvbc}) είναι ο καθοριστικός παράγοντας, ενώ οι bit-manipulation extensions προσφέρουν οριακά οφέλη. Πέρα όμως από την απόδοση, κάθε extension επιφέρει και κόστος σε μέγεθος κώδικα, ζήτημα που εξετάζεται στην επόμενη ενότητα.
 
 \section{Συνολικός Συμβιβασμός Μεγέθους Κώδικα έναντι Απόδοσης}
 \label{sec:code-size-tradeoff}
