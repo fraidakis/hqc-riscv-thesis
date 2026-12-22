@@ -2,7 +2,7 @@
 \label{ch:polymul-optimization}
 
 Στο προηγούμενο κεφάλαιο τεκμηριώθηκε ότι ο πολυωνυμικός πολλαπλασιασμός
-καταναλώνει $\approx\pct{97}$ του συνολικού \instret στην υλοποίηση
+καταναλώνει $\approx\pct{95}$ του συνολικού \instret στην υλοποίηση
 αναφοράς (\code{scalar\_ref}) του HQC-128, καθιστώντας τον το μοναδικό κυρίαρχο bottleneck. Το παρόν κεφάλαιο
 παρουσιάζει τη συστηματική βελτιστοποίηση αυτού του πυρήνα σε τρία tiers αυξανόμενης αρχιτεκτονικής πολυπλοκότητας.
 
@@ -180,7 +180,7 @@ iterations ανά λέξη $a[i]$ του εξωτερικού βρόχου. Το
 
 \paragraph{Κέρδος της μετάβασης σε word-level.}
 Η μετάβαση σε word-level \clmul{} leaf kernel οδηγεί σε επιτάχυνση
-\speedup{37.0}, \speedup{36.4} και \speedup{43.8} σε κύκλους στο K3
+\speedup{33.6}, \speedup{32.9} και \speedup{40.2} σε κύκλους στο K3
 (HQC-128/192/256) έναντι του bit-serial baseline, το μεγαλύτερο κέρδος
 μεμονωμένου σταδίου κατά την scalar βελτιστοποίηση.
 
@@ -281,8 +281,8 @@ static void kmul_34(uint64_t *r, const uint64_t *a, const uint64_t *b, uint64_t 
 Η στατική παραγωγή του δέντρου αναδρομής αποδίδει \speedup{1.69},
 \speedup{1.68} και \speedup{1.43} έναντι του word-level \clmul{} σταδίου
 (HQC-128/192/256). Σωρευτικά, η επιτάχυνση σε σχέση με τον κώδικα
-αναφοράς ανέρχεται πλέον σε \speedup{62.7}, \speedup{61.0} και
-\speedup{62.7}.
+αναφοράς ανέρχεται πλέον σε \speedup{56.9}, \speedup{55.2} και
+\speedup{57.6}.
 
 \subsection{Η Πολιτική Assign-on-First-Write}
 \label{ssec:memset-elimination}
@@ -490,16 +490,16 @@ HQC-256). Το κέρδος είναι μεγαλύτερο στο HQC-256, όπ
 fused κόμβων του Tier~3 (\cref{sec:polymul-zvbc}).
 
 % Source: results/hardware/k3/benchmarks/components/poly_mul/hw_mul_{scalar-ref,scalar-zb-a,
-%   scalar-zb-ac,scalar-zb-acb,scalar-zb}_latest.csv (commit 1a7f95f, K3 X100 core 7, GCC 15.2,
-%   N_ITER=10000, median cycles). Small numbers: speedup vs the previous row.
+%   scalar-zb-ac,scalar-zb-acb,scalar-zb}_latest.csv (K3 X100, GCC 15.2, N_ITER=10000, median
+%   cycles; tiers: commit 1a7f95f, core 7; scalar-ref: official sources at rv64gc, core 3). Small numbers: speedup vs the previous row.
 \paragraph{Σύνοψη της scalar διαδρομής.}
 Συνολικά, η scalar βελτιστοποίηση συνδυάζει τέσσερα διαδοχικά στάδια, των
 οποίων τη σωρευτική συνεισφορά συνοψίζει ο \cref{tab:scalar-ablation}. Η
 μετάβαση σε word-level \clmul{} δίνει το μεγαλύτερο κέρδος
-(\speedup{36.4}–\speedup{43.8}). Τα τρία επόμενα στάδια μαζί
+(\speedup{32.9}–\speedup{40.2}). Τα τρία επόμενα στάδια μαζί
 επιταχύνουν τον polymul κατά \speedup{3.1}–\speedup{3.3} ακόμη. Η
 σωρευτική επιτάχυνση έναντι της υλοποίησης αναφοράς φτάνει τα
-\speedup{121.7}, \speedup{117.0} και \speedup{137.5} στα HQC-128/192/256.
+\speedup{110.5}, \speedup{105.8} και \speedup{126.5} στα HQC-128/192/256.
 
 \begin{table}[htbp]
   \centering
@@ -515,12 +515,12 @@ fused κόμβων του Tier~3 (\cref{sec:polymul-zvbc}).
     hline{2,7} = {0.4pt, figtablerule},
   }
     Στάδιο & Βελτιστοποίηση & {HQC-128} & {HQC-192} & {HQC-256} \\
-    0 & bit-serial (\code{scalar\_ref}) & \num{5481065} & \num{16662745} & \num{40676418} \\
-    1 & word-level \clmul{} leaf & \num{148095} {\footnotesize\speedup{37.0}} & \num{457903} {\footnotesize\speedup{36.4}} & \num{929454} {\footnotesize\speedup{43.8}} \\
+    0 & bit-serial (\code{scalar\_ref}) & \num{4976661} & \num{15075653} & \num{37403120} \\
+    1 & word-level \clmul{} leaf & \num{148095} {\footnotesize\speedup{33.6}} & \num{457903} {\footnotesize\speedup{32.9}} & \num{929454} {\footnotesize\speedup{40.2}} \\
     2 & στατικό δέντρο αναδρομής & \num{87439} {\footnotesize\speedup{1.69}} & \num{272951} {\footnotesize\speedup{1.68}} & \num{648824} {\footnotesize\speedup{1.43}} \\
     3 & assign-on-first-write & \num{62839} {\footnotesize\speedup{1.39}} & \num{205549} {\footnotesize\speedup{1.33}} & \num{515487} {\footnotesize\speedup{1.26}} \\
     4 & Comba leaf & \num{45041} {\footnotesize\speedup{1.40}} & \num{142438} {\footnotesize\speedup{1.44}} & \num{295765} {\footnotesize\speedup{1.74}} \\
-    \SetCell[c=2]{l} Σωρευτικά έναντι αναφοράς & & \best{\speedup{121.7}} & \best{\speedup{117.0}} & \best{\speedup{137.5}} \\
+    \SetCell[c=2]{l} Σωρευτικά έναντι αναφοράς & & \best{\speedup{110.5}} & \best{\speedup{105.8}} & \best{\speedup{126.5}} \\
   \end{thesistblr}
 \end{table}
 
@@ -784,17 +784,17 @@ $T$ κοστίζει $T^2$ γινόμενα, έναντι $3\,(T/2)^2$ αν εφ
 \label{sec:polymul-assessment}
 
 Στο K3, ο πολυωνυμικός πολλαπλασιασμός του Tier~1 είναι
-\speedup{121.7}, \speedup{117.0} και \speedup{137.5} ταχύτερος από το
+\speedup{110.5}, \speedup{105.8} και \speedup{126.5} ταχύτερος από το
 \code{scalar\_ref} στα HQC-128/192/256 (\cref{tab:scalar-ablation}). Το
-Tier~3 φτάνει τα \speedup{145.6}, \speedup{148.3} και \speedup{170.3}, δηλαδή
+Tier~3 φτάνει τα \speedup{132.2}, \speedup{134.1} και \speedup{156.6}, δηλαδή
 είναι \speedup{1.20}–\speedup{1.27} ταχύτερο από το Tier~1. Μια μείωση αυτής
 της τάξης αλλάζει την κατανομή του κόστους σε ολόκληρο το \gls{kem}: πυρήνες
-με αμελητέο μερίδιο στο baseline γίνονται πλέον ορατοί.
+με μικρό μερίδιο στο baseline γίνονται πλέον ορατοί.
 
 Ο \cref{tab:kem-split-shares} δίνει το μερίδιο κάθε συνιστώσας στους κύκλους
 του \gls{kem} (keypair, encaps και decaps μαζί), όπως μετρήθηκε στο K3
 μέσα στο πλήρες \gls{kem}. Στο \code{scalar\_ref} ο polymul καταλαμβάνει
-\pct{97.2}–\pct{98.5} των κύκλων, σε συμφωνία με το \pct{97} του \instret
+\pct{94.4}–\pct{96.8} των κύκλων, σε συμφωνία με το \pct{95} του \instret
 στο Spike (\cref{sec:baseline-profiling}). Στο Tier~1 το μερίδιο αυτό πέφτει
 στο \pct{32.9} στο HQC-128. Ο polymul παραμένει η μεγαλύτερη συνιστώσα, αλλά
 δεν κυριαρχεί πλέον. Η δειγματοληψία (fixed-weight sampling και εγγραφή του
@@ -815,8 +815,8 @@ tiers (\num{173972} και \num{173462} κύκλοι), οπότε το μερί�
 φτάνει το \pct{54.8} του \gls{kem}. Το \cref{fig:pie-redistribution}
 αντιπαραβάλλει τα δύο προφίλ στο HQC-128.
 
-% Source: results/hardware/k3/attribution/final-1a7f95f8.md, table "kem_split" (commit 1a7f95f8,
-%   K3 X100 core 7, 5 interleaved rounds, median cycles per component summed over keypair +
+% Source: results/hardware/k3/attribution/final-1a7f95f8.md, table "kem_split" (tiers) and ref-official.md
+%   (scalar_ref) (K3 X100, 5 interleaved rounds, median cycles per component summed over keypair +
 %   encaps + decaps). Decode = rm + rs + fft; Sampling = "sample"; Other = encode + other.
 %   Shares are of the kem_split TOTAL column.
 \begin{table}[htbp]
@@ -833,13 +833,13 @@ tiers (\num{173972} και \num{173462} κύκλοι), οπότε το μερί�
     hline{2,5,8} = {0.4pt, figtablerule},
   }
     Επίπεδο & Υλοποίηση & {Polymul} & {Keccak} & {Δειγματ.} & {Decode} & {Λοιπά} \\
-    \SetCell[r=3]{l} HQC-128 & \code{scalar\_ref} & \num{97.2} & \num{0.9} & \num{1.1} & \num{0.7} & \num{0.2} \\
+    \SetCell[r=3]{l} HQC-128 & \code{scalar\_ref} & \num{94.4} & \num{1.5} & \num{2.3} & \num{1.5} & \num{0.3} \\
       & Tier~1 & \num{32.9} & \num{21.2} & \num{28.7} & \num{11.1} & \num{6.1} \\
       & Tier~3 & \num{40.2} & \num{31.2} & \num{17.0} & \num{3.8} & \num{7.8} \\
-    \SetCell[r=3]{l} HQC-192 & \code{scalar\_ref} & \num{98.1} & \num{0.5} & \num{0.9} & \num{0.3} & \num{0.1} \\
+    \SetCell[r=3]{l} HQC-192 & \code{scalar\_ref} & \num{95.9} & \num{1.0} & \num{2.2} & \num{0.7} & \num{0.2} \\
       & Tier~1 & \num{41.1} & \num{16.1} & \num{32.9} & \num{5.8} & \num{4.1} \\
       & Tier~3 & \num{49.8} & \num{24.0} & \num{18.1} & \num{2.1} & \num{6.0} \\
-    \SetCell[r=3]{l} HQC-256 & \code{scalar\_ref} & \num{98.5} & \num{0.4} & \num{0.8} & \num{0.2} & \num{0.1} \\
+    \SetCell[r=3]{l} HQC-256 & \code{scalar\_ref} & \num{96.8} & \num{0.6} & \num{1.9} & \num{0.6} & \num{0.2} \\
       & Tier~1 & \num{44.2} & \num{12.6} & \num{34.1} & \num{5.2} & \num{3.9} \\
       & Tier~3 & \num{54.8} & \num{19.0} & \num{18.6} & \num{2.1} & \num{5.4} \\
   \end{thesistblr}
@@ -876,7 +876,7 @@ Comba leaves πάνω στο \clmul{}, στατικό δέντρο Karatsuba κ�
 ανώτερων κόμβων σε RVV. Το Tier~3 συγχωνεύει τους κατώτερους κόμβους σε
 fused κόμβους που μοιράζουν τα γινόμενα ανάμεσα σε \vclmul{} και scalar
 \clmul{}. Στο K3 ο polymul του Tier~3 είναι
-\speedup{145.6}–\speedup{170.3} ταχύτερος από το \code{scalar\_ref}. Ο polymul
+\speedup{132.2}–\speedup{156.6} ταχύτερος από το \code{scalar\_ref}. Ο polymul
 παραμένει η μεγαλύτερη συνιστώσα του \gls{kem}, όμως στο Tier~1 η
 δειγματοληψία, ο Keccak και η αποκωδικοποίηση καταλαμβάνουν μαζί το
 \pct{61} των κύκλων στο HQC-128. Το \cref{ch:kernel-optimization}

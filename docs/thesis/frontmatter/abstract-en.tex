@@ -5,7 +5,7 @@
 \chapter*{Abstract}
 \addcontentsline{toc}{chapter}{Abstract}
 
-% Source: as in abstract-el.tex (K3 X100, commit 1a7f95f8, median cycles).
+% Source: as in abstract-el.tex (K3 X100, median cycles).
 This thesis develops the first implementation of HQC, a post-quantum
 \gls{kem}, on RISC-V that uses \gls{rvv} and \gls{zvbc}, in pure software and with ratified \gls{isa} extensions only.
 The implementation is organized in three tiers: scalar with Zbc (carry-less
@@ -14,8 +14,8 @@ the bottom nodes of the Karatsuba tree split their products between the
 vector \code{vclmul} and the scalar \code{clmul}, so that both units work at
 the same time. On real silicon (the X100 core of the SpacemiT K3), the
 implementation speeds up polynomial multiplication by
-\speedup{146}–\speedup{170} and the full \gls{kem} by
-\speedup{61}–\speedup{93} at HQC-128/192/256, relative to the HQC team's
+\speedup{132}–\speedup{157} and the full \gls{kem} by
+\speedup{57}–\speedup{87} at HQC-128/192/256, relative to the HQC team's
 reference implementation. The gem5 simulator shows how performance changes
 with the vector length (VLEN). The measurements also show that Zvbc pays off
 only when it works alongside the scalar multiplier, and that instruction

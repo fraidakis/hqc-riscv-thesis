@@ -5,8 +5,8 @@
 \addcontentsline{toc}{chapter}{Περίληψη}
 
 % Source: results/hardware/k3/benchmarks/components/poly_mul/hw_mul_*_latest.csv and
-%   results/hardware/k3/attribution/final-1a7f95f8.md (K3 X100, commit 1a7f95f8, median cycles);
-%   Tier 3 vs scalar_ref: polymul x145.6 / x148.3 / x170.3, KEM x60.9 / x74.2 / x93.0.
+%   results/hardware/k3/attribution/{final-1a7f95f8,ref-official}.md (K3 X100, median cycles);
+%   Tier 3 vs scalar_ref: polymul x132.2 / x134.1 / x156.6, KEM x56.8 / x68.6 / x87.0.
 Στην παρούσα διπλωματική εργασία αναπτύσσεται η πρώτη υλοποίηση του
 μετα-κβαντικού αλγορίθμου \HQC (μηχανισμός ενθυλάκωσης κλειδιού, KEM) σε
 RISC-V που αξιοποιεί τη διανυσματική επέκταση RVV και τη Zvbc, σε καθαρό
@@ -17,7 +17,7 @@ RISC-V που αξιοποιεί τη διανυσματική επέκταση 
 διανυσματική εντολή \code{vclmul} και τη scalar \code{clmul}, ώστε να
 δουλεύουν ταυτόχρονα. Σε πραγματικό silicon (πυρήνας X100 του SpacemiT K3) η
 υλοποίηση επιταχύνει τον πολυωνυμικό πολλαπλασιασμό
-\speedup{146}–\speedup{170} και το πλήρες KEM \speedup{61}–\speedup{93} στα
+\speedup{132}–\speedup{157} και το πλήρες KEM \speedup{57}–\speedup{87} στα
 HQC-128/192/256, ως προς την υλοποίηση αναφοράς της ομάδας HQC. Ο
 προσομοιωτής gem5 δείχνει πώς μεταβάλλεται η απόδοση με το μήκος διανύσματος
 (VLEN). Οι μετρήσεις δείχνουν επίσης ότι η Zvbc αποδίδει μόνο όταν δουλεύει

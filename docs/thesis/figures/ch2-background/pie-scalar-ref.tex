@@ -8,6 +8,7 @@
 \colorlet{colKeccak}{figkKeccak}
 \colorlet{colDecode}{figkDecode}
 \colorlet{colMem}{figkMisc}
+\colorlet{colSample}{figkSample}
 \colorlet{colOther}{black!20}
 \colorlet{textmain}{black!75}
 \colorlet{textsub}{figneutral}
@@ -31,52 +32,44 @@
 }
 
 % MAIN DONUT (left)
-% Multiplication (schoolbook+karatsuba+gf_mul+gf_square+vect_mul+clmul) = 96.61%
-% Memory/Utility (memset+memcpy+support_contains_value+vect_*) = 2.07%
-% Keccak (KeccakF1600+keccak_inc_*+sha3_*+shake256_*+xof_*+hash_*+prng_*) = 0.76%
-% Decode (hadamard+expand_and_sum+gf_reduce+find_peaks+RS/RM+FFT+...) = 0.54%
-% Other = 0.01%
-\ringsector{\mainCX}{\mainCY}{\innerR}{\outerR}{90}{-257.8}{colMul}
-\ringsector{\mainCX}{\mainCY}{\innerR}{\outerR}{-257.8}{-265.2}{colMem}
-\ringsector{\mainCX}{\mainCY}{\innerR}{\outerR}{-265.2}{-268.0}{colKeccak}
-\ringsector{\mainCX}{\mainCY}{\innerR}{\outerR}{-268.0}{-269.9}{colDecode}
-\ringsector{\mainCX}{\mainCY}{\innerR}{\outerR}{-269.9}{-270}{colOther}
+% Source: results/simulation/profiling/hotspots/scalar_ref/hotspots_kem_L128_scalar-ref_latest.csv
+% Multiplication (schoolbook_mul + karatsuba_mul + vect_mul) = 93.96%
+% Sampling (vect_generate_random_support* + vect_write_support_to_vector) = 2.02%
+% Memory (memset + memcpy) = 1.83%
+% RM/RS (reed_* + expand_and_sum + gf_* + fft*, encoding included) = 1.10%
+% Keccak (KeccakF1600 + keccak_inc_* + shake256_* + sha3_* + xof_* + hash_*) = 1.04%
+% Other = 0.05%
+\ringsector{\mainCX}{\mainCY}{\innerR}{\outerR}{90}{-248.3}{colMul}
+\ringsector{\mainCX}{\mainCY}{\innerR}{\outerR}{-248.3}{-255.5}{colSample}
+\ringsector{\mainCX}{\mainCY}{\innerR}{\outerR}{-255.5}{-262.1}{colMem}
+\ringsector{\mainCX}{\mainCY}{\innerR}{\outerR}{-262.1}{-266.1}{colDecode}
+\ringsector{\mainCX}{\mainCY}{\innerR}{\outerR}{-266.1}{-269.8}{colKeccak}
+\ringsector{\mainCX}{\mainCY}{\innerR}{\outerR}{-269.8}{-270}{colOther}
 
-\pgfmathsetmacro{\mulMidAngle}{(90 + (-257.8))/2}
+\pgfmathsetmacro{\mulMidAngle}{(90 + (-248.3))/2}
 \pgfmathsetmacro{\mulLabelR}{(\innerR + \outerR)/2}
 \node[font=\sffamily\bfseries\small, text=white] at
-    ([shift={(\mainCX,\mainCY)}] \mulMidAngle:\mulLabelR) {96.6\%};
+    ([shift={(\mainCX,\mainCY)}] \mulMidAngle:\mulLabelR) {94.0\%};
 
 \node[font=\sffamily\bfseries\large, text=textmain] at (\mainCX, \mainCY+0.15)
     {HQC-128};
 \node[font=\sffamily\small, text=textsub] at (\mainCX, \mainCY-0.25)
     {Scalar Reference};
 
-% INSET DONUT (right) — Remaining 3.38% expanded (proportional to 360 deg)
-% Mem: 2.07/3.38 => 220.5 deg
-% Keccak: 0.76/3.38 => 80.9 deg
-% Decode: 0.54/3.38 => 57.5 deg
-% Other: 0.01/3.38 => remainder
-\ringsector{\insetCX}{\insetCY}{\insetInnerR}{\insetOuterR}{90}{-130.5}{colMem}
-\ringsector{\insetCX}{\insetCY}{\insetInnerR}{\insetOuterR}{-130.5}{-211.4}{colKeccak}
-\ringsector{\insetCX}{\insetCY}{\insetInnerR}{\insetOuterR}{-211.4}{-268.9}{colDecode}
-\ringsector{\insetCX}{\insetCY}{\insetInnerR}{\insetOuterR}{-268.9}{-270}{colOther}
+% INSET DONUT (right): the remaining 6.04% expanded to 360 deg
+\ringsector{\insetCX}{\insetCY}{\insetInnerR}{\insetOuterR}{90}{-30.4}{colSample}
+\ringsector{\insetCX}{\insetCY}{\insetInnerR}{\insetOuterR}{-30.4}{-139.5}{colMem}
+\ringsector{\insetCX}{\insetCY}{\insetInnerR}{\insetOuterR}{-139.5}{-205.0}{colDecode}
+\ringsector{\insetCX}{\insetCY}{\insetInnerR}{\insetOuterR}{-205.0}{-267.0}{colKeccak}
+\ringsector{\insetCX}{\insetCY}{\insetInnerR}{\insetOuterR}{-267.0}{-270}{colOther}
 
-\pgfmathsetmacro{\memMid}{(90 + (-130.5))/2}
 \pgfmathsetmacro{\insetLabelR}{(\insetInnerR + \insetOuterR)/2}
-\node[font=\sffamily\scriptsize\bfseries, text=white] at
-    ([shift={(\insetCX,\insetCY)}] \memMid:\insetLabelR) {2.07\%};
-
-\pgfmathsetmacro{\kecMid}{(-130.5 + (-211.4))/2}
-\node[font=\sffamily\scriptsize\bfseries, text=white] at
-    ([shift={(\insetCX,\insetCY)}] \kecMid:\insetLabelR) {0.76\%};
-
-\pgfmathsetmacro{\decMid}{(-211.4 + (-268.9))/2}
-\node[font=\sffamily\scriptsize\bfseries, text=white] at
-    ([shift={(\insetCX,\insetCY)}] \decMid:\insetLabelR) {0.54\%};
+\foreach \ang/\lab in {29.8/2.02, -84.9/1.83, -172.3/1.10, -236.0/1.04}
+    \node[font=\sffamily\scriptsize\bfseries, text=white] at
+        ([shift={(\insetCX,\insetCY)}] \ang:\insetLabelR) {\lab\%};
 
 \node[font=\sffamily\footnotesize\bfseries, text=textmain] at (\insetCX, \insetCY+0.1)
-    {3.4\%};
+    {6.0\%};
 \node[font=\sffamily\tiny, text=textsub] at (\insetCX, \insetCY-0.15)
     {expanded};
 
@@ -98,20 +91,24 @@
 \node[font=\sffamily\scriptsize, text=textmain, anchor=west] at (-2.5+\legBoxSize+0.1, \legY+0.12)
     {Multiplication};
 
-\fill[colKeccak] (0.0, \legY) rectangle +(\legBoxSize, \legBoxSize);
-\node[font=\sffamily\scriptsize, text=textmain, anchor=west] at (0.0+\legBoxSize+0.1, \legY+0.12)
-    {Keccak/Hashing};
+\fill[colSample] (-0.1, \legY) rectangle +(\legBoxSize, \legBoxSize);
+\node[font=\sffamily\scriptsize, text=textmain, anchor=west] at (-0.1+\legBoxSize+0.1, \legY+0.12)
+    {Sampling};
 
-\fill[colDecode] (2.8, \legY) rectangle +(\legBoxSize, \legBoxSize);
-\node[font=\sffamily\scriptsize, text=textmain, anchor=west] at (2.8+\legBoxSize+0.1, \legY+0.12)
-    {Decode};
+\fill[colMem] (1.8, \legY) rectangle +(\legBoxSize, \legBoxSize);
+\node[font=\sffamily\scriptsize, text=textmain, anchor=west] at (1.8+\legBoxSize+0.1, \legY+0.12)
+    {Memory};
 
-\fill[colMem] (5.0, \legY) rectangle +(\legBoxSize, \legBoxSize);
-\node[font=\sffamily\scriptsize, text=textmain, anchor=west] at (5.0+\legBoxSize+0.1, \legY+0.12)
-    {Memory/Utility};
+\fill[colDecode] (3.6, \legY) rectangle +(\legBoxSize, \legBoxSize);
+\node[font=\sffamily\scriptsize, text=textmain, anchor=west] at (3.6+\legBoxSize+0.1, \legY+0.12)
+    {RM/RS};
 
-\fill[colOther] (7.5, \legY) rectangle +(\legBoxSize, \legBoxSize);
-\node[font=\sffamily\scriptsize, text=textmain, anchor=west] at (7.5+\legBoxSize+0.1, \legY+0.12)
+\fill[colKeccak] (5.2, \legY) rectangle +(\legBoxSize, \legBoxSize);
+\node[font=\sffamily\scriptsize, text=textmain, anchor=west] at (5.2+\legBoxSize+0.1, \legY+0.12)
+    {Keccak};
+
+\fill[colOther] (6.9, \legY) rectangle +(\legBoxSize, \legBoxSize);
+\node[font=\sffamily\scriptsize, text=textmain, anchor=west] at (6.9+\legBoxSize+0.1, \legY+0.12)
     {Other};
 
 \end{tikzpicture}

@@ -223,12 +223,19 @@ variant:
     colspec = {l l l},
   }
     Variant & Tier & \code{-march} \\
-    \code{scalar\_ref}     & Baseline & \code{rv64gc\_zbc\_zbb} \\
-    \code{scalar\_zb}  & Tier~1   & \code{rv64gc\_zbc\_zbb} \\
-    \code{vector\_rvv}  & Tier~2   & \code{rv64gcv\_zbc\_zbb} \\
-    \code{vector\_zvk} & Tier~3   & \code{rv64gcv\_zbc\_zbb\_zvbc\_zvbb} \\
+    \code{scalar\_ref}     & Baseline & \code{rv64gc} \\
+    \code{scalar\_zb}  & Tier~1   & \code{rv64gc\_zbc} \\
+    \code{vector\_rvv}  & Tier~2   & \code{rv64gcv\_zbc\_zba} \\
+    \code{vector\_zvk} & Tier~3   & \code{rv64gcv\_zbc\_zba\_zvbc\_zvbb} \\
   \end{thesistblr}
 \end{table}
+
+Η \gls{zbb} δεν εμφανίζεται στις συμβολοσειρές, επειδή ενεργοποιείται μόνο
+για τη μετάθεση Keccak των τριών tiers
+(\cref{ssec:keccak-scalar-zbb}). Στον υπόλοιπο κώδικα ο μεταγλωττιστής θα
+μπορούσε να εκπέμψει εντολές της, όπως η \insn{max}, που δεν ανήκουν στη λίστα
+σταθερού χρόνου της Zkt~\cite{RISCV-crypto-spec}. Το \code{scalar\_ref} δεν
+χρησιμοποιεί καμία επέκταση πέρα από το βασικό \code{rv64gc}.
 
 \paragraph{Επίπεδα Βελτιστοποίησης.}
 \label{ssec:opt-levels}
@@ -421,7 +428,18 @@ UART hardware ή device tree.
 υποβολής στο \gls{nist}~\cite{HQC-reference-impl}. Χρησιμοποιείται η έκδοση
 v5.0.0 (22 Αυγούστου 2025), σε όλα τα variants και σε όλες τις μετρήσεις
 (βλ.\ \cref{sec:limitations} για τις αλλαγές της v5.1.0). Πρόκειται για τον
-επίσημο κώδικα αναφοράς, χωρίς αλγοριθμικές ή ISA βελτιστοποιήσεις.
+επίσημο κώδικα αναφοράς, αμετάβλητο σε όλους τους πυρήνες του και
+μεταγλωττισμένο για το βασικό \code{rv64gc}, χωρίς αλγοριθμικές ή ISA
+βελτιστοποιήσεις.
+
+% Source: experiments/EXP-ref-official/data/k3/summary-align.md (vect_mul L128: 5.48M or 4.95M cycles
+%   depending on the alignment flags; -falign-loops=32 gives the fast placement at every level).
+Η μόνη ρύθμιση που προστίθεται είναι η ευθυγράμμιση των βρόχων στα \num{32}
+bytes (\code{-falign-loops=32}). Χωρίς αυτήν, οι κύκλοι του bit-serial
+πολλαπλασιασμού στο K3 εξαρτώνται από το πού θα τοποθετήσει ο linker τον
+εσωτερικό βρόχο: στο HQC-128 ο ίδιος κώδικας χρειάζεται είτε \num{4.95} είτε
+\num{5.48} εκατομμύρια κύκλους. Η ευθυγράμμιση δίνει σταθερά την ταχύτερη
+περίπτωση, οπότε τα speedups δεν ευνοούνται από μια τυχαία αργή βάση.
 
 Η παρούσα εργασία αποτιμά την απόδοση με δύο συμπληρωματικές μετρικές: 
 τον αριθμό \defterm{retired instructions} (δυναμικές αποσυρθείσες 
@@ -510,7 +528,9 @@ Spike, που δίνει μία ντετερμινιστική τιμή, οι κ
 \begin{itemize}
   \item \textbf{Pinning σε πυρήνα:} η διεργασία δεσμεύεται στον πυρήνα~7
     μέσω \code{taskset -c 7}, ώστε ο scheduler να μην τη μετακινεί σε
-    άλλον πυρήνα με κρύες caches και TLB. Χωρίς δικαιώματα root δεν είναι
+    άλλον πυρήνα με κρύες caches και TLB. Οι μετρήσεις της υλοποίησης αναφοράς
+    έγιναν στον πυρήνα~3, που είναι ίδιου τύπου και ανήκει στο άλλο cluster
+    των τεσσάρων πυρήνων. Χωρίς δικαιώματα root δεν είναι
     δυνατή η απομόνωση του πυρήνα (\code{isolcpus}), η μετακίνηση των
     interrupts ή η απενεργοποίηση του address space layout randomization.
   \item \textbf{Σταθερή συχνότητα:} οι οκτώ πυρήνες X100 ανήκουν σε ένα
@@ -540,7 +560,8 @@ min, p25, median, p75 και max, καθώς και το IQR ως μέτρο δ�
 μία τιμή.
 
 % Source: scripts/experiments/lib_exp.sh (exp_k3_time: rounds, per-round shuf, taskset -c core);
-%   results/hardware/k3/attribution/final-1a7f95f8.md (5 rounds x N_ITER=100 on core 7).
+%   results/hardware/k3/attribution/final-1a7f95f8.md (tiers, 5 rounds x N_ITER=100 on core 7) and
+%   ref-official.md (REF with the tiers again, 5 rounds x N_ITER=100 on core 3).
 \paragraph{Γύροι με ανακατεμένη σειρά}
 Το φορτίο του host αλλάζει μέσα στην ημέρα, οπότε δύο υλοποιήσεις που
 μετριούνται με απόσταση λίγων λεπτών μπορεί να βρουν διαφορετικές συνθήκες.
@@ -915,6 +936,7 @@ natively.
 κώδικα αναφοράς του \gls{nist} (\code{scalar\_ref}), χωρίς αλγοριθμικές
 βελτιστοποιήσεις.
 
+% Source: results/simulation/benchmarks/kem/sim_kem_scalar-ref_latest.csv (official sources, rv64gc).
 \begin{table}[htbp]
   \centering
   \caption{Reference \instret (baseline) ανά λειτουργία \KEM και security level.}
@@ -923,9 +945,9 @@ natively.
     colspec = {l r r r r},
   }
     Level & \KeyGen & \Encaps & \Decaps & Total \\
-    HQC-128 & \num{18750499} & \num{37477397} & \num{56937074} & \num{113164970} \\
-    HQC-192 & \num{56763859} & \num{113506273} & \num{171349089} & \num{341619221} \\
-    HQC-256 & \num{139979206} & \num{279919351} & \num{421860950} & \num{841759507} \\
+    HQC-128 & \num{19692937} & \num{39305012} & \num{60078645} & \num{119076594} \\
+    HQC-192 & \num{59541784} & \num{118815852} & \num{179556165} & \num{357913801} \\
+    HQC-256 & \num{145091143} & \num{289609228} & \num{437130066} & \num{871830437} \\
   \end{thesistblr}
 \end{table}
 
@@ -935,7 +957,7 @@ natively.
 πολυωνυμικών πολλαπλασιασμών σε κάθε λειτουργία (ένας στο \KeyGen, δύο στο
 \Encaps, και τρεις στο \Decaps). Δεύτερον, η κλιμάκωση μεταξύ των security levels είναι σχεδόν τετραγωνική: η
 αύξηση της διάστασης $N$ του πολυωνυμικού δακτυλίου από \num{17669} (HQC-128) σε
-\num{57637} bits (HQC-256) αυξάνει το \instret κατά \num{7.4}$\times$,
+\num{57637} bits (HQC-256) αυξάνει το \instret κατά \num{7.3}$\times$,
 αντικατοπτρίζοντας την $\BigO{N^2}$ πολυπλοκότητα του κυρίαρχου
 bit-serial schoolbook πολλαπλασιασμού. 
 Το function-level attribution μέσω PC histogram και DWARF symbols
@@ -943,6 +965,7 @@ bit-serial schoolbook πολλαπλασιασμού.
 Ο \cref{tab:baseline-hotspots} παρουσιάζει τις κυρίαρχες συναρτήσεις στο
 HQC-128 (πλήρες \KEM):
 
+% Source: results/simulation/profiling/hotspots/scalar_ref/hotspots_kem_L128_scalar-ref_latest.csv
 \begin{table}[htbp]
   \centering
   \caption[Function-level hotspots στο reference scalar HQC-128]{Function-level hotspots στο reference scalar HQC-128 (πλήρες \KEM).\protect\footnotemark}
@@ -951,32 +974,38 @@ HQC-128 (πλήρες \KEM):
     colspec = {l r r},
   }
     Συνάρτηση & Εντολές & \% \\
-    \code{schoolbook\_mul}            & \num{108419784} & \num{95.11} \\
-    \code{memset}                     & \num{1994589}   & \num{1.75} \\
-    \code{karatsuba\_mul}             & \num{899916}    & \num{0.79} \\
-    \code{KeccakF1600\_StatePermute}  & \num{591004}    & \num{0.52} \\
-    \code{hadamard}                   & \num{229586}    & \num{0.20} \\
-    \code{keccak\_inc\_absorb}        & \num{159678}    & \num{0.14} \\
-    Λοιπές                            & \num{1701718}   & \num{1.49} \\
+    \code{schoolbook\_mul}                  & \num{110973984} & \num{93.18} \\
+    \code{vect\_write\_support\_to\_vector} & \num{2200095}   & \num{1.85} \\
+    \code{memset}                           & \num{2035173}   & \num{1.71} \\
+    \code{KeccakF1600\_StatePermute}        & \num{971564}    & \num{0.82} \\
+    \code{karatsuba\_mul}                   & \num{797688}    & \num{0.67} \\
+    \code{gf\_carryless\_mul}               & \num{574770}    & \num{0.48} \\
+    \code{reed\_muller\_decode}             & \num{347250}    & \num{0.29} \\
+    Λοιπές                                  & \num{1191349}   & \num{1.00} \\
   \end{thesistblr}
 \end{table}
-\footnotetext{Εμφανίζονται μόνο συναρτήσεις με συνεισφορά ${>}\,\pct{0.10}$\,---\,οι υπόλοιπες αθροίζονται στη γραμμή \q{Λοιπές}. Τα αθροιστικά ποσοστά ανά οικογένεια στην ανάλυση που ακολουθεί συμπεριλαμβάνουν και αυτές.}
+\footnotetext{Εμφανίζονται μόνο συναρτήσεις με συνεισφορά ${>}\,\pct{0.25}$\,---\,οι υπόλοιπες αθροίζονται στη γραμμή \q{Λοιπές}. Τα αθροιστικά ποσοστά ανά οικογένεια στην ανάλυση που ακολουθεί συμπεριλαμβάνουν και αυτές.}
 
 Η κατανομή αυτή αποκαλύπτει μία εξαιρετικά ασύμμετρη δομή κόστους: ο
 πολυωνυμικός πολλαπλασιασμός (η οικογένεια \code{schoolbook\_mul},
 \code{karatsuba\_mul} και βοηθητικές συναρτήσεις πολλαπλασιασμού)
-καταναλώνει \pct{96.6} του συνολικού \instret. Η κυριαρχία αυτή οφείλεται
+καταναλώνει \pct{94.0} του συνολικού \instret. Η κυριαρχία αυτή οφείλεται
 στη bit-serial φύση της υλοποίησης αναφοράς, η οποία εκτελεί $\BigO{N^2}$
 πράξεις ολίσθησης-και-XOR σε bit-granularity (αναλυτικά,
-\cref{sec:schoolbook-algorithm}). Η \code{memset} (\pct{1.8}) αντικατοπτρίζει τον μηδενισμό
-βοηθητικών buffers πριν από κάθε πολλαπλασιασμό, ένα overhead που εξαλείφεται
-πλήρως στη βελτιστοποιημένη υλοποίηση (\cf \cref{sec:polymul-scalar}).
+\cref{sec:schoolbook-algorithm}). Η \code{memset} (\pct{1.7}) αντικατοπτρίζει κυρίως τον μηδενισμό
+βοηθητικών buffers του πολλαπλασιασμού, ένα overhead που εξαλείφεται
+πλήρως στη βελτιστοποιημένη υλοποίηση (\cf \cref{sec:polymul-scalar}). Μαζί
+με τον μηδενισμό αυτόν, κάθε κλήση του πολυωνυμικού πολλαπλασιασμού εκτελεί
+\num{18933423} εντολές και οι έξι κλήσεις του \KEM καλύπτουν το \pct{95.4} του
+συνόλου.
 
-Ο Keccak (\code{KeccakF1600\_StatePermute} + \code{keccak\_inc\_absorb})
-αντιπροσωπεύει μόλις \pct{0.76}, αμελητέο στο αρχικό προφίλ, αλλά
+Η δειγματοληψία καταλαμβάνει \pct{2.0}, σχεδόν εξ ολοκλήρου στην εγγραφή του
+support στο bit-vector. Ο Keccak
+(μετάθεση, absorb και squeeze) αντιπροσωπεύει μόλις \pct{1.0} στο αρχικό προφίλ, αλλά
 αναδεικνύεται σε σημαντικό bottleneck μετά τη βελτιστοποίηση του polymul
-(\cf \cref{sec:polymul-assessment}). Η αποκωδικοποίηση Reed–Solomon/Reed–Muller 
-(\code{hadamard} και λοιπές συναρτήσεις αποκωδικοποίησης) αθροίζει \pct{0.54}, ομοίως αμελητέο.
+(\cf \cref{sec:polymul-assessment}). Ο κώδικας Reed–Solomon/Reed–Muller
+(\code{reed\_muller\_decode}, \code{gf\_carryless\_mul} και λοιπές συναρτήσεις)
+αθροίζει \pct{1.1}, σχεδόν εξ ολοκλήρου στην αποκωδικοποίηση.
 
 \subsection{Στρατηγική Βελτιστοποίησης και Φράγμα Amdahl}
 \label{ssec:baseline-strategy}
@@ -993,8 +1022,8 @@ HQC-128 (πλήρες \KEM):
 \noindent
 όπου $p$ το ποσοστό του συνολικού υπολογισμού που καταλαμβάνει το
 τμήμα που βελτιστοποιείται και $s$ η επιτάχυνση που επιτυγχάνεται σε αυτό. 
-Για $p = 0{,}97$ (polymul) και $s \to \infty$, η συνολική επιτάχυνση τείνει
-στο $S_{\max} \approx 33\times$: το θεωρητικό άνω όριο που μπορεί να αποδώσει η
+Για $p = 0{,}954$ (polymul) και $s \to \infty$, η συνολική επιτάχυνση τείνει
+στο $S_{\max} \approx 22\times$: το θεωρητικό άνω όριο που μπορεί να αποδώσει η
 βελτιστοποίηση του πολλαπλασιασμού και μόνο, γεγονός που εξηγεί γιατί αποτελεί
 τον πρωταρχικό στόχο.
 
@@ -1006,7 +1035,7 @@ HQC-128 (πλήρες \KEM):
   \item \textbf{Πολυωνυμικός πολλαπλασιασμός} (\cref{ch:polymul-optimization}):
     Αντικατάσταση του bit-serial schoolbook με word-level Karatsuba αξιοποιώντας
     \clmul/\clmulh (\gls{zbc}) και \vclmul/\vclmulh (\gls{zvbc}), με στόχο τη μείωση
-     του κυρίαρχου \pct{97}.
+     του κυρίαρχου \pct{95}.
 
   \item \textbf{Keccak και αποκωδικοποίηση} (\cref{ch:kernel-optimization}):
     Μετά τη βελτιστοποίηση polymul, το Keccak και η αποκωδικοποίηση

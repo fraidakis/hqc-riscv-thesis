@@ -1,10 +1,10 @@
 % Kernel-level acceleration: ratified RISC-V ISA vs tightly-coupled custom HW.
-% Present work: K3 X100 median cycles (HQC-128, commit 1a7f95f) -> reduction & speedup vs reference:
+% Present work: K3 X100 median cycles (HQC-128) -> reduction & speedup vs reference:
 %   poly-mul : results/hardware/k3/benchmarks/components/poly_mul/hw_*_latest.csv
-%              (scalar_ref 5,481,065 / vector_zvk 37,637 = x145.6, 99.31%)
-%   Keccak   : results/hardware/k3/benchmarks/components/keccak/hw_keccak_{ref,opt}_latest.csv
-%              (decaps-pattern SHAKE/SHA3 bench, vendor fips202 359,820 / fips202_zbb 198,130 = x1.82,
-%              44.9%); TYRCA and Seo report the Keccak-f permutation alone.
+%              (scalar_ref 4,976,661 / vector_zvk 37,637 = x132.2, 99.24%)
+%   Keccak   : results/hardware/k3/attribution/keccak-steps-kem.md
+%              (all SHAKE/SHA3 time inside keypair + encaps + decaps, 476,470 / 174,356 = x2.73,
+%              63.4%); TYRCA and Seo report the Keccak-f permutation alone.
 % TYRCA (Dolmeta2025-TYRCA, Table III): Karatsuba 6072->52cc (99.14%, x116.8);
 %   Keccak-f 26825->2538cc (90.54%, x10.57).
 % Seo (Seo2026-HQC-Ibex, Table III): MULT_64 2444->31cc (98.73%, x78.84);
@@ -16,10 +16,10 @@
   hline{5} = {0.4pt, figtablerule},
 }
   {Πυρήνας} & {Προσέγγιση} & {Μείωση κύκλων} & {Speedup} \\
-  Carry-less / poly-mul & Παρούσα εργασία (Tier~3) & \pct{99.31} & \speedup{145.6} \\
+  Carry-less / poly-mul & Παρούσα εργασία (Tier~3) & \pct{99.24} & \speedup{132.2} \\
    & TYRCA (custom Karatsuba unit) & \pct{99.14} & \speedup{116.8} \\
    & Seo (custom \code{MULT\_64} ISE) & \pct{98.73} & \speedup{78.84} \\
-  Keccak-f & Παρούσα εργασία (scalar \Zbb) & \pct{44.9} & \speedup{1.82} \\
+  Keccak-f & Παρούσα εργασία (scalar \Zbb) & \pct{63.4} & \speedup{2.73} \\
    & TYRCA (custom Keccak unit) & \pct{90.54} & \speedup{10.57} \\
    & Seo (custom Keccak ISE) & \pct{99.04} & \speedup{103.87} \\
 \end{thesistblr}

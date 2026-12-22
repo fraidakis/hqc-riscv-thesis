@@ -19,40 +19,40 @@ tiers. Όλοι οι κύκλοι που ακολουθούν μετρήθηκα
 δίνονται ως προς την υλοποίηση αναφοράς.
 
 % Source: polymul: results/hardware/k3/benchmarks/components/poly_mul/hw_mul_*_latest.csv
-%   (commit 1a7f95f, median cycles); KEM: results/hardware/k3/attribution/final-1a7f95f8.md
-%   (keypair + encaps + decaps, median cycles, REF/T1/T2/T3 in the same interleaved rounds).
+%   (median cycles); KEM: results/hardware/k3/attribution/final-1a7f95f8.md (tiers) and ref-official.md
+%   (Reference) (keypair + encaps + decaps, median cycles). Keccak: keccak-steps-kem.md.
 \paragraph{Tier~1: Scalar (\Zbc)}
 Ο πολυωνυμικός πολλαπλασιασμός υλοποιείται με στατικό δέντρο Karatsuba,
 Comba leaves πάνω στις \clmul/\clmulh{} και ανασύνθεση ενός περάσματος. Είναι
-\speedup{121.7}, \speedup{117.0} και \speedup{137.5} ταχύτερος στα
-HQC-128/192/256, και το πλήρες \gls{kem} \speedup{41.6}, \speedup{49.5} και
-\speedup{61.5}.
+\speedup{110.5}, \speedup{105.8} και \speedup{126.5} ταχύτερος στα
+HQC-128/192/256, και το πλήρες \gls{kem} \speedup{38.8}, \speedup{45.8} και
+\speedup{57.6}.
 
 \paragraph{Tier~2: Base-RVV (\RVV, \Zbc)}
 Η \RVV αναλαμβάνει την προετοιμασία και την ανασύνθεση των ανώτερων κόμβων
 του δέντρου. Ο polymul κερδίζει μόλις \speedup{1.05}–\speedup{1.12} έναντι του
 Tier~1, επειδή τα leaves μένουν scalar. Το πλήρες \gls{kem} κερδίζει
 \speedup{1.38}–\speedup{1.44}, κυρίως από τον διανυσματικό \gls{rm}
-αποκωδικοποιητή και τη δειγματοληψία, και φτάνει τα \speedup{57.4},
-\speedup{69.1} και \speedup{88.4}.
+αποκωδικοποιητή και τη δειγματοληψία, και φτάνει τα \speedup{53.5},
+\speedup{63.9} και \speedup{82.7}.
 
 \paragraph{Tier~3: Vector-Crypto (\Zvbc)}
 Οι κατώτεροι κόμβοι του δέντρου μοιράζουν τα γινόμενα ανάμεσα σε \vclmul{}
 και scalar \clmul{}, ώστε να δουλεύουν ταυτόχρονα η διανυσματική μονάδα και ο
-scalar πολλαπλασιαστής. Ο polymul φτάνει τα \speedup{145.6}, \speedup{148.3}
-και \speedup{170.3}, και το πλήρες \gls{kem} τα \speedup{60.9}, \speedup{74.2}
-και \speedup{93.0}, δηλαδή \pct{5}–\pct{7} λιγότερους κύκλους από το Tier~2.
+scalar πολλαπλασιαστής. Ο polymul φτάνει τα \speedup{132.2}, \speedup{134.1}
+και \speedup{156.6}, και το πλήρες \gls{kem} τα \speedup{56.8}, \speedup{68.6}
+και \speedup{87.0}, δηλαδή \pct{5}–\pct{7} λιγότερους κύκλους από το Tier~2.
 Στον gem5 ένα διπλάσιο \VLEN ($\num{512}$) μειώνει τους κύκλους του \gls{kem}
 κατά \pct{7}–\pct{11}, ενώ ένα μισό ($\num{128}$) τους αυξάνει, έως
 \speedup{1.90} στο HQC-256 (\cref{sec:vlen-scaling}).
 
 \paragraph{Keccak και αποκωδικοποίηση}
 Ο Keccak είναι ο ίδιος scalar κώδικας και στα τρία tiers, με \gls{zbb} στη
-μετάθεση και absorb/squeeze ανά λέξη. Στο \gls{kem} κοστίζει \speedup{1.62}
-λιγότερους κύκλους από τον κώδικα αναφοράς. Οι διανυσματικές εκδοχές του ήταν
+μετάθεση και absorb/squeeze ανά λέξη. Στο \gls{kem} είναι
+\speedup{2.73}–\speedup{2.79} ταχύτερος από τον κώδικα αναφοράς. Οι διανυσματικές εκδοχές του ήταν
 πιο αργές (\cref{ssec:keccak-vector-failure}). Η αποκωδικοποίηση είναι
-\speedup{4.6}–\speedup{5.9} ταχύτερη στο Tier~1 και
-\speedup{18.6}–\speedup{21.3} στα Tier~2 και Tier~3, που μοιράζονται τον ίδιο
+\speedup{4.9}–\speedup{6.3} ταχύτερη στο Tier~1 και
+\speedup{20.3}–\speedup{22.1} στα Tier~2 και Tier~3, που μοιράζονται τον ίδιο
 αποκωδικοποιητή: διανυσματικό \gls{rm} ανά ομάδα κωδικών λέξεων και τον scalar
 \gls{rs} του Tier~1. Η \gls{zvbc} δεν βοήθησε στον \gls{rs}
 αποκωδικοποιητή, επειδή εκεί τα γινόμενα είναι λίγα και εξαρτώνται το ένα από
@@ -230,7 +230,7 @@ Keccak με \gls{zbb}) εφαρμόζονται άμεσα σε άλλα code-ba
 \vspace{1em}
 Συνοψίζοντας, η παρούσα εργασία έδειξε ότι οι επικυρωμένες επεκτάσεις του
 RISC-V επαρκούν για να επιταχύνουν μια υλοποίηση σε καθαρό λογισμικό του
-\gls{hqc} κατά \speedup{61}–\speedup{93} σε πραγματικό hardware, χωρίς custom
+\gls{hqc} κατά \speedup{57}–\speedup{87} σε πραγματικό hardware, χωρίς custom
 hardware\ifTODO\ και χωρίς υποχώρηση στην ασφάλεια timing side-channels\fi.
 Το κέρδος δεν προέρχεται από μία μόνο επέκταση: η \gls{zbc} δίνει το
 μεγαλύτερο μέρος του, η \RVV επιταχύνει τους γραμμικούς βρόχους και τον

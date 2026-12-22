@@ -1,7 +1,8 @@
 % Grouped bar chart: micro-benchmark instret comparison (HQC-128)
 % Shows Reference vs Tier 1/2/3 for each kernel
 % Source: results/simulation/benchmarks/components/{poly_mul,keccak,decode}/sim_*_latest.csv
-%   (Spike, VLEN 256, commit 035d354a, refreshed in bf17d730). Keccak is the same code in all
+%   (Spike, VLEN 256, tiers: commit 035d354a, refreshed in bf17d730; Reference polymul/decode:
+%   official sources at rv64gc, 2026-12-22). Keccak is the same code in all
 %   three tiers; decode is the same code in Tiers 2 and 3.
 \tikzsetnextfilename{ch8-results-microbench-bar-chart}
 \begin{tikzpicture}
@@ -34,9 +35,9 @@
 
 % Reference (scalar baseline)
 \addplot[fill=gray!60, draw=gray!80] coordinates {
-    (Polymul, 18504302)
+    (Polymul, 18933423)
     (Keccak, 991086)
-    (Decode, 330324)
+    (Decode, 1166216)
 };
 
 % Tier 1 (scalar_zb polymul / fips202_zbb keccak / scalar-zb decode)

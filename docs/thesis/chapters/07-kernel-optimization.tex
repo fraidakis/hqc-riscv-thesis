@@ -3,9 +3,9 @@
 
 Στο \cref{ch:polymul-optimization} παρουσιάστηκε η βελτιστοποίηση του
 πολυωνυμικού πολλαπλασιασμού, η οποία περιόρισε τον έως τότε κυρίαρχο
-πυρήνα από \pct{97} σε \pct{22}–\pct{33} του συνολικού \instret ανάλογα
-με το tier. Η μείωση αυτή αποκάλυψε καινούργια bottlenecks που προηγουμένως 
-ήταν αμελητέα: τον Keccak-f[1600]
+πυρήνα από \pct{95} σε \pct{35}–\pct{45} του συνολικού \instret ανάλογα
+με το tier (HQC-128, K3). Η μείωση αυτή αποκάλυψε καινούργια bottlenecks με
+μικρό μερίδιο στο αρχικό προφίλ: τον Keccak-f[1600]
 (SHA-3/SHAKE) και την αποκωδικοποίηση \gls{rs}/\gls{rm}. Το παρόν κεφάλαιο
 παρουσιάζει τη συστηματική βελτιστοποίηση αυτών των πυρήνων.
 
@@ -16,7 +16,7 @@
 Η μετάθεση Keccak-f[1600] αποτελεί τον υπολογιστικό πυρήνα κάθε κλήσης
 SHAKE-256 και SHA3 εντός του \gls{hqc}. Μετά τη βελτιστοποίηση του πολυωνυμικού
 πολλαπλασιασμού, το ποσοστό του Keccak στο συνολικό \gls{kem} \instret αυξήθηκε
-από $<\pct{1}$ σε \pct{34}–\pct{49} ανάλογα με το tier, ως άμεση συνέπεια
+από \pct{1.3} σε \pct{24}–\pct{39} ανάλογα με το tier, ως άμεση συνέπεια
 του νόμου του Amdahl. Η ενότητα αυτή παρουσιάζει τη scalar βελτιστοποίηση με 
 \gls{zbb} idiom recognition, η οποία διατηρείται ως η βέλτιστη υλοποίηση σε 
 όλα τα tiers, και τεκμηριώνει για ποιους αρχιτεκτονικούς λόγους η διανυσματοποίηση
@@ -52,7 +52,14 @@ SHAKE-256 και SHA3 εντός του \gls{hqc}. Μετά τη βελτιστ�
 των $\theta/\rho/\chi$, ο μεταγλωττιστής εξαντλεί το αρχείο καταχωρητών και
 καταφεύγει σε spills στη στοίβα.
 
-Η ενεργοποίηση της \gls{zbb} αποδίδει ${\approx}\speedup{1.46}$ στον πυρήνα Keccak-f[1600]. 
+% Source: results/hardware/k3/attribution/keccak-steps-kem.md (K3 X100, all SHAKE256/SHA3-512 time inside
+%   the KEM: REF 476,470 / 917,724 / 1,409,812 cycles, +Zbb 1.69 / 1.70 / 1.70x, final 2.73 / 2.76 / 2.79x).
+Στο K3, η ενεργοποίηση της \gls{zbb} στη μετάθεση επιταχύνει τον συνολικό
+χρόνο Keccak μέσα στο \gls{kem} \speedup{1.69}–\speedup{1.70} έναντι του
+κώδικα αναφοράς. Ο τελικός scalar Keccak περιορίζει επιπλέον τα spills της
+μετάθεσης και εκτελεί τα absorb και squeeze ανά λέξη αντί ανά byte. Συνολικά
+είναι \speedup{2.73}, \speedup{2.76} και \speedup{2.79} ταχύτερος από τον
+κώδικα αναφοράς στα HQC-128/192/256.
 
 %% --------------------------------------------------------------------------
 \subsection{Διανυσματοποίηση Keccak: το παράδοξο της \RVV}
@@ -365,15 +372,15 @@ Tier~1 αφαίρεσαν διαδοχικά το πλεονέκτημά της:
 %   experiments/EXP-rs-lazy/notes.md (Tier 1 lazy syndromes 499 / 591 / 3,101).
 \paragraph{Συνολικό αποτέλεσμα.}
 Ο \cref{tab:decode-summary} δίνει το κόστος της αποκωδικοποίησης στο K3 για
-τον τελικό κώδικα. Το Tier~1 είναι \speedup{4.6}–\speedup{5.9} ταχύτερο από
+τον τελικό κώδικα. Το Tier~1 είναι \speedup{4.9}–\speedup{6.3} ταχύτερο από
 τον κώδικα αναφοράς και ο διανυσματικός αποκωδικοποιητής των Tier~2 και
-Tier~3 \speedup{18.6}–\speedup{21.3}. Στο πλήρες \gls{kem} η αποκωδικοποίηση
+Tier~3 \speedup{20.3}–\speedup{22.1}. Στο πλήρες \gls{kem} η αποκωδικοποίηση
 καταλαμβάνει πλέον \pct{3.8} των κύκλων του Tier~3 στο HQC-128
 (\cref{tab:kem-split-shares}).
 
 % Source: results/hardware/k3/benchmarks/components/decode/hw_decode_{ref,scalar-zb,rvv,zvbc}_latest.csv
-%   (K3 X100 core 7, commit 1a7f95f, N_ITER=10000, median cycles). ref = vendor RM/RS/FFT built with
-%   rv64gc_zbb_zbs (software gf_mul). zvbc = same code as rvv: 20,875 / 28,702 / 54,822 cycles.
+%   (K3 X100 core 7, N_ITER=10000, median cycles; tiers: commit 1a7f95f). ref = official RM/RS/FFT/gf.c at
+%   rv64gc, median of 5 rounds on 2026-12-22 with the tiers as control (within 3% of the values here). zvbc = same code as rvv: 20,875 / 28,702 / 54,822 cycles.
 \begin{table}[htbp]
   \centering
   \caption[Κόστος αποκωδικοποίησης ανά tier στο K3]{Κύκλοι της
@@ -385,9 +392,9 @@ Tier~3 \speedup{18.6}–\speedup{21.3}. Στο πλήρες \gls{kem} η απο�
     colspec = {l r r r},
   }
     Υλοποίηση & {HQC-128} & {HQC-192} & {HQC-256} \\
-    Αναφορά & \num{444652} & \num{537471} & \num{1125234} \\
-    Tier~1 & \num{87622} {\footnotesize\speedup{5.07}} & \num{117153} {\footnotesize\speedup{4.59}} & \num{191349} {\footnotesize\speedup{5.88}} \\
-    Tiers~2–3 & \best{\num{20917}} {\footnotesize\speedup{21.3}} & \best{\num{28969}} {\footnotesize\speedup{18.6}} & \best{\num{54992}} {\footnotesize\speedup{20.5}} \\
+    Αναφορά & \num{424997} & \num{590077} & \num{1212638} \\
+    Tier~1 & \num{87622} {\footnotesize\speedup{4.85}} & \num{117153} {\footnotesize\speedup{5.04}} & \num{191349} {\footnotesize\speedup{6.34}} \\
+    Tiers~2–3 & \best{\num{20917}} {\footnotesize\speedup{20.3}} & \best{\num{28969}} {\footnotesize\speedup{20.4}} & \best{\num{54992}} {\footnotesize\speedup{22.1}} \\
   \end{thesistblr}
 \end{table}
 
@@ -716,26 +723,24 @@ processor.
         σε σχέση με τη χωρητικότητα L1I (\SI{32}{\kilo\byte}).
 \end{itemize}
 
-\paragraph{\ext{Zbs}: αποκλεισμός από τα βελτιστοποιημένα variants.}
+\paragraph{\ext{Zbs}: αποκλεισμός από όλα τα variants.}
 % Source: Spike instret, full KEM (keypair+encaps+decaps), HQC-128/192/256, sources at 874a94cb,
 %   riscv64-unknown-elf-gcc 15.2.0, N_ITER=1, march with vs without _zbs (2026-12-22):
-%   scalar_ref  113,988,742 / 344,124,412 / 847,026,371 vs 114,819,390 / 346,616,024 / 851,008,651
+%   scalar_ref  119,061,860 / 357,884,235 / 871,780,260 vs 119,076,594 / 357,913,801 / 871,830,437
+%     (official sources, rv64gc_zbs vs rv64gc)
 %   scalar_zb     2,867,327 /   7,107,449 /  14,017,241 vs   2,867,279 /   7,107,399 /  14,017,137
 %   vector_rvv    1,662,521 /   4,051,682 /   9,873,536 vs   1,662,472 /   4,051,630 /   9,873,431
 %   vector_zvk    1,475,411 /   3,477,140 /   6,963,062 vs   1,475,362 /   3,477,088 /   6,962,957
 %   GCC emitting Zbs on secrets in the earlier builds: experiments/EXP-zkt-march/notes.md
 Η \ext{Zbs} παρέχει εντολές μονού bit (\insn{bset}, \insn{bclr},
-\insn{bext}, \insn{binv}), αλλά δεν χρησιμοποιείται σε κανένα
-βελτιστοποιημένο variant. Στον τελικό κώδικα, η ενεργοποίησή της μεταβάλλει
-το \instret του πλήρους \gls{kem} στα \code{scalar\_zb},
-\code{vector\_rvv} και \code{vector\_zvk} κατά λιγότερο από \pct{0.01}
-σε όλα τα security levels (Spike, GCC~15.2). Όφελος εμφανίζεται μόνο στο
-\code{scalar\_ref} ($-\pct{0.72}$ στα HQC-128 και HQC-192, $-\pct{0.47}$
-στο HQC-256), όπου ο μεταγλωττιστής εκπέμπει \insn{bext} στον schoolbook
-πολλαπλασιασμό του κώδικα αναφοράς. Επιπλέον, οι εντολές της \ext{Zbs} δεν
+\insn{bext}, \insn{binv}), αλλά δεν χρησιμοποιείται σε κανένα variant. Η
+ενεργοποίησή της μεταβάλλει το \instret του πλήρους \gls{kem} κατά λιγότερο
+από \pct{0.02} σε όλα τα security levels (Spike, GCC~15.2), τόσο στα
+\code{scalar\_zb}, \code{vector\_rvv} και \code{vector\_zvk} όσο και στον
+κώδικα αναφοράς. Επιπλέον, οι εντολές της \ext{Zbs} δεν
 ανήκουν στη λίστα σταθερού χρόνου της Zkt~\cite{RISCV-crypto-spec}, και σε προηγούμενα builds ο GCC
 τις εξέπεμπε πάνω σε μυστικά δεδομένα. Για τους δύο αυτούς λόγους, η
-\ext{Zbs} παραμένει ενεργή μόνο στο \code{-march} του \code{scalar\_ref}.
+\ext{Zbs} δεν περιλαμβάνεται σε κανένα \code{-march}.
 
 Ο \cref{tab:extensions-summary} συνοψίζει τα αποτελέσματα αξιολόγησης
 όλων των extensions.
@@ -752,7 +757,7 @@ processor.
     Extension & Εντολές (static) & \instret Δ (best) & Απόφαση \\
     \ext{Zba} (\insn{sh3add})   & 146–211 & $-\pct{5.61}$ polymul (zvbc) & Promoted \\
     \ext{Zbb} (\rori, \insn{andn}) & 9+ & Ήδη στο baseline & Included \\
-    \ext{Zbs} (\insn{bext})     & 21      & $-\pct{0.72}$ KEM (ref) & Baseline only \\
+    \ext{Zbs} (\insn{bext})     & 27      & $-\pct{0.01}$ KEM (ref) & Dropped \\
     \ext{Zbkb} (pack, brev8)    & 0       & \pct{0}        & Dropped \\
     \ext{Zbkc} (\insn{clmul}, \insn{clmulh}) & 0 & \pct{0} & Dropped \\
     \ext{Zicond} (czero)        & 0–73    & $-\pct{0.38}$  & Dropped \\
@@ -783,7 +788,7 @@ target pattern εντός του hot path. Μια extension με εκατοντ�
 (\cref{sec:auxiliary-kernels}), και idiom recognition
 (\cref{sec:idiom-recognition-hqc})\fi. Η ενότητα αυτή παρουσιάζει πώς
 αλλάζει συνολικά το υπολογιστικό προφίλ. Στο baseline ο πολυωνυμικός
-πολλαπλασιασμός καλύπτει \pct{97.6} των εντολών. Στο Tier~3 ο polymul και
+πολλαπλασιασμός καλύπτει \pct{95.4} των εντολών. Στο Tier~3 ο polymul και
 ο Keccak/SHA-3 καλύπτουν περίπου ίσα μερίδια, γύρω στο \pct{38} ο καθένας.
 
 \paragraph{Εξέλιξη κατανομής ανά στάδιο.}
@@ -802,10 +807,10 @@ target pattern εντός του hot path. Μια extension με εκατοντ�
 \end{table}
 
 \paragraph{Ερμηνεία μέσω Amdahl.}
-Στο baseline κάθε πυρήνας εκτός του polymul είναι αμελητέος. Μέσα στο
-\gls{kem}, ο polymul του Tier~3 εκτελεί \num{197} φορές λιγότερες εντολές από
-το baseline, η αποκωδικοποίηση \num{19} φορές και η δειγματοληψία \num{5.0}
-φορές. Ο Keccak, αντίθετα, εκτελεί μόλις \num{1.7} φορές λιγότερες εντολές,
+Στο baseline κάθε πυρήνας εκτός του polymul έχει μερίδιο έως \pct{2.1}. Μέσα στο
+\gls{kem}, ο polymul του Tier~3 εκτελεί \num{201} φορές λιγότερες εντολές από
+το baseline, η αποκωδικοποίηση \num{40} φορές και η δειγματοληψία \num{12}
+φορές. Ο Keccak, αντίθετα, εκτελεί μόλις \num{2.7} φορές λιγότερες εντολές,
 αφού παραμένει scalar (\cref{ssec:keccak-vector-failure}). Έτσι ο Keccak ξεπερνά οριακά τον
 polymul σε εντολές (\pct{38.9} έναντι \pct{38.1}). Η ανακατανομή αποτυπώνει
 τον μηχανισμό του Amdahl: κάθε φορά που μια συνιστώσα μειώνεται, η σχετική
@@ -823,9 +828,9 @@ Keccak δεύτερο. Η ομάδα PQC του RISC-V αναπτύσσει αφ
 επιδέχεται αποδοτική διανυσματοποίηση με τις υπάρχουσες επεκτάσεις.
 
 % Source (IPC): final-1a7f95f8.md kem_split, T3 L128: keccak 567,750 instr / 173,462 cyc;
-%   polymul 556,656 instr / 223,554 cyc. In-KEM instr ratios REF/T3 (instret table):
-%   polymul 109,449,148 / 556,656; decode (rm+rs+fft) 583,596 / 30,850; sample 1,012,809 / 201,531;
-%   keccak 966,882 / 567,750.
+%   polymul 556,656 instr / 223,554 cyc. In-KEM instr ratios REF/T3 (REF:
+%   ref-official.md, instret table): polymul 111,934,696 / 556,656; decode (rm+rs+fft) 1,239,160 / 30,850;
+%   sample 2,414,805 / 201,531; keccak 1,531,144 / 567,750.
 \paragraph{Ολοκλήρωση υλοποίησης και μετάβαση στα αποτελέσματα.}
 Με την αποτίμηση του τελικού προφίλ ολοκληρώνεται το σκέλος υλοποίησης
 της εργασίας: όλοι οι κρίσιμοι πυρήνες έχουν βελτιστοποιηθεί και το

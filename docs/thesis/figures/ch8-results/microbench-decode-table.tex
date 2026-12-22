@@ -1,5 +1,6 @@
 % Source: results/simulation/benchmarks/components/decode/sim_decode_{ref,scalar-zb,rvv,zvbc}_latest.csv
-%   (Spike, VLEN 256, commit 035d354a, refreshed in bf17d730). rvv and zvbc link the same
+%   (Spike, VLEN 256, commit 035d354a, refreshed in bf17d730; ref: official RM/RS/FFT/gf.c at
+%   rv64gc, 2026-12-22). rvv and zvbc link the same
 %   decoder (CMakeLists.txt: reed_muller_rvv.c + reed_solomon_scalar.c) and give identical
 %   counts, so Tiers 2 and 3 share one row. Speedup = ref / tier.
 \begin{thesistblr}{
@@ -10,13 +11,13 @@
   hline{5,8} = {0.4pt, figtablerule},
 }
 {Security Level} & {Tier} & {\instret} & {Speedup} \\
-HQC-128 & Reference & \num{330324} & {\textemdash} \\
- & Tier~1 & \num{204601} & \num{1.61} \\
- & Tiers~2–3 & \num{33319} & \best{\num{9.91}} \\
-HQC-192 & Reference & \num{416810} & {\textemdash} \\
- & Tier~1 & \num{265135} & \num{1.57} \\
- & Tiers~2–3 & \num{42299} & \best{\num{9.85}} \\
-HQC-256 & Reference & \num{891888} & {\textemdash} \\
- & Tier~1 & \num{463965} & \num{1.92} \\
- & Tiers~2–3 & \num{104245} & \best{\num{8.56}} \\
+HQC-128 & Reference & \num{1166216} & {\textemdash} \\
+ & Tier~1 & \num{204601} & \num{5.70} \\
+ & Tiers~2–3 & \num{33319} & \best{\num{35.0}} \\
+HQC-192 & Reference & \num{1578525} & {\textemdash} \\
+ & Tier~1 & \num{265135} & \num{5.95} \\
+ & Tiers~2–3 & \num{42299} & \best{\num{37.3}} \\
+HQC-256 & Reference & \num{3361509} & {\textemdash} \\
+ & Tier~1 & \num{463965} & \num{7.25} \\
+ & Tiers~2–3 & \num{104245} & \best{\num{32.2}} \\
 \end{thesistblr}

@@ -1,22 +1,23 @@
 % Source: results/simulation/benchmarks/components/poly_mul/sim_mul_{scalar-ref,scalar-zb,
 %   vector-rvv,vector-zvk}_latest.csv (Spike, VLEN 256, commit 035d354a = sources of the
-%   1a7f95f8 freeze, refreshed in bf17d730; cross GCC 15.2, default -mtune). Speedup = ref / tier.
+%   1a7f95f8 freeze, refreshed in bf17d730; scalar-ref: official sources
+%   at rv64gc, 2026-12-22; cross GCC 15.2, default -mtune). Speedup = ref / tier.
 \begin{thesistblr}{
   colspec     = {l l r r},
   cell{2,6,10}{1} = {r=4}{l},
   hline{6,10} = {0.4pt, figtablerule},
 }
   \textbf{Security Level} & \textbf{Tier} & {\instret} & {Speedup} \\
-  HQC-128 & Reference & \num{18504302}  & {\textemdash}      \\
-          & Tier~1    & \num{147540}    & \num{125.4}        \\
-          & Tier~2    & \num{123927}    & \num{149.3}        \\
-          & Tier~3    & \num{92742}     & \best{\num{199.5}} \\
-  HQC-192 & Reference & \num{56292809}  & {\textemdash}      \\
-          & Tier~1    & \num{455710}    & \num{123.5}        \\
-          & Tier~2    & \num{372696}    & \num{151.0}        \\
-          & Tier~3    & \num{276939}    & \best{\num{203.3}} \\
-  HQC-256 & Reference & \num{139222953} & {\textemdash}      \\
-          & Tier~1    & \num{1014312}   & \num{137.3}        \\
-          & Tier~2    & \num{1116826}   & \num{124.7}        \\
-          & Tier~3    & \num{631747}    & \best{\num{220.4}} \\
+  HQC-128 & Reference & \num{18933423}  & {\textemdash}      \\
+          & Tier~1    & \num{147540}    & \num{128.3}        \\
+          & Tier~2    & \num{123927}    & \num{152.8}        \\
+          & Tier~3    & \num{92742}     & \best{\num{204.2}} \\
+  HQC-192 & Reference & \num{57589171}  & {\textemdash}      \\
+          & Tier~1    & \num{455710}    & \num{126.4}        \\
+          & Tier~2    & \num{372696}    & \num{154.5}        \\
+          & Tier~3    & \num{276939}    & \best{\num{207.9}} \\
+  HQC-256 & Reference & \num{141288802} & {\textemdash}      \\
+          & Tier~1    & \num{1014312}   & \num{139.3}        \\
+          & Tier~2    & \num{1116826}   & \num{126.5}        \\
+          & Tier~3    & \num{631747}    & \best{\num{223.6}} \\
 \end{thesistblr}

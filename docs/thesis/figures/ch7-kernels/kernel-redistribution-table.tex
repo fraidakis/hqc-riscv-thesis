@@ -1,14 +1,14 @@
 % figures/ch7-kernels/kernel-redistribution-table.tex
 % Kernel redistribution: baseline (scalar_ref) vs final (Tier 3, vector_zvk), HQC-128.
-% Source: results/hardware/k3/attribution/final-1a7f95f8.md, kem_split (K3 X100, commit 1a7f95f8,
+% Source: results/hardware/k3/attribution/{ref-official,final-1a7f95f8}.md (baseline / Tier 3), kem_split (K3 X100,
 %   sum over keypair + encaps + decaps): instret table for the two instruction columns, cycle
 %   table for the last one. Decode = rm + rs + fft; Sampling = sample; Λοιπά = encode + other.
 \small
 \begin{thesistblr}{colspec = {l r r r}}
 {Πυρήνας} & {Baseline, εντολές (\%)} & {Tier~3, εντολές (\%)} & {Tier~3, κύκλοι (\%)} \\
-Polymul & \num{97.6} & \num{38.1} & \num{40.2} \\
-Keccak / SHA-3 & \num{0.9} & \num{38.9} & \num{31.2} \\
-Δειγματοληψία & \num{0.9} & \num{13.8} & \num{17.0} \\
-Decode (RM + RS) & \num{0.5} & \num{2.1} & \num{3.8} \\
-Λοιπά (κωδικοποίηση, έλεγχος) & \num{0.1} & \num{7.0} & \num{7.8} \\
+Polymul & \num{95.4} & \num{38.1} & \num{40.2} \\
+Keccak / SHA-3 & \num{1.3} & \num{38.9} & \num{31.2} \\
+Δειγματοληψία & \num{2.1} & \num{13.8} & \num{17.0} \\
+Decode (RM + RS) & \num{1.1} & \num{2.1} & \num{3.8} \\
+Λοιπά (κωδικοποίηση, έλεγχος) & \num{0.2} & \num{7.0} & \num{7.8} \\
 \end{thesistblr}
