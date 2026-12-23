@@ -1,16 +1,21 @@
 % Slide variant (trimmed) of \label{tab:rw-riscv-summary}.
 % Full 7-col table: chapters/04-related-work.tex (canonical source).
 % Dropped cols "Μέθοδος polymul" + "Στρατηγική επιτάχυνσης" -> frame \pdfpcnote.
-\renewcommand{\arraystretch}{1.15}%
+\renewcommand{\arraystretch}{1.0}%
 \begin{tabular}{@{}ll ccc@{}}
   \toprule
-  Εργασία & Platform & \rotatebox{70}{RISC-V} & \rotatebox{70}{Καθαρό λογισμ.} & \rotatebox{70}{Πλήρες \KEM} \\
+  Εργασία & Platform & RISC-V & Καθαρό λογισμικό & Πλήρες \KEM \\
   \midrule
-  \multicolumn{5}{@{}l}{\textit{\HQC σε RISC-V (custom hardware), το ερευνητικό κενό}} \\
-  \en{Sch\"offel} et al. & RV32IC & \ding{51} & \ding{55} & \ding{51} \\
-  \en{Ras} et al. & RV32IMC & \ding{51} & \ding{55} & \ding{51} \\
+  \multicolumn{5}{@{}l}{\textit{\HQC σε RISC-V (custom hardware)}} \\
+  \en{Sch\"offel} et al. 2022 & RV32IC & \ding{51} & \ding{55} & \ding{51} \\
+  \en{Ras} et al. & RV32IMC & \ding{51} & (\ding{51}) & \ding{51} \\
   \en{TYRCA} & CV32E40PX & \ding{51} & \ding{55} & \ding{51} \\
-  \en{Seo} et al. & RV32 (Ibex) & \ding{51} & \ding{55} & \ding{51} \\
+  \en{Seo \& Kim} & RV32 (Ibex) & \ding{51} & (\ding{51}) & \ding{51} \\
+  \en{Sch\"offel} et al. 2026 & RV32 / RV64 & \ding{51} & (\ding{51}) & \ding{51} \\
+  \midrule
+  \multicolumn{5}{@{}l}{\textit{\HQC σε RISC-V (καθαρό λογισμικό)}} \\
+  \en{Zhou} et al. & RV64 (C908) & \ding{51} & \ding{51} & \ding{55} \\
+  \en{Cucinelli} et al. & RV64GBV (Sargantana) & \ding{51} & \ding{51} & \ding{51} \\
   \midrule
   \multicolumn{5}{@{}l}{\textit{Υλοποιήσεις καθαρού λογισμικού σε x86 / ARM}} \\
   \en{Robert \& V\'eron} & x86 (AVX-512/AVX2) & \ding{55} & \ding{51} & \ding{55} \\

@@ -92,14 +92,18 @@
   \end{columns}
 \end{frame}
 
-\begin{frame}{Παράρτημα: το ερευνητικό κενό}
+\begin{frame}{Παράρτημα: σύγκριση σχετικών εργασιών}
   \centering
-  \adjustbox{max width=\linewidth,max totalheight=0.72\textheight,center}{\input{../figures/ch4-related-work/rw-riscv-summary-slide}}
+  \adjustbox{max width=\linewidth,max totalheight=0.78\textheight,center}{\input{../figures/ch4-related-work/rw-riscv-summary-slide}}
+  \par\smallskip
+  {\scriptsize (\ding{51}): η εργασία αναφέρει και διαμορφώσεις καθαρού λογισμικού.
+  Από όσο είναι γνωστό, καμία δεν έχει διανυσματοποίηση με το χέρι για \RVV 1.0 ούτε χρησιμοποιεί \Zvbc.\par}
   % src: chapters/04-related-work.tex :: tab:rw-riscv-summary (full 7-col table)
-  \pdfpcnote{gap: όλες οι RISC-V εργασίες = custom hardware (loosely/tightly-coupled ISA) ή δεν καλύπτουν πλήρες KEM. Παρούσα εργασία: επικυρωμένες επεκτάσεις (Zbc/Zvbc), πλήρες KEM.}
+  \pdfpcnote{gap: οι περισσότερες RISC-V εργασίες = custom hardware. Zhou 2026 = μόνο Zbc, μόνο polymul. Cucinelli 2026 = πλήρες KEM, αλλά αυτόματη διανυσματοποίηση. Παρούσα εργασία: RVV με το χέρι + Zvbc, πλήρες KEM.}
   \pdfpcnote{}
   \pdfpcnote{method/strategy ammo (dropped columns):}
-  \pdfpcnote{- Schoffel: sparse x dense, loosely-coupled + custom ISA}
+  \pdfpcnote{- Schoffel 2022: sparse x dense, loosely-coupled + custom ISA}
+  \pdfpcnote{- Schoffel 2026: sparse x dense, scalar επεκτάσεις + accelerators}
   \pdfpcnote{- Ras (ANDROMEDA): FAFFT, loosely-coupled}
   \pdfpcnote{- TYRCA: Karatsuba, tightly-coupled (CV-X-IF)}
   \pdfpcnote{- Seo (Ibex): Toom-Cook + Karatsuba, tightly-coupled}
