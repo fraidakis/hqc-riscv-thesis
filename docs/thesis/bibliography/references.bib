@@ -30,8 +30,8 @@
   title        = {National Security Memorandum on Promoting {United States} Leadership in Quantum Computing While Mitigating Risks to Vulnerable Cryptographic Systems ({NSM-10})},
   year         = {2022},
   month        = may,
-  howpublished = {\url{https://www.bidenwhitehouse.gov/briefing-room/statements-releases/2022/05/04/national-security-memorandum-on-promoting-united-states-leadership-in-quantum-computing-while-mitigating-risks-to-vulnerable-cryptographic-systems/}},
-  urldate         = {2026-06-11},
+  howpublished = {\url{https://bidenwhitehouse.archives.gov/briefing-room/statements-releases/2022/05/04/national-security-memorandum-on-promoting-united-states-leadership-in-quantum-computing-while-mitigating-risks-to-vulnerable-cryptographic-systems/}},
+  urldate         = {2026-12-23},
 }
 
 @misc{EC-PQC-Recommendation-2024,
@@ -63,10 +63,10 @@
   doi       = {10.1145/359340.359342}
 }
 
-@article{Grover1996,
+@inproceedings{Grover1996,
   author    = {Grover, Lov K.},
   title     = {A Fast Quantum Mechanical Algorithm for Database Search},
-  journal   = {Proceedings of the 28th Annual ACM Symposium on Theory of Computing},
+  booktitle = {Proceedings of the 28th Annual ACM Symposium on Theory of Computing (STOC)},
   pages     = {212--219},
   year      = {1996},
   doi       = {10.1145/237814.237866}
@@ -84,7 +84,8 @@
 @techreport{NIST-IR8105,
   author      = {Lily Chen and Stephen Jordan and Yi-Kai Liu and Dustin Moody and Rene Peralta and Ray Perlner and Daniel Smith-Tone},
   title       = {Report on Post-Quantum Cryptography},
-  institution = {National Institute of Standards and Technology},
+  type        = {Technical Report},
+  institution = {{National Institute of Standards and Technology}},
   year        = {2016},
   number      = {NIST IR 8105},
   doi         = {10.6028/NIST.IR.8105}
@@ -93,16 +94,18 @@
 @techreport{NIST-IR8240,
   author      = {Gorjan Alagic and Jacob Alperin-Sheriff and Daniel Apon and David Cooper and Quynh Dang and Carl Miller and Dustin Moody and Rene Peralta and Ray Perlner and Angela Robinson and Daniel Smith-Tone and Yi-Kai Liu},
   title       = {Status Report on the First Round of the {NIST} Post-Quantum Cryptography Standardization Process},
-  institution = {National Institute of Standards and Technology},
+  type        = {Technical Report},
+  institution = {{National Institute of Standards and Technology}},
   year        = {2019},
   number      = {NIST IR 8240},
   doi         = {10.6028/NIST.IR.8240}
 }
 
 @techreport{NIST-IR8309,
-  author      = {Gorjan Alagic and Daniel Apon and David Cooper and Quynh Dang and Thinh Dang and John Kelsey and Jacob Lichtinger and Carl Miller and Dustin Moody and Rene Peralta and Ray Perlner and Angela Robinson and Daniel Smith-Tone and Yi-Kai Liu},
+  author      = {Gorjan Alagic and Jacob Alperin-Sheriff and Daniel Apon and David Cooper and Quynh Dang and John Kelsey and Yi-Kai Liu and Carl Miller and Dustin Moody and Rene Peralta and Ray Perlner and Angela Robinson and Daniel Smith-Tone},
   title       = {Status Report on the Second Round of the {NIST} Post-Quantum Cryptography Standardization Process},
-  institution = {National Institute of Standards and Technology},
+  type        = {Technical Report},
+  institution = {{National Institute of Standards and Technology}},
   year        = {2020},
   number      = {NIST IR 8309},
   doi         = {10.6028/NIST.IR.8309}
@@ -111,16 +114,18 @@
 @techreport{NIST-IR8413,
   author      = {Gorjan Alagic and Daniel Apon and David Cooper and Quynh Dang and Thinh Dang and John Kelsey and Jacob Lichtinger and Yi-Kai Liu and Carl Miller and Dustin Moody and Rene Peralta and Ray Perlner and Angela Robinson and Daniel Smith-Tone},
   title       = {Status Report on the Third Round of the {NIST} Post-Quantum Cryptography Standardization Process},
-  institution = {National Institute of Standards and Technology},
+  type        = {Technical Report},
+  institution = {{National Institute of Standards and Technology}},
   year        = {2022},
-  number      = {NIST IR 8413},
-  doi         = {10.6028/NIST.IR.8413}
+  number      = {NIST IR 8413-upd1},
+  doi         = {10.6028/NIST.IR.8413-upd1}
 }
 
 @techreport{NIST-IR8545,
-  author      = {Gorjan Alagic and David Cooper and Quynh Dang and Thinh Dang and John Kelsey and Jacob Lichtinger and Yi-Kai Liu and Carl Miller and Dustin Moody and Rene Peralta and Ray Perlner and Angela Robinson and Daniel Smith-Tone},
+  author      = {Gorjan Alagic and Maxime Bros and Pierre Ciadoux and David Cooper and Quynh Dang and Thinh Dang and John Kelsey and Jacob Lichtinger and Yi-Kai Liu and Carl Miller and Dustin Moody and Rene Peralta and Ray Perlner and Angela Robinson and Hamilton Silberg and Daniel Smith-Tone and Noah Waller},
   title       = {Status Report on the Fourth Round of the {NIST} Post-Quantum Cryptography Standardization Process},
-  institution = {National Institute of Standards and Technology},
+  type        = {Technical Report},
+  institution = {{National Institute of Standards and Technology}},
   year        = {2025},
   number      = {NIST IR 8545},
   doi         = {10.6028/NIST.IR.8545}
@@ -163,22 +168,27 @@
   note         = {Press release}
 }
 
-@misc{Castryck2022-SIKE-attack,
-  author       = {Wouter Castryck and Thomas Decru},
-  title        = {An Efficient Key Recovery Attack on {SIDH}},
-  year         = {2022},
-  howpublished = {Cryptology ePrint Archive, Paper 2022/975, \url{https://eprint.iacr.org/2022/975}},
-  note         = {Preliminary version, July 2022. EUROCRYPT 2023}
+@inproceedings{Castryck2022-SIKE-attack,
+  author    = {Wouter Castryck and Thomas Decru},
+  title     = {An Efficient Key Recovery Attack on {SIDH}},
+  booktitle = {Advances in Cryptology -- {EUROCRYPT} 2023, Part {V}},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {14008},
+  pages     = {423--447},
+  publisher = {Springer},
+  year      = {2023},
+  doi       = {10.1007/978-3-031-30589-4_15},
+  note      = {First posted July 2022 as Cryptology ePrint Archive, Paper 2022/975}
 }
 
 @inproceedings{Elkhatib2021-SIKE-RISCV,
   author    = {Rami Elkhatib and Reza Azarderakhsh and Mehran Mozaffari-Kermani},
-  title     = {Accelerated {RISC-V} for Post-Quantum {SIKE}},
-  booktitle = {Proceedings of the 28th IEEE Symposium on Computer Arithmetic (ARITH)},
+  title     = {Accelerated {RISC-V} for {SIKE}},
+  booktitle = {2021 IEEE 28th Symposium on Computer Arithmetic (ARITH)},
   year      = {2021},
   pages     = {131--138},
-  doi       = {10.1109/ARITH51176.2021.00032},
-  note      = {Hybrid RISC-V + isogeny field accelerator. ePrint 2021/597}
+  doi       = {10.1109/ARITH51176.2021.00035},
+  note      = {Cryptology ePrint Archive, Paper 2021/597}
 }
 
 @misc{RVA23-profile,
@@ -203,11 +213,10 @@
 }
 
 @misc{BIKE-spec2024,
-  author       = {Aragon, Nicolas and Barreto, Paulo S. L. M. and Bettaieb, Slim and Bidoux, Lo{\"i}c and Blazy, Olivier and Deneuville, Jean-Christophe and Gaborit, Philippe and Gueron, Shay and G{\"u}neysu, Tim and Aguilar-Melchor, Carlos and Misoczki, Rafael and Persichetti, Edoardo and Richter-Brockmann, Jan and Sendrier, Nicolas and Tillich, Jean-Pierre and Vasseur, Valentin and Z{\'e}mor, Gilles},
+  author       = {Aragon, Nicolas and Barreto, Paulo S. L. M. and Bettaieb, Slim and Bidoux, Lo{\"i}c and Blazy, Olivier and Deneuville, Jean-Christophe and Gaborit, Philippe and Ghosh, Santosh and Gueron, Shay and G{\"u}neysu, Tim and Aguilar-Melchor, Carlos and Misoczki, Rafael and Persichetti, Edoardo and Richter-Brockmann, Jan and Sendrier, Nicolas and Tillich, Jean-Pierre and Vasseur, Valentin and Z{\'e}mor, Gilles},
   title        = {{BIKE}: Bit Flipping Key Encapsulation},
-  howpublished = {Round 4 Submission to the {NIST} Post-Quantum Cryptography Standardization Project, version 2024.10.10.1},
-  year         = {2024},
-  url          = {https://bikesuite.org/}
+  howpublished = {Round 4 Submission to the {NIST} Post-Quantum Cryptography Standardization Project, version 2024.10.10.1, \url{https://web.archive.org/web/20260324130740/https://bikesuite.org/files/v5.2/BIKE_Spec.2024.10.10.1.pdf}},
+  year         = {2024}
 }
 
 @inproceedings{McEliece1978,
@@ -244,12 +253,12 @@
 }
 
 @misc{ClassicMcEliece2020,
-  author       = {Daniel J. Bernstein and Tung Chou and Tanja Lange and Ingo von Maurich and Rafael Misoczki and Ruben Niederhagen and Edoardo Persichetti and Christiane Peters and Peter Schwabe and Nicolas Sendrier and Jakub Szefer and Wen Wang},
+  author       = {Martin R. Albrecht and Daniel J. Bernstein and Tung Chou and Carlos Cid and Jan Gilcher and Tanja Lange and Varun Maram and Ingo von Maurich and Rafael Misoczki and Ruben Niederhagen and Kenneth G. Paterson and Edoardo Persichetti and Christiane Peters and Peter Schwabe and Nicolas Sendrier and Jakub Szefer and Cen Jung Tjhai and Martin Tomlinson and Wen Wang},
   title        = {Classic {McEliece}: Conservative Code-Based Cryptography},
   year         = {2020},
-  howpublished = {\url{https://classic.mceliece.org/}},
-  urldate         = {2026-06-11},
-  note         = {NIST PQC Round 3 submission}
+  month        = oct,
+  howpublished = {\url{https://classic.mceliece.org/nist/mceliece-20201010.pdf}},
+  note         = {NIST PQC Round 3 submission, 10 October 2020}
 }
 
 @article{AguilarMelchor2018-QCSD,
@@ -272,6 +281,15 @@
   howpublished = {\url{https://pqc-hqc.org/}},
   urldate         = {2026-06-11},
   note         = {NIST PQC Round 4 updated specification (23 February 2024)}
+}
+
+@misc{HQC-spec2025,
+  author       = {Philippe Gaborit and Carlos Aguilar-Melchor and Nicolas Aragon and Slim Bettaieb and Lo{\"i}c Bidoux and Olivier Blazy and Jean-Christophe Deneuville and Edoardo Persichetti and Gilles Z{\'e}mor and Jurjen Bos and Arnaud Dion and J{\'e}r{\^o}me Lacan and Jean-Marc Robert and Pascal V{\'e}ron and Paulo L. Barreto and Santosh Ghosh and Shay Gueron and Tim G{\"u}neysu and Rafael Misoczki and Jan Richter-Brockmann and Nicolas Sendrier and Jean-Pierre Tillich and Valentin Vasseur},
+  title        = {Hamming Quasi-Cyclic ({HQC})},
+  year         = {2025},
+  month        = aug,
+  howpublished = {\url{https://pqc-hqc.org/doc/hqc_specifications_2025_08_22.pdf}},
+  note         = {Specification of 22 August 2025}
 }
 
 @article{Karatsuba1962,
@@ -366,6 +384,7 @@
 @techreport{Waterman2011-riscv,
   author      = {Andrew Waterman and Yunsup Lee and David A. Patterson and Krste Asanovi\'{c}},
   title       = {The {RISC-V} Instruction Set Manual, Volume {I}: Base User-Level {ISA}},
+  type        = {Technical Report},
   institution = {EECS Department, University of California, Berkeley},
   year        = {2011},
   number      = {UCB/EECS-2011-62},
@@ -392,7 +411,7 @@
 }
 
 @misc{RISCV-ratified-ext,
-  author       = {RISC-V International},
+  author       = {{RISC-V International}},
   title        = {Ratified Extensions},
   howpublished = {\url{https://riscv.atlassian.net/wiki/spaces/HOME/pages/16154732/Ratified+ISA+Extensions}},
   year         = {2021},
@@ -406,7 +425,7 @@
   year         = {2022},
   howpublished = {\url{https://github.com/riscv/riscv-crypto}},
   urldate         = {2026-06-11},
-  note         = {Scalar extensions ratified February 2022}
+  note         = {Version 1.0.1, 18 February 2022. Ratified November 2021}
 }
 
 @misc{RISCV-bitmanip-spec,
@@ -415,7 +434,7 @@
   year         = {2021},
   howpublished = {\url{https://github.com/riscv/riscv-bitmanip/releases/download/1.0.0/bitmanip-1.0.0.pdf}},
   urldate         = {2026-06-11},
-  note         = {Version 1.0, ratified November 2021.}
+  note         = {Public review document, 12 June 2021. Ratified November 2021}
 }
 
 @misc{spike-github,
@@ -424,7 +443,7 @@
   year         = {2024},
   howpublished = {\url{https://github.com/riscv-software-src/riscv-isa-sim}},
   urldate         = {2026-06-11},
-  note         = {Official reference ISA simulator. Implements functional model of RISC-V harts with full V, Zvbc, Zvbb support}
+  annotation   = {Implements functional model of RISC-V harts with full V, Zvbc, Zvbb support}
 }
 
 @article{zhang-tches2025,
@@ -436,7 +455,7 @@
   pages     = {632--655},
   year      = {2025},
   doi       = {10.46586/tches.v2025.i1.632-655},
-  note      = {Platform: T-Head C908 (VLEN=128), Linux perf events. Methodology template for ISS + CPI microbenchmarks}
+  annotation = {Platform: T-Head C908 (VLEN=128), Linux perf events. Methodology template for ISS + CPI microbenchmarks}
 }
 
 @inproceedings{ras-nist2025,
@@ -448,7 +467,7 @@
   address   = {Salerno, Italy},
   publisher = {IEEE},
   doi       = {10.1109/DSD67783.2025.00089},
-  note      = {Platform: CV32E40P (RV32IMC), Xilinx Kintex-7 FPGA (ANDROMEDA). CSR cycle counter. Also presented at the 6th NIST PQC Standardization Conference (HAL cea-05318642)}
+  annotation = {Platform: CV32E40P (RV32IMC), Xilinx Kintex-7 FPGA (ANDROMEDA). CSR cycle counter. Also presented at the 6th NIST PQC Standardization Conference (HAL cea-05318642)}
 }
 
 @inproceedings{pqm4,
@@ -467,8 +486,8 @@
   number    = {2},
   pages     = {401--413},
   doi       = {10.1109/TC.2024.3483631},
-  year      = {2024},
-  note      = {Platform: VisionFive~2 (SiFive U74, RV64IMB, in-order dual-issue). Kyber1024 + Dilithium5. Keccak 59.18\% speedup, NTT 76--85\% speedup, end-to-end 60--65\% speedup vs reference}
+  year      = {2025},
+  annotation = {Platform: VisionFive~2 (SiFive U74, RV64IMB, in-order dual-issue). Kyber1024 + Dilithium5. Keccak 59.18\% fewer cycles (rescheduling and Zbb together), NTT 76--85\% speedup, end-to-end 60--65\% speedup vs reference}
 }
 
 @misc{Saarinen2024-vkeccak,
@@ -480,17 +499,17 @@
   howpublished = {Presentation at RISC-V Summit North America, Santa Clara},
   url          = {https://mjos.fi/doc/20241023-rvs-saarinen-keccak.pdf},
   urldate         = {2026-06-11},
-  note         = {PQC Task Group Chair, Tampere University. Proposes \texttt{vkeccak.vi} instruction. Benchmarks on SpacemiT X60 (VLEN=256): Kyber-768 12.74$\times$ speedup with Keccak insn}
+  annotation   = {PQC Task Group Chair, Tampere University. Proposes \texttt{vkeccak.vi} instruction. Benchmarks on SpacemiT X60 (VLEN=256): Kyber-768 12.74$\times$ speedup with Keccak insn}
 }
 
 @misc{RISCV-PQC-Keccak-Plan2026,
   author       = {Rafael Sene and {RISC-V PQC Task Group}},
   title        = {{PQC} / {Keccak} Instructions Ratification Plan},
   year         = {2026},
-  month        = may,
-  howpublished = {RISC-V International, Spec Jira RVS-2360, \url{https://lf-riscv.atlassian.net/wiki/spaces/PQC/pages/485425183/PQC+Keccak+Instructions+Ratification+Plan}},
-  urldate         = {2026-06-11},
-  note         = {RVG-84 Post-Quantum Cryptography TG. Specification under development; target ratification of v1.0 by 31 December 2026}
+  month        = jun,
+  howpublished = {RISC-V International, Spec Jira RVS-2360, \url{https://riscv.atlassian.net/wiki/spaces/PQC/pages/485425183/PQC+Keccak+Instructions+Ratification+Plan}},
+  urldate         = {2026-12-23},
+  annotation   = {RVG-84 Post-Quantum Cryptography TG. Specification under development}
 }
 
 @inproceedings{Schoeffel2022-HQC-IoT,
@@ -498,9 +517,10 @@
   title     = {Code-based Cryptography in {IoT}: A {HW/SW} Co-Design of {HQC}},
   booktitle = {Proceedings of the 8th IEEE World Forum on the Internet of Things (WF-IoT)},
   year      = {2022},
+  pages     = {1--7},
   publisher = {IEEE},
   doi       = {10.1109/WF-IOT54382.2022.10152031},
-  note      = {First HW/SW co-design of HQC for IoT. FPGA and ASIC implementations targeting sparse$\times$dense polynomial multiplication with custom ISA extensions}
+  annotation = {First HW/SW co-design of HQC for IoT. FPGA and ASIC implementations targeting sparse$\times$dense polynomial multiplication with custom ISA extensions}
 }
 
 @misc{PHOENIX2025,
@@ -508,23 +528,29 @@
   title        = {{PHOENIX}: Crypto-Agile Hardware Sharing for {ML-KEM} and {HQC}},
   year         = {2025},
   howpublished = {Cryptology {ePrint} Archive, Paper 2025/601, \url{https://eprint.iacr.org/2025/601}},
-  note         = {SuperButterfly coprocessor for crypto-agile NTT/FAFFT sharing between ML-KEM and HQC at all NIST security levels}
+  annotation   = {SuperButterfly coprocessor for crypto-agile NTT/FAFFT sharing between ML-KEM and HQC at all NIST security levels}
 }
 
-@misc{OptHQC2025,
-  author       = {Ben Dong and Hui Feng and Qian Wang},
-  title        = {Optimize {HQC} for High-Performance Post-Quantum Cryptography},
-  year         = {2025},
-  howpublished = {arXiv preprint arXiv:2512.12904, \url{https://arxiv.org/abs/2512.12904}},
-  note         = {AVX2-optimized HQC with sparse$\times$dense scheduling. 55\% speedup in polynomial multiplication}
+@inproceedings{OptHQC2025,
+  author    = {Ben Dong and Hui Feng and Qian Wang},
+  title     = {{OptHQC}: Optimize {HQC} for High-Performance Post-Quantum Cryptography},
+  booktitle = {2026 IEEE International Symposium on Circuits and Systems (ISCAS)},
+  address   = {Shanghai, China},
+  publisher = {IEEE},
+  pages     = {410--414},
+  year      = {2026},
+  doi       = {10.1109/ISCAS66217.2026.11562441}
 }
 
-@misc{Jang2025-CortexM4-HQC,
-  author       = {Jihoon Jang and Myeonghoon Lee and Donggeun Kwon and Seokhie Hong and Suhri Kim and Sangjin Lee},
-  title        = {Efficient Polynomial Multiplication for {HQC} on {ARM} {Cortex-M4}},
-  year         = {2025},
-  howpublished = {Cryptology {ePrint} Archive, Paper 2025/1939, \url{https://eprint.iacr.org/2025/1939}},
-  note         = {Hybrid FAFFT-CRT reduces polymul cycles by 33.4\% (HQC-1) and 27.2\% (HQC-3) on Cortex-M4 without carry-less multiply hardware}
+@article{Jang2025-CortexM4-HQC,
+  author    = {Jihoon Jang and Myeonghoon Lee and Donggeun Kwon and Seokhie Hong and Suhri Kim and Sangjin Lee},
+  title     = {Efficient Polynomial Multiplication for {HQC} on {ARM} {Cortex-M4}},
+  journal   = {IACR Transactions on Cryptographic Hardware and Embedded Systems},
+  volume    = {2026},
+  number    = {4},
+  pages     = {998--1021},
+  year      = {2026},
+  doi       = {10.46586/tches.v2026.i4.998-1021}
 }
 
 @article{Chen2026-TCHES-HQC-FFT,
@@ -536,7 +562,7 @@
   number    = {2},
   doi       = {10.46586/tches.v2026.i2.520-544},
   pages     = {520--544},
-  note      = {FFT-CRT combination for HQC polymul on x86-64 AVX2+GFNI and ARM NEON. Caching strategy eliminates redundant transforms in Encap/Decap}
+  annotation = {FFT-CRT combination for HQC polymul on x86-64 AVX2+GFNI and ARM NEON. Caching strategy eliminates redundant transforms in Encap/Decap}
 }
 
 @article{Jang2026-gf2x-SIMD,
@@ -545,9 +571,10 @@
   journal   = {Journal of Cryptographic Engineering},
   year      = {2026},
   volume    = {16},
-  number    = {3},
+  number    = {1},
+  eid       = {3},
   doi       = {10.1007/s13389-026-00392-0},
-  note      = {Systematic Toom-Cook/Karatsuba decomposition tree search for AVX2 VPCLMULQDQ and Neon PMULL. 17--32\% polymul reduction for HQC-1/HQC-3}
+  annotation = {Systematic Toom-Cook/Karatsuba decomposition tree search for AVX2 VPCLMULQDQ and Neon PMULL. 17--32\% polymul reduction for HQC-1/HQC-3}
 }
 
 @article{RobertVeron2023-avx512-gf2x,
@@ -559,7 +586,7 @@
   number    = {1},
   pages     = {37--55},
   doi       = {10.1007/s13389-021-00278-3},
-  note      = {AVX-512/VPCLMULQDQ Karatsuba+Toom-Cook over GF(2)[x]; its Toom3Mult(Karat3/Karat5) is used by the official HQC AVX2 implementation}
+  annotation = {AVX-512/VPCLMULQDQ Karatsuba+Toom-Cook over GF(2)[x]; its Toom3Mult(Karat3/Karat5) is used by the official HQC AVX2 implementation}
 }
 
 @article{Chen2021-BIKE-Haswell-M4,
@@ -571,7 +598,7 @@
   number    = {3},
   pages     = {97--124},
   doi       = {10.46586/tches.v2021.i3.97-124},
-  note      = {First application of additive FFT to BIKE polynomial multiplication on Cortex-M4}
+  annotation = {First application of additive FFT to BIKE polynomial multiplication on Cortex-M4}
 }
 
 @inproceedings{Deshpande2023-HQC-HW,
@@ -582,16 +609,18 @@
   pages     = {297--321},
   publisher = {Springer},
   doi       = {10.1007/978-3-031-53368-6_15},
-  note      = {Pipelined FPGA HQC with dual-clock architecture and shared SHAKE module}
+  annotation = {Pipelined FPGA HQC with a shared SHAKE module}
 }
 
-@misc{LEAP2024-sparse-polymul,
-  author       = {Jiaxing Liu and Donglong Chen and Wangchen Dai and Ray C. C. Cheung},
-  title        = {{LEAP}: Lightweight and Efficient Accelerator for Sparse Polynomial Multiplication of {HQC}},
-  year         = {2024},
-  howpublished = {IEEE International Symposium on Circuits and Systems (ISCAS)},
-  doi          = {10.1109/ISCAS58744.2024.10558440},
-  note         = {Sparse polynomial multiplication accelerator --- obsolete after change to dense$\times$dense}
+@article{LEAP2024-sparse-polymul,
+  author    = {Yazheng Tu and Pengzhou He and {\c{C}}etin Kaya Ko{\c{c}} and Jiafeng Xie},
+  title     = {{LEAP}: Lightweight and Efficient Accelerator for Sparse Polynomial Multiplication of {HQC}},
+  journal   = {IEEE Transactions on Very Large Scale Integration (VLSI) Systems},
+  volume    = {31},
+  number    = {6},
+  pages     = {892--896},
+  year      = {2023},
+  doi       = {10.1109/TVLSI.2023.3246923}
 }
 
 % =============================================================================
@@ -606,7 +635,7 @@
   pages     = {1697--1702},
   publisher = {IEEE},
   doi       = {10.23919/DATE.2017.7927267},
-  note      = {Statistical leakage detection via Welch's t-test for constant-time verification}
+  annotation = {Statistical leakage detection via Welch's t-test for constant-time verification}
 }
 
 @inproceedings{Daniel2020-BinsecRel,
@@ -636,8 +665,8 @@
   volume    = {174},
   pages     = {72--89},
   year      = {2019},
-  doi       = {10.1016/j.scico.2019.01.002},
-  note      = {HolBA/TrABin binary analysis platform in HOL4 (ARMv8, Cortex-M0). Framework reference only; the RISC-V ChaCha20 functional-correctness case study is Palmskog et al. 2025, not a constant-time proof}
+  doi       = {10.1016/j.scico.2019.01.001},
+  annotation = {HolBA/TrABin binary analysis platform in HOL4 (ARMv8, Cortex-M0). Framework reference only; the RISC-V ChaCha20 functional-correctness case study is Palmskog et al. 2025, not a constant-time proof}
 }
 
 @article{Koblitz1987,
@@ -674,16 +703,17 @@
 @manual{RISCV-psABI,
   author       = {Cheng, Kito and Clarke, Jessica},
   title        = {RISC-V ABIs Specification},
-  number       = {Version 1.0},
+  version      = {1.0},
   note         = {\url{https://github.com/riscv-non-isa/riscv-elf-psabi-doc}},
-  year         = {2024},
+  year         = {2022},
   organization = {RISC-V International}
 }
 
 @manual{RISCV-c-api,
   title        = {RISC-V C API Specification},
+  version      = {0.0.1-pre.b8d7880},
   note         = {\url{https://github.com/riscv-non-isa/riscv-c-api-doc}},
-  year         = {2024},
+  year         = {2025},
   organization = {RISC-V International}
 }
 
@@ -709,39 +739,39 @@
 }
 
 @misc{Palmskog2025-HolBA-RISCV,
-  author       = {Karl Palmskog and Andreas Lindner and Benjamin Constable and Roberto Guanciale and Hamed Nemati},
+  author       = {Karl Palmskog and Andreas Lindner and Scott Constable and Roberto Guanciale and Hamed Nemati},
   title        = {Trustworthy Verification of {RISC-V} Binaries Using Symbolic Execution in {HolBA}},
   year         = {2025},
   howpublished = {\url{https://arxiv.org/abs/2503.14135}},
-  note         = {Functional-correctness verification of a ChaCha20 RISC-V binary (base ISA) in HOL4; not a constant-time proof}
+  annotation   = {Functional-correctness verification of a ChaCha20 RISC-V binary (base ISA) in HOL4; not a constant-time proof}
 }
 
 @misc{GCC-14,
-  author       = {GNU Project},
-  title        = {{GCC} 14.2 Released},
+  author       = {{GNU Project}},
+  title        = {{GCC} 14.2 Manuals},
   year         = {2024},
   howpublished = {\url{https://gcc.gnu.org/onlinedocs/14.2.0/}},
   urldate         = {2026-06-23},
-  note         = {Banana Pi BPI-F3 native build: Bianbu-patched 14.2.0-19ubuntu2bb3}
+  annotation   = {Banana Pi BPI-F3 native build: Bianbu-patched 14.2.0-19ubuntu2bb3}
 }
 
 @misc{LLVM-20,
-  author       = {LLVM Project},
-  title        = {{LLVM}/{Clang} 20.1 Released},
+  author       = {{LLVM Project}},
+  title        = {{LLVM} 20.1.0 Documentation},
   year         = {2025},
   howpublished = {\url{https://releases.llvm.org/20.1.0/docs/}},
   urldate         = {2026-06-23},
-  note         = {Banana Pi BPI-F3 native Clang 20.1.2}
+  annotation   = {Banana Pi BPI-F3 native Clang 20.1.2}
 }
 
 @misc{HQC-reference-impl,
-  author       = {Carlos Aguilar-Melchor and Nicolas Aragon and Slim Bettaieb and Lo{\"i}c Bidoux and Olivier Blazy and Jean-Christophe Deneuville and Philippe Gaborit and Edoardo Persichetti and Gilles Z{\'e}mor and Jurjen Bos},
+  author       = {{HQC Team}},
   title        = {{HQC}: Reference Implementation},
   version      = {5.0.0},
   date         = {2025-08-22},
   howpublished = {\url{https://gitlab.com/pqc-hqc/hqc}},
-  urldate         = {2026-06-11},
-  note         = {Official HQC reference implementation (NIST PQC)}
+  urldate      = {2026-06-11},
+  note         = {Commit f46e5422}
 }
 
 @incollection{BLP1993-NFS,
@@ -778,22 +808,23 @@
 }
 
 @misc{SpacemiT-K3,
-  author       = {SpacemiT},
-  title        = {{SpacemiT} {K3}: A {RVA23} {RISC-V} {AI} {CPU} with 60~{TOPS} {AI} Compute},
+  author       = {{Banana Pi}},
+  title        = {[Public sale] {Banana Pi} \& {SpacemiT} {BPI-SM10} ({K3-Com260}) and {K3} {Pico-ITX} {SBC} will be shipped globally on {May} 11th},
   year         = {2026},
-  month        = may,
+  month        = apr,
   howpublished = {\url{https://banana-pi.org/en/product-news/593.html}},
-  urldate      = {2026-06-17},
-  note         = {First commercially available RVA23-compliant SoC; developer boards Milk-V Jupiter~2 and Banana Pi BPI-SM10 shipping April–May 2026}
+  urldate      = {2026-06-17}
 }
 
 @misc{SpacemiT-K3-datasheet,
   author       = {SpacemiT},
   title        = {{SpacemiT} {K3} Datasheet},
+  version      = {1.12},
   year         = {2026},
+  month        = dec,
   howpublished = {\url{https://cdn-resource.spacemit.com/file/chip/K3/k3_datasheet_en.pdf}},
-  urldate      = {2026-06-17},
-  note         = {Official SpacemiT K3 datasheet; the X100 core implements the optional Zbc (scalar carry-less multiply) and Zvbc (vector carry-less multiply) extensions in addition to the RVA23 mandatory set}
+  urldate      = {2026-12-23},
+  annotation   = {Official SpacemiT K3 datasheet; the X100 core implements the optional Zbc (scalar carry-less multiply) and Zvbc (vector carry-less multiply) extensions in addition to the RVA23 mandatory set}
 }
 
 @misc{LLVM-SpacemiT-X100,
@@ -802,7 +833,7 @@
   year         = {2025},
   howpublished = {\url{https://github.com/llvm/llvm-project/pull/173988}},
   urldate      = {2026-12-20},
-  note         = {LLVM pull request \#173988; describes the X100 as a 4-issue out-of-order RVA23 core}
+  annotation   = {LLVM pull request \#173988; describes the X100 as a 4-issue out-of-order RVA23 core}
 }
 
 @misc{SpacemiT-K1-datasheet,
@@ -811,7 +842,7 @@
   year         = {2024},
   howpublished = {\url{https://cdn-resource.spacemit.com/file/chip/K1/K1_datasheet_en.pdf}},
   urldate      = {2026-06-22},
-  note         = {Official SpacemiT K1 datasheet; the X60 core implements RVA22 with 256-bit RVV 1.0 and the scalar bit-manipulation extensions Zba, Zbb, Zbc, Zbs}
+  annotation   = {Official SpacemiT K1 datasheet; the X60 core implements RVA22 with 256-bit RVV 1.0 and the scalar bit-manipulation extensions Zba, Zbb, Zbc, Zbs}
 }
 
 
@@ -824,16 +855,18 @@
   pages     = {1--7},
   publisher = {IEEE},
   doi       = {10.23919/DATE64628.2025.10993202},
-  note      = {First CV-X-IF tightly-coupled hardware implementation of round-4 HQC; up to 96\% execution-time reduction for HQC-128/192/256. DBLP: conf/date/DolmetaMVCLMM25; HAL: cea-05123535}
+  annotation = {First CV-X-IF tightly-coupled hardware implementation of round-4 HQC; up to 96\% execution-time reduction for HQC-128/192/256. DBLP: conf/date/DolmetaMVCLMM25; HAL: cea-05123535}
 }
 
 @article{Seo2026-HQC-Ibex,
-  author    = {Seog Chung Seo and others},
+  author    = {Seog Chung Seo and YoungBeom Kim},
   title     = {A Hardware/Software Co-Optimization of {HQC} Using Tightly-Coupled Accelerators on a 32-bit {Ibex} Core},
   journal   = {IEEE Transactions on Circuits and Systems II: Express Briefs},
+  volume    = {73},
+  number    = {5},
+  pages     = {583--587},
   year      = {2026},
-  doi       = {10.1109/TCSII.2026.3668482},
-  note      = {Tightly-coupled accelerators on a 32-bit Ibex RISC-V core. IEEE Xplore document 11414189; published 26 Feb 2026}
+  doi       = {10.1109/TCSII.2026.3668482}
 }
 
 @misc{Dolmeta2025-HORCRUX,
@@ -841,7 +874,7 @@
   title        = {{HORCRUX}: A Lightweight {PQC-RISC-V} eXtension Architecture},
   year         = {2025},
   howpublished = {Cryptology {ePrint} Archive, Paper 2025/1934, \url{https://eprint.iacr.org/2025/1934}},
-  note         = {Unified RISC-V ISE supporting all NIST PQC families; over 30$\times$ speedup for code-based schemes; under 2900 LUTs and 400 FFs}
+  annotation   = {Unified RISC-V ISE supporting all NIST PQC families; over 30$\times$ speedup for code-based schemes; under 2900 LUTs and 400 FFs}
 }
 
 @article{Lee2023-RISCV-PQC-CryptoProc,
@@ -853,26 +886,29 @@
   pages     = {9408},
   year      = {2023},
   doi       = {10.3390/s23239408},
-  note      = {RISC-V ISE for NIST PQC incl. round-4 (BIKE, HQC, Classic McEliece). Up to 79\%/92\%/87\% reductions in code size / instructions / cycles vs RV64IM -O3}
+  annotation = {RISC-V ISE for NIST PQC incl. round-4 (BIKE, HQC, Classic McEliece). Up to 79\%/92\%/87\% reductions in code size / instructions / cycles vs RV64IM -O3}
 }
 
 
 @misc{Li-LLVM-GCC-RISCV2025,
-  author       = {Li},
-  title        = {{LLVM} and {GCC} code generation for {RISC-V}: integer vs.\ floating-point workloads},
+  author       = {Yongtai Li and Chunyu Liao and Ji Qiu},
+  title        = {{LLVM} vs. {GCC} on {RISC-V} Using {SPEC} {CPU} Benchmarks: Methods, Gaps, and Optimizations},
   year         = {2025},
   month        = jun,
-  howpublished = {\url{https://llvm.org/devmtg/2025-06/slides/technical-talk/li-risc.pdf}},
-  urldate      = {2026-06-23},
-  note         = {LLVM Developers' Meeting (AsiaLLVM 2025); SPEC CPU 2017 on RISC-V}
+  howpublished = {2025 AsiaLLVM Developers' Meeting, \url{https://llvm.org/devmtg/2025-06/slides/technical-talk/li-risc.pdf}},
+  urldate      = {2026-06-23}
 }
 
-@misc{CloserInTheGap2026,
-  title        = {Closer in the Gap: {GCC~15} vs {Clang~21} {RVV} code generation on the {BananaPi-F3}},
-  year         = {2026},
-  howpublished = {\url{https://arxiv.org/html/2605.10860v2}},
-  urldate      = {2026-06-23},
-  note         = {arXiv preprint 2605.10860v2}
+@inproceedings{CloserInTheGap2026,
+  author    = {Ruimin Shi and Maya Gokhale and Pei-Hung Lin and Xavier Teruel and Ivy Peng},
+  title     = {Closer in the Gap: Towards Portable Performance on {RISC-V} Vector Processors},
+  booktitle = {Euro-Par 2026: Parallel Processing},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {16781},
+  pages     = {106--120},
+  publisher = {Springer},
+  year      = {2026},
+  doi       = {10.1007/978-3-032-35248-4_8}
 }
 
 @inproceedings{Paiva2019-hqc-timing,
