@@ -24,8 +24,9 @@ hardware και συγκριτικής αποτίμησης έναντι αντ�
 Η απομονωμένη μέτρηση κάθε πυρήνα εξαλείφει τις αλληλεπιδράσεις μεταξύ
 υποσυστημάτων και δείχνει την αλγοριθμική βελτίωση ανά tier. Τα
 microbenchmarks του polymul και της αποκωδικοποίησης εκτελούν μία κλήση της
-αντίστοιχης συνάρτησης. Το microbenchmark του Keccak αναπαράγει όλες τις
-κλήσεις Keccak ενός decaps, μαζί με τη δειγματοληψία που τις συνοδεύει. Το
+αντίστοιχης συνάρτησης. Ο Keccak μετριέται αντίθετα μέσα στο πλήρες \gls{kem}, ως
+το άθροισμα όλων των κλήσεων SHAKE256 και SHA3 των \KeyGen, \Encaps και \Decaps,
+επειδή τα μήκη των εισόδων του καθορίζονται από τον αλγόριθμο. Το
 \cref{fig:microbench-bar} συγκεντρώνει τη σύγκριση για τους τρεις πυρήνες
 στο HQC-128 και οι πίνακες που ακολουθούν δίνουν τα αποτελέσματα ανά
 security level.
@@ -35,14 +36,14 @@ security level.
   \input{figures/ch8-results/microbench-bar-chart}
   \captionsetup{list=no}
   \caption{Σύγκριση \instret ανά πυρήνα και tier για HQC-128 (λογαριθμική
-    κλίμακα).}
+    κλίμακα). Polymul και Decode: μία κλήση. Keccak: όλες οι κλήσεις ενός πλήρους
+    \glsxtrshort{kem}.}
   \label{fig:microbench-bar}
 \end{figure}
 
 %% --------------------------------------------------------------------------
 \paragraph{Πολυωνυμικός πολλαπλασιασμός.}
-Και τα τρία tiers επιταχύνουν τον πολυωνυμικό πολλαπλασιασμό σε όλα τα
-security levels, με το μεγαλύτερο κέρδος στο Tier~3
+Και τα τρία tiers τον επιταχύνουν σε όλα τα security levels, περισσότερο το Tier~3
 (\cref{tab:microbench-polymul}).
 
 \begin{table}[htbp]
@@ -86,36 +87,26 @@ Tier~2 εκτελεί \num{823801} εντολές στο HQC-256, λιγότερ
 
 \begin{table}[htbp]
   \centering
-  \caption{Keccak microbenchmark \instret: Keccak του κώδικα αναφοράς vs βελτιστοποιημένος (Spike, VLEN $= \num{256}$).}
+  \caption{Keccak μέσα στο πλήρες \KEM (\KeyGen + \Encaps + \Decaps): \instret στο
+    Spike και κύκλοι στο K3.}
   \label{tab:microbench-keccak}
   \input{figures/ch8-results/microbench-keccak-table}
 \end{table}
 
-Η γραμμή \q{Reference} δεν είναι εδώ ολόκληρη η υλοποίηση αναφοράς της
-\cref{conv:baseline}. Είναι ο κώδικας Keccak της (\code{fips202.c}), χωρίς \gls{zbb},
-μέσα στο microbenchmark της παρούσας εργασίας. Και οι δύο εκδόσεις χρησιμοποιούν την
-ίδια scalar δειγματοληψία, αυτή του Tier~1, οπότε ο πίνακας απομονώνει την αλλαγή
-του Keccak. Μέσα στο πλήρες \gls{kem}, έναντι της υλοποίησης αναφοράς, ο Keccak
-γίνεται στο K3 \speedup{2.73}, \speedup{2.76} και \speedup{2.79} ταχύτερος
-(\cref{ssec:keccak-scalar-zbb}).
-% Source: run_bench.sh --keccak ref: vendor fips202.c at rv64gc_zbc_zbs with src/vector.c.
+Ο βελτιστοποιημένος Keccak εκτελεί \num{2.17}–\num{2.20} φορές λιγότερες εντολές στο
+Spike και είναι \speedup{2.73}–\speedup{2.79} ταχύτερος στο K3. Το κέρδος είναι
+σχεδόν ίδιο σε όλα τα levels, επειδή αλλάζει το κόστος κάθε μετάθεσης και κάθε
+λέξης εισόδου ή εξόδου, και όχι το πλήθος τους. Ένα ιστόγραμμα PC στο Spike δείχνει
+από πού προέρχεται. Η μετάθεση μόνη της εκτελεί \num{1.82} φορές λιγότερες εντολές
+με τις \insn{rori}/\insn{andn} της \gls{zbb}, ενώ η επεξεργασία ανά λέξη μειώνει τις
+εντολές του absorb περίπου \num{8} φορές. Η διαφορά ανάμεσα στο Spike και στο K3
+εξηγείται στην \cref{ssec:hw-spike-vs-hw}.
 
-Το speedup του microbenchmark μειώνεται από \speedup{1.60} στο HQC-128 σε
-\speedup{1.41} στο HQC-256, ενώ ο ίδιος ο Keccak επιταχύνεται εξίσου σε όλα
-τα levels. Ένα ιστόγραμμα PC στο Spike το δείχνει. Οι συναρτήσεις Keccak
-(μετάθεση, absorb και squeeze) εκτελούν \num{2.21} φορές λιγότερες εντολές στο
-HQC-128 και \num{2.22} στο HQC-256. Η μετάθεση μόνη της επιταχύνεται
-\num{1.82} φορές με τις \insn{rori}/\insn{andn} της \gls{zbb}, ενώ η επεξεργασία
-ανά λέξη μειώνει το κόστος των absorb και squeeze περίπου κατά μία τάξη
-μεγέθους. Το microbenchmark
-περιλαμβάνει όμως και την εγγραφή του support
-(\code{vect\_write\_support\_to\_vector}), η οποία είναι ίδια και στις δύο
-εκδόσεις. Το μερίδιό της στο reference αυξάνεται από \pct{27} στο HQC-128 σε
-\pct{44} στο HQC-256 και μειώνει ανάλογα το συνολικό speedup.
-
-% Source (Keccak split): spike -g PC histograms of build/spike/bench_k{ref,opt}_dref/
-%   bench_keccak_hqc{128,256}.elf (2026-12-18 ELFs = the CSV runs), PCs mapped to functions
-%   with nm; counts cover warm-up + 1 measured iteration, so shares use half the counts.
+% Source (table): results/simulation/benchmarks/components/keccak/sim_keccak-in-kem_latest.csv and
+%   results/hardware/k3/attribution/keccak-steps-kem.md (REF, Scalar).
+% Source (split): spike -g PC histograms of build/spike/bench_kopt_dref/bench_hqc128_scalar_{ref,zb}.elf
+%   (two KEMs, same seeds): KeccakF1600_StatePermute 1,936,286 / 1,066,627, keccak_inc_absorb
+%   320,139 / 38,238 = 8.4.
 %% --------------------------------------------------------------------------
 \paragraph{Αποκωδικοποίηση (RM + RS).}
 Η αποκωδικοποίηση έχει το μεγαλύτερο κέρδος από τη διανυσματοποίηση
@@ -160,7 +151,7 @@ scalar τμήμα περιορίζει περισσότερο το συνολι�
   }
     Πυρήνας & Tier~1 & Tier~2 & Tier~3 \\
     Πολυωνυμικός πολλαπλασιασμός & \num{128.3}  & \num{152.8} & \best{\num{204.2}} \\
-    Keccak/SHA-3                 & \num{1.60}   & \num{1.60}  & \num{1.60}  \\
+    Keccak/SHA-3 (στο \KEM)      & \num{2.17}   & \num{2.17}  & \num{2.17}  \\
     Αποκωδικοποίηση (RM + RS)    & \num{5.70}   & \best{\num{35.0}}  & \best{\num{35.0}}  \\
   \end{thesistblr}
 \end{table}
@@ -208,7 +199,7 @@ security levels και τις τρεις βαθμίδες hardware. Η βάση 
 επαναλαμβάνει τη δειγματοληψία και το hashing της \Encaps. Έτσι, στο Tier~3
 ο polymul καλύπτει \pct{35} των εντολών της \Decaps έναντι \pct{39} της
 \KeyGen και \pct{41} της \Encaps. Οι υπόλοιποι πυρήνες επιταχύνονται πολύ
-λιγότερο (\speedup{1.60} ο Keccak, \speedup{35.0} η αποκωδικοποίηση,
+λιγότερο (\speedup{2.17} ο Keccak, \speedup{35.0} η αποκωδικοποίηση,
 \cref{tab:microbench-summary}), οπότε το μεγαλύτερο μερίδιό τους στη
 \Decaps συγκρατεί το speedup της.
 
@@ -553,9 +544,9 @@ cache (\cref{ssec:vclmul-leaf}), οπότε οι διανυσματικές υλ
 συγκρίνουν τα speedups που προβλέπει με όσα μετρήθηκαν στο K3.
 
 % Source: Spike: tab:microbench-polymul, tab:microbench-keccak, tab:kem-results (HQC-128 rows /
-%   Total rows). K3: results/hardware/k3/benchmarks/components/{poly_mul,keccak}/hw_*_latest.csv
-%   (median cycles: keccak ref 359,820 / opt 198,130 at L128; instret 1,142,525 /
-%   632,718, IPC 3.18 / 3.19), tab:decode-summary (instret 1,235,718 / 228,576, IPC 2.91 / 2.61 for
+%   Total rows). K3: results/hardware/k3/benchmarks/components/poly_mul/hw_*_latest.csv;
+%   keccak from attribution/keccak-steps-kem.md (in-KEM cycles 476,470 / 174,356, instret 1,531,144 /
+%   603,121 = 2.54, IPC 3.21 / 3.46); tab:decode-summary (instret 1,235,718 / 228,576, IPC 2.91 / 2.61 for
 %   Reference / Tier 1) and tab:hw-kem.
 \begin{table}[htbp]
   \centering
@@ -568,7 +559,7 @@ cache (\cref{ssec:vclmul-leaf}), οπότε οι διανυσματικές υλ
     Polymul, Tier~1 & \num{128.3} & \num{110.5} & \num{0.86} \\
     Polymul, Tier~2 & \num{152.8} & \num{115.5} & \num{0.76} \\
     Polymul, Tier~3 & \num{204.2} & \num{132.2} & \num{0.65} \\
-    Keccak, Tiers~1–3 & \num{1.60} & \num{1.82} & \num{1.14} \\
+    Keccak (στο \glsxtrshort{kem}), Tiers~1–3 & \num{2.17} & \num{2.73} & \num{1.26} \\
     Decode, Tier~1 & \num{5.70} & \num{4.85} & \num{0.85} \\
     Decode, Tiers~2–3 & \num{35.0} & \num{20.3} & \num{0.58} \\
   \end{thesistblr}
@@ -604,11 +595,12 @@ Spike στο πλήρες \gls{kem} και \pct{86} στον polymul. Η υλο�
 το Tier~1 είναι και οι δύο scalar κώδικας, αλλά ο bit-serial πολλαπλασιασμός
 τρέχει με υψηλότερο IPC από τις στήλες Comba (\num{3.77} έναντι \num{3.25} στο
 HQC-128, \cref{tab:hw-ipc}), οπότε ο λόγος των κύκλων είναι μικρότερος από τον
-λόγο των εντολών. Το ίδιο συμβαίνει στην αποκωδικοποίηση (\pct{85}). Ο Keccak επιταχύνεται στο K3 περισσότερο
-από όσο προβλέπει το Spike (\num{1.14}), όχι λόγω IPC: στο K3 και οι δύο
-υλοποιήσεις τρέχουν με IPC \num{3.2}, αλλά η βελτιστοποιημένη εκτελεί
-\num{1.81} φορές λιγότερες εντολές, έναντι \num{1.60} στο Spike. Η διαφορά
-προέρχεται από τον κώδικα που παράγει ο μεταγλωττιστής κάθε πλατφόρμας.
+λόγο των εντολών. Το ίδιο συμβαίνει στην αποκωδικοποίηση (\pct{85}). Ο Keccak αντίθετα
+επιταχύνεται στο K3 περισσότερο από όσο προβλέπει το Spike (\num{1.26}). Το
+μεγαλύτερο μέρος της διαφοράς προέρχεται από τον κώδικα που παράγει ο μεταγλωττιστής
+κάθε πλατφόρμας: στο K3 η βελτιστοποιημένη έκδοση εκτελεί \num{2.54} φορές λιγότερες
+εντολές, έναντι \num{2.17} στο Spike. Το υπόλοιπο οφείλεται στο IPC, που ανεβαίνει
+από \num{3.21} σε \num{3.46}.
 
 \paragraph{Διανυσματικός κώδικας: το Spike υπερεκτιμά το κέρδος.}
 Για τα Tier~2 και Tier~3 το Spike υπερεκτιμά το speedup, επειδή οι

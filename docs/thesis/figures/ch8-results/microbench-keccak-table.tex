@@ -1,19 +1,19 @@
-% Source: results/simulation/benchmarks/components/keccak/sim_keccak_{ref,opt}_latest.csv
-%   (Spike, commit 035d354a, refreshed in bf17d730). ref = vendor fips202.c; opt = fips202_zbb.c,
-%   the Keccak of all three optimized tiers. The bench replays the decaps Keccak call pattern,
-%   sampling included (tests/bench/bench_keccak.c). Speedup = ref / opt.
+% Source: instret: results/simulation/benchmarks/components/keccak/sim_keccak-in-kem_latest.csv (Spike,
+%   sum of the keccak rows of the three operations, scalar_ref / scalar_zb). Cycles:
+%   results/hardware/k3/attribution/keccak-steps-kem.md (K3 X100, columns REF and Scalar).
+%   All SHAKE256/SHA3 calls of one KEM. Same Keccak code in all three tiers.
 \begin{thesistblr}{
-  colspec = {l l r r},
+  colspec = {l l r r r r},
   cell{2}{1} = {r=2}{l},
   cell{4}{1} = {r=2}{l},
   cell{6}{1} = {r=2}{l},
   hline{4,6} = {0.4pt, figtablerule},
 }
-{Security Level} & {Υλοποίηση} & {\instret} & {Speedup} \\
-HQC-128 & Reference & \num{991086} & {\textemdash} \\
- & Tiers~1–3 & \num{620633} & \best{\num{1.60}} \\
-HQC-192 & Reference & \num{2237732} & {\textemdash} \\
- & Tiers~1–3 & \num{1506642} & \best{\num{1.49}} \\
-HQC-256 & Reference & \num{3922285} & {\textemdash} \\
- & Tiers~1–3 & \num{2779355} & \best{\num{1.41}} \\
+{Security Level} & {Υλοποίηση} & {\instret (Spike)} & {Λόγος} & {Κύκλοι (K3)} & {Speedup} \\
+HQC-128 & Reference & \num{1237310} & {\textemdash} & \num{476470} & {\textemdash} \\
+ & Tiers~1–3 & \num{569541} & \num{2.17} & \num{174356} & \best{\num{2.73}} \\
+HQC-192 & Reference & \num{2365409} & {\textemdash} & \num{917724} & {\textemdash} \\
+ & Tiers~1–3 & \num{1078604} & \num{2.19} & \num{332764} & \best{\num{2.76}} \\
+HQC-256 & Reference & \num{3711363} & {\textemdash} & \num{1409812} & {\textemdash} \\
+ & Tiers~1–3 & \num{1684428} & \num{2.20} & \num{505866} & \best{\num{2.79}} \\
 \end{thesistblr}
