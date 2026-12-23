@@ -37,9 +37,9 @@ application-class RV64 επεξεργαστές (στόχος της παρού�
 
 \paragraph{(β) Μέθοδος πολυωνυμικού πολλαπλασιασμού.}
 Οι υλοποιήσεις διαφοροποιούνται σε sparse$\times$dense (αξιοποίηση χαμηλού βάρους
-Hamming, μέθοδος πριν από το τελικό specification του 2024,
-βλ.~\cref{sec:hqc-standardization}), dense$\times$dense 2-way Karatsuba (τελικό
-specification 2024), και μεθόδους βασισμένες στον \gls{fft}: τη \gls{fafft} ή την additive FFT σε
+Hamming, μέθοδος των πρώτων εκδόσεων του \gls{hqc},
+βλ.~\cref{sec:hqc-standardization}), dense$\times$dense 2-way Karatsuba (κώδικας
+αναφοράς v5.0.0), και μεθόδους βασισμένες στον \gls{fft}: τη \gls{fafft} ή την additive FFT σε
 συνδυασμό με το Chinese Remainder Theorem (FFT-CRT). Η επιλογή μεθόδου είναι 
 καθοριστική για τη σύγκριση, καθώς ο sparse$\times$dense αποσύρθηκε για λόγους side-channel
 (βλ.~\cref{sec:hqc-standardization}).
@@ -450,8 +450,8 @@ lane-interleaved 256-bit loads/stores (\speedup{2} στο SHAKE), και
 Η άμεση σύγκριση με την παρούσα εργασία είναι περιορισμένη λόγω 
 διαφορετικής στρατηγικής: το OptHQC βασίζεται σε
 sparse$\times$dense πολλαπλασιασμό αξιοποιώντας το χαμηλό βάρος Hamming των
-μυστικών, ενώ το specification (2024) στράφηκε στον dense$\times$dense Karatsuba
-για constant-time εκτέλεση, βάση που υιοθετεί και η παρούσα
+μυστικών, ενώ η προδιαγραφή και ο κώδικας αναφοράς έχουν στραφεί στον
+dense$\times$dense πολλαπλασιασμό για constant-time εκτέλεση, βάση που υιοθετεί και η παρούσα
 εργασία. Σημειώνεται ότι το OptHQC ισχυρίζεται constant-time εκτέλεση για τον
 sparse$\times$dense πυρήνα του (branch-free rotation πάνω σε fixed-weight
 operands), επανεισάγοντας μια προσέγγιση που η reference είχε αποφύγει

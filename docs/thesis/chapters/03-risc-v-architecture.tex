@@ -153,9 +153,13 @@ density. Κατά συνέπεια, η συντομογραφία \code{RV64GC} 
 \paragraph{Επεκτάσεις σχετικές με την παρούσα εργασία.}
 Ο \cref{tab:extensions-used} συνοψίζει τις επεκτάσεις που αξιοποιεί η
 παρούσα εργασία. Τα ISA strings που χρησιμοποιούνται στη μεταγλώττιση
-αντικατοπτρίζουν τα τρία tiers: \code{rv64gc\_zbc\_zbb}
-(Tier~1, scalar), \code{rv64gcv\_zbc\_zbb} (Tier~2, Base-RVV) και
-\code{rv64gcv\_zbc\_zbb\_zvbc\_zvbb} (Tier~3, Vector-Crypto).
+αντικατοπτρίζουν τα τρία tiers: \code{rv64gc\_zbc}
+(Tier~1, scalar), \code{rv64gcv\_zbc\_zba} (Tier~2, Base-RVV) και
+\code{rv64gcv\_zbc\_zba\_zvbc\_zvbb} (Tier~3, Vector-Crypto). Η \gls{zbb}
+ενεργοποιείται μόνο για τη μετάθεση Keccak (\cref{ssec:cmake-build}). Η \gls{zvbb}
+δηλώνεται στη συμβολοσειρά του Tier~3, αλλά ο τελικός κώδικας δεν περιέχει εντολές
+της. Αξιολογήθηκε για τη διανυσματική Keccak και δεν υιοθετήθηκε
+(\cref{ssec:keccak-vector-failure}).
 
 \begin{table}[htbp]
   \centering
@@ -171,8 +175,8 @@ density. Κατά συνέπεια, η συντομογραφία \code{RV64GC} 
     \gls{zbc}  & Carry-less multiplication (\clmul, \clmulh) & 11/2021 & 1 \\
     \gls{zbb}  & Basic bit-manipulation (\rori, \insn{andn}, \insn{rev8}) & 11/2021 & 1 \\
     V     & Vector extension 1.0 (RVV) & 11/2021 & 2 \\
+    \gls{zba}  & Address generation (\insn{sh1add}, \insn{sh2add}, \insn{sh3add}) & 11/2021 & 2 \\
     \gls{zvbc} & Vector carry-less multiplication (\vclmul, \vclmulh) & 09/2023 & 3 \\
-    \gls{zvbb} & Vector bit-manipulation (\vror, \insn{vandn}, \insn{vbrev8}) & 09/2023 & 3 \\
   \end{thesistblr}
 \end{table}
 
@@ -191,7 +195,7 @@ RVA23~\cite{RVA23-profile} (RVA: \emph{RISC-V Application profile}), που
 
 Ο \cref{tab:rva23-extensions} παρουσιάζει τη σχέση μεταξύ των επεκτάσεων που
 αξιοποιεί η παρούσα εργασία και του προφίλ RVA23. Η διανυσματική επέκταση V,
-η \gls{zvbb} και η \gls{zbb} είναι υποχρεωτικές (mandatory) στο RVA23, ενώ η \gls{zvbc}
+η \gls{zba} και η \gls{zbb} είναι υποχρεωτικές (mandatory) στο RVA23, ενώ η \gls{zvbc}
 αποτελεί development option, δηλαδή νέα επέκταση ISA σε πρώιμο στάδιο του
 κύκλου ζωής της, η οποία όμως προορίζεται να καταστεί υποχρεωτική σε
 μελλοντική έκδοση. Η scalar \gls{zbc} αποτελεί expansion option, δηλαδή προαιρετική επέκταση. Κατά συνέπεια,
@@ -210,7 +214,7 @@ RVA23~\cite{RVA23-profile} (RVA: \emph{RISC-V Application profile}), που
     Επέκταση & Κατάσταση RVA23 & Σημασία \\
     V (RVV 1.0)  & Mandatory & Εγγυημένη παρουσία σε κάθε RVA23 chip \\
     \gls{zbb}         & Mandatory & Rotations, \insn{andn} διαθέσιμα παντού \\
-    \gls{zvbb}        & Mandatory & Vector rotations/\insn{vandn} εγγυημένα \\
+    \gls{zba}         & Mandatory & Υπολογισμός διευθύνσεων διαθέσιμος παντού \\
     \gls{zvbc}        & Development option & Αναμένεται υποχρεωτική σε μελλοντικό προφίλ \\
     \gls{zbc}         & Expansion option & Scalar carry-less multiply \\
   \end{thesistblr}
@@ -220,10 +224,10 @@ RVA23~\cite{RVA23-profile} (RVA: \emph{RISC-V Application profile}), που
 Τα πρώτα RVA23 SoCs έγιναν διαθέσιμα σε εμπορικό silicon το 2026, με τον
 SpacemiT K3 και developer boards όπως τα Milk-V Jupiter~2 και Banana Pi
 BPI-SM10~\cite{SpacemiT-K3}. Οι προηγούμενοι διαθέσιμοι RISC-V επεξεργαστές
-εφαρμογών ακολουθούσαν το RVA22 και δεν υλοποιούσαν τη \gls{zvbc}, οπότε το
+εφαρμογών ακολουθούσαν το πολύ το RVA22 (π.χ.\ SpacemiT~K1) και δεν υλοποιούσαν τη \gls{zvbc}, οπότε το
 Tier~3 δεν μπορούσε να εκτελεστεί σε hardware. Ο πυρήνας X100 του K3
 υποστηρίζει \emph{ολόκληρη} τη στοίβα επεκτάσεων που αξιοποιούν τα
-Tier~1--3: ως RVA23 πυρήνας υλοποιεί τις \gls{zbb} και \gls{zvbb}, που είναι
+Tier~1--3: ως RVA23 πυρήνας υλοποιεί τις V, \gls{zba} και \gls{zbb}, που είναι
 υποχρεωτικές, και επιπλέον τις προαιρετικές \gls{zbc} και
 \gls{zvbc}~\cite{SpacemiT-K3-datasheet}. Ο X100 είναι η πλατφόρμα hardware
 της εργασίας (\cref{ssec:k3}). Το ότι ο πρώτος εμπορικά διαθέσιμος RVA23
@@ -305,7 +309,7 @@ $\GF{2}[x]/(x^N - 1)$ αποτελεί τον κυρίαρχο υπολογισ�
 \num{832} εντολές ανά 64-bit γινόμενο ($13 \times 64$). Με τη \gls{zbc}, το
 ίδιο αποτέλεσμα παράγεται σε ακριβώς \num{2} εντολές: \clmul (κάτω 64~bit) και
 \clmulh (άνω 64~bit). Η μείωση αντιστοιχεί σε παράγοντα \insnreduction{416}
-στον αριθμό στατικών εντολών ανά στοιχειώδες γινόμενο, μια μετάβαση που 
+στον αριθμό δυναμικών εντολών ανά στοιχειώδες γινόμενο, μια μετάβαση που 
 μετατοπίζει το bottleneck του \emph{συνολικού} πολυωνυμικού πολλαπλασιασμού από compute-bound σε
 memory-bound.
 
@@ -413,7 +417,7 @@ vector-length-agnostic κώδικας μέσω strip-mining και πολιτι�
     $\code{vl} = \min(\text{AVL}, \VLMAX)$, όπου AVL (Application Vector
     Length) είναι ο αριθμός στοιχείων που απομένουν προς επεξεργασία.
   \item \code{vlenb}: read-only \gls{csr} που επιστρέφει $\VLEN / 8$ σε
-    bytes: ο μοναδικός τρόπος ανακάλυψης του hardware \VLEN κατά την
+    bytes: ο άμεσος τρόπος ανακάλυψης του hardware \VLEN κατά την
     εκτέλεση.
 \end{itemize}
 
@@ -544,30 +548,31 @@ vector register file.
     στοιχεία των 64~bit από τη μνήμη σε ένα vector register και οι
     \insn{vse64} τα αποθηκεύουν. Αντίστοιχες μορφές υπάρχουν για στοιχεία
     πλάτους $\SEW = 8/16/32$~bit (\insn{vle8/16/32}, \insn{vse8/16/32}).
-    Στην παρούσα εργασία, μεταφέρουν για παράδειγμα, πολυωνυμικούς συντελεστές και το Keccak
-    state, και αποτελούν την κυρίαρχη κατηγορία σε αριθμό εκτελέσεων.
+    Στην παρούσα εργασία μεταφέρουν κυρίως πολυωνυμικούς συντελεστές και τις
+    ενδιάμεσες τιμές του αποκωδικοποιητή \gls{rm}.
   \item \emph{Αριθμητικές}: οι \insn{vxor}, \insn{vadd}, \insn{vsub},
     \insn{vsll} (logical shift αριστερά) και \insn{vsrl} (logical shift
     δεξιά) εκτελούν την αντίστοιχη πράξη μεταξύ αντίστοιχων στοιχείων δύο
-    vector registers (element-wise, lane προς lane) και υλοποιούν την
-    ανασύνθεση του Karatsuba και το $\theta$-step του Keccak.
-  \item \emph{Μετάθεση}: οι \insn{vrgather}, \insn{vslidedown} και
-    \insn{vslide1up} αναδιατάσσουν στοιχεία μεταξύ lanes (gather βάσει
-    δεικτών, μετατόπιση στοιχείων προς χαμηλότερες/υψηλότερες θέσεις [slide
-    down/up]) και υλοποιούν το $\pi$-step του
-    Keccak.
+    vector registers (element-wise, lane προς lane). Υλοποιούν την
+    ανασύνθεση του Karatsuba και τον μετασχηματισμό Hadamard του αποκωδικοποιητή
+    \gls{rm}.
+  \item \emph{Μετάθεση}: οι \insn{vslideup} και \insn{vslidedown} μετατοπίζουν
+    στοιχεία προς υψηλότερες και χαμηλότερες θέσεις αντίστοιχα. Στο Tier~3
+    ευθυγραμμίζουν τα μερικά γινόμενα στο φύλλο του πολλαπλασιασμού. Η
+    \insn{vrgather} (gather βάσει δεικτών) δεν χρησιμοποιείται στον τελικό κώδικα.
   \item \emph{Μάσκας}: η \insn{vmseq} (έλεγχος ισότητας ανά στοιχείο)
-    παράγει μάσκα και ένα masked \insn{vor} συσσωρεύει τα αποτελέσματα. Ο
-    συνδυασμός ελέγχει σε σταθερό χρόνο για επαναλαμβανόμενες θέσεις
-    (duplicates) κατά τη δειγματοληψία του error vector. Η \insn{vcpop}
-    (πλήθος ενεργών bit) δεν χρησιμοποιείται σε μυστικά δεδομένα, επειδή
-    δεν ανήκει στις εντολές με εγγυημένα σταθερή latency της επέκτασης
-    Zvkt~\cite{RISCV-crypto-spec}.
+    παράγει μάσκα και ένα masked \insn{vor} θέτει bits μόνο στα ενεργά στοιχεία. Ο
+    συνδυασμός γράφει τις μυστικές θέσεις των αραιών πολυωνύμων κατά τη
+    δειγματοληψία, χωρίς διευθύνσεις μνήμης που εξαρτώνται από αυτές. Ο έλεγχος για
+    επαναλαμβανόμενες θέσεις (duplicates) γίνεται με scalar κώδικα. Η \insn{vcpop.m}
+    (πλήθος ενεργών bit της μάσκας) δεν χρησιμοποιείται σε μυστικά δεδομένα, επειδή
+    δεν ανήκει στις εντολές για τις οποίες η επέκταση Zvkt εγγυάται latency
+    ανεξάρτητη από τα δεδομένα~\cite{RISCV-crypto-vol2}.
   \item \emph{Μετατροπή τύπου}: η \insn{vzext} επεκτείνει στοιχεία σε
     μεγαλύτερο πλάτος (zero-extension, widening), ενώ η \insn{vncvt} τα
-    συρρικνώνει πίσω (narrowing). Το ζεύγος εξυπηρετεί το $\GF{2^8}$ widening
-    της αριθμητικής Reed-Solomon, αναγκαίο επειδή η \vclmul ορίζεται μόνο
-    για $\SEW = 64$ (βλ.~\cref{ssec:zvbc-extension}).
+    συρρικνώνει πίσω (narrowing). Στην παρούσα εργασία χρησιμοποιείται μόνο η
+    \insn{vncvt}, η οποία μετατρέπει τα τελικά σύμβολα του αποκωδικοποιητή \gls{rm}
+    από 16 σε 8~bit.
   \item \emph{Splat}: η \insn{vmv.v.x} αντιγράφει (broadcast) μια scalar
     τιμή σε όλα τα lanes ενός vector register.
 \end{itemize}
@@ -605,8 +610,8 @@ memory bandwidth).
 
 \paragraph{Σύνδεση με τη βελτιστοποίηση.}
 Η ίδια δομή strip-mining επανεμφανίζεται και σε άλλους vectorized πυρήνες,
-όπως για παράδειγμα στην ανασύνθεση του Karatsuba και στη μετάθεση
-Keccak. Χάρη σε αυτό το κοινό μοτίβο, η αύξηση του \VLEN ωφελεί εξίσου
+όπως για παράδειγμα στην ανασύνθεση του Karatsuba και στον αποκωδικοποιητή
+\gls{rm}. Χάρη σε αυτό το κοινό μοτίβο, η αύξηση του \VLEN ωφελεί εξίσου
 όλους τους πυρήνες, με εξαίρεση όσους λειτουργούν σε σταθερό μέγεθος
 δεδομένων (βλ.~\cref{ch:results} για ποσοτική ανάλυση).
 
@@ -615,8 +620,9 @@ Keccak. Χάρη σε αυτό το κοινό μοτίβο, η αύξηση τ�
 
 Οι διανυσματικές κρυπτογραφικές επεκτάσεις \gls{zvbc} και \gls{zvbb} αποτελούν τη
 φυσική προέκταση των scalar επεκτάσεων \gls{zbc} και \gls{zbb} στο vector domain. 
-Επικυρώθηκαν τον Σεπτέμβριο 2023 ως μέρος της προδιαγραφής \emph{RISC-V Cryptography Extensions Volume~II: Vector Instructions}~\cite{RISCV-crypto-vol2,RISCV-ratified-ext} και
-αποτελούν τη βάση του Tier~3 profile της παρούσας εργασίας.
+Επικυρώθηκαν τον Σεπτέμβριο 2023 ως μέρος της προδιαγραφής \emph{RISC-V Cryptography Extensions Volume~II: Vector Instructions}~\cite{RISCV-crypto-vol2,RISCV-ratified-ext}. Η
+\gls{zvbc} αποτελεί τη βάση του Tier~3 της παρούσας εργασίας, ενώ η \gls{zvbb}
+αξιολογήθηκε για τη διανυσματική Keccak.
 Στη συνέχεια αναλύεται η σημασιολογία κάθε εντολής και η αντιστοίχισή
 της σε κρυπτογραφικά primitives.
 
@@ -663,9 +669,8 @@ scalar εντολές) που θα απαιτούσε η αντίστοιχη υ
 διευρύνονται (widening) στα 64~bit και η \vclmul εφαρμόζεται κανονικά. Στην
 παρούσα εργασία ο περιορισμός δεν αποτελεί εμπόδιο: ο πολυωνυμικός
 πολλαπλασιασμός σε $\GF{2}[x]/(x^N - 1)$ λειτουργεί ούτως ή άλλως σε 64-bit
-λέξεις (bit-packed αναπαράσταση), ενώ τα 8-bit στοιχεία της αριθμητικής
-$\GF{2^8}$ διευρύνονται με zero-extension στα 64~bit (\insn{vzext}) πριν τη
-\vclmul και συρρικνώνονται πίσω με \insn{vncvt}.
+λέξεις (bit-packed αναπαράσταση), ενώ η αριθμητική $\GF{2^8}$ του αποκωδικοποιητή
+\gls{rs} παραμένει scalar σε όλα τα tiers (\cref{sec:decode-scalar}).
 
 \subsection{Η Επέκταση \Zvbb: Vector Bit-Manipulation}
 \label{ssec:zvbb-extension}
@@ -694,7 +699,9 @@ Keccak-f[1600] (βλ.~\cref{sec:keccak-theory}) και συμπυκνώνουν 
 αντιστοιχεί σε \insn{vrgather.vv}. Τέλος, το μη γραμμικό βήμα $\chi$,
 $A'[x] = A[x] \oplus (\overline{A[x+1]} \wedge A[x+2])$, υλοποιείται με
 \insn{vandn.vv}~+~\insn{vxor.vv}, όπου η \insn{vandn.vv} συμπτύσσει το ζεύγος
-\insn{vnot}~+~\insn{vand} σε μία εντολή.
+\insn{vnot}~+~\insn{vand} σε μία εντολή. Παρά την πλήρη αντιστοίχιση, η διανυσματική
+Keccak αποδείχθηκε πιο αργή από τη scalar στον X100 και δεν χρησιμοποιείται στα
+τελικά tiers (\cref{ssec:keccak-vector-failure}).
 
 \section{Μέθοδοι Προγραμματισμού RISC-V: Επίπεδα Αφαίρεσης}
 \label{sec:programming-methods}
@@ -770,8 +777,10 @@ trap έως ότου ενεργοποιηθεί η μονάδα. Πρόκειτ�
 
 Η inline assembly ενσωματώνει μεμονωμένες εντολές assembly μέσα σε
 συναρτήσεις C. Ο μεταγλωττιστής αντιμετωπίζει τα \code{volatile} blocks
-ως \defterm{αδιαφανή} (opaque): δεν μπορεί να αναδιατάξει, εξαλείψει ή
-βελτιστοποιήσει γύρω τους. Η σύνδεση μεταξύ assembly εντολών και C
+ως \defterm{αδιαφανή} (opaque): δεν τα εξαλείφει ούτε τα μετακινεί εκτός βρόχων.
+Μπορεί όμως να τα μετακινήσει ως προς τον υπόλοιπο κώδικα. Η σειρά τους
+εξασφαλίζεται με εξαρτήσεις δεδομένων ή με \code{"memory"}
+clobber~\cite{GCC-extended-asm}. Η σύνδεση μεταξύ assembly εντολών και C
 μεταβλητών γίνεται μέσω ενός συστήματος \defterm{constraints} που
 καθορίζει ποιοι καταχωρητές χρησιμοποιούνται ως είσοδοι και έξοδοι.
 
@@ -814,8 +823,7 @@ uint64_t hqc_read_mcycle(void) {
 
 Η δήλωση \code{volatile} είναι κρίσιμη: χωρίς αυτήν, ο μεταγλωττιστής θα
 μπορούσε να εξαλείψει την ανάγνωση ως dead code (αν η τιμή δεν
-χρησιμοποιείται αμέσως) ή να τη μετακινήσει εκτός του μετρούμενου
-τμήματος κώδικα. Η εντολή \insn{csrr} (CSR Read) αποτελεί ψευδοεντολή για
+χρησιμοποιείται) ή να συγχωνεύσει δύο διαδοχικές αναγνώσεις σε μία. Η εντολή \insn{csrr} (CSR Read) αποτελεί ψευδοεντολή για
 \code{csrrs rd, csr, x0}. Η \insn{csrrs} (CSR Read-and-Set) διαβάζει τον
 \gls{csr} στον \code{rd} και ταυτόχρονα θέτει σε αυτόν τα bits που ορίζει ο
 τελεστέος \code{rs1}. Όταν ως \code{rs1} δοθεί ο \code{x0} (που είναι πάντα
@@ -824,10 +832,10 @@ uint64_t hqc_read_mcycle(void) {
 
 \paragraph{Περιορισμοί.}
 Η inline assembly παρουσιάζει δύο θεμελιώδεις αδυναμίες. Η πρώτη αφορά
-την αδιαφάνεια: ο μεταγλωττιστής δεν μπορεί να εφαρμόσει common subexpression
-elimination (CSE), dead code elimination (DCE) ή instruction scheduling
-στον κώδικα εντός του block, ακόμη και αν δύο διαδοχικά blocks υπολογίζουν
-το ίδιο αποτέλεσμα, ο μεταγλωττιστής δεν μπορεί να εξαλείψει τον πλεονασμό. Η
+την αδιαφάνεια: ο μεταγλωττιστής δεν γνωρίζει τι υπολογίζει ο κώδικας εντός του
+block. Στα \code{volatile} blocks δεν εφαρμόζει common subexpression elimination
+(CSE) ούτε dead code elimination (DCE): ακόμη και αν δύο διαδοχικά blocks
+υπολογίζουν το ίδιο αποτέλεσμα, ο πλεονασμός παραμένει. Η
 δεύτερη αφορά τη φορητότητα: η σύνταξη constraints είναι compiler-specific
 (GCC/Clang) και η ορθότητα εξαρτάται από λεπτομέρειες υλοποίησης που
 μπορεί να αλλάξουν μεταξύ εκδόσεων.
@@ -963,7 +971,7 @@ idiom recognition.
 βαθμό αφαίρεσης που ικανοποιεί τις απαιτήσεις κάθε πυρήνα. Η assembly
 χρησιμοποιείται μόνο όπου δεν υπάρχει εναλλακτική (boot, CSR). Τα
 intrinsics χρησιμοποιούνται όπου απαιτείται ρητή πρόσβαση σε
-εξειδικευμένες εντολές (\clmul, \vclmul, \vror). Το idiom recognition εφαρμόζεται χωρίς πρόσθετο κόστος σε ολόκληρο τον
+εξειδικευμένες εντολές (\clmul, \vclmul). Το idiom recognition εφαρμόζεται χωρίς πρόσθετο κόστος σε ολόκληρο τον
 κώδικα μέσω κατάλληλων \code{-march} flags. Αυτή η ιεραρχία μεγιστοποιεί τόσο την απόδοση
 (ρητή χρήση κρυπτογραφικών εντολών) όσο και τη συντηρησιμότητα (ελάχιστος
 κώδικας assembly, πλήρης type safety στους πυρήνες).

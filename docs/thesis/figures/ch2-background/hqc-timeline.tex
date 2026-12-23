@@ -26,9 +26,9 @@
 \draw[figleader] (\step*3,0) -- (\step*3,-0.85);
 \node[mlabel, anchor=north] at (\step*3,-0.9) {{\sffamily\bfseries\color{figprocess}2022}\\{\sffamily\scriptsize\color{figneutral}Round~4}};
 \node[evdot] at (\step*3,0) {};
-% 2024 — above (spec change)
+% 2023 — above (sparse x dense removed from spec and reference code)
 \draw[figleader, draw=figthreat] (\step*4,0) -- (\step*4,0.85);
-\node[mlabel, anchor=south] at (\step*4,0.9) {{\sffamily\bfseries\color{figthreat}2024}\\{\sffamily\scriptsize\color{figneutral}Spec change dense$\times$dense}\\{\sffamily\scriptsize\itshape\color{figthreat}ακύρωση sparse$\times$dense}};
+\node[mlabel, anchor=south] at (\step*4,0.9) {{\sffamily\bfseries\color{figthreat}2023}\\{\sffamily\scriptsize\color{figneutral}Μόνο dense$\times$dense}\\{\sffamily\scriptsize\itshape\color{figthreat}κατάργηση sparse$\times$dense}};
 \node[spdot] at (\step*4,0) {};
 % 2025 — below (selection)
 \draw[figleader, draw=figsolution] (\step*5,0) -- (\step*5,-0.85);
@@ -36,7 +36,7 @@
 \node[fidot] at (\step*5,0) {};
 % 2027 — above (final standard)
 \draw[figleader, draw=figsolution] (\step*6,0) -- (\step*6,0.85);
-\node[mlabel, anchor=south] at (\step*6,0.9) {{\sffamily\bfseries\color{figsolution}2027}\\{\sffamily\scriptsize\color{figneutral}Τελικό πρότυπο}};
+\node[mlabel, anchor=south] at (\step*6,0.9) {{\sffamily\bfseries\color{figsolution}2027}\\{\sffamily\scriptsize\color{figneutral}Τελικό πρότυπο}\\{\sffamily\scriptsize\itshape\color{figneutral}(αναμενόμενο)}};
 \node[fidot] at (\step*6,0) {};
 
 \end{tikzpicture}

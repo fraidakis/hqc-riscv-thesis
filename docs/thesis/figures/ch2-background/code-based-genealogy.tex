@@ -22,20 +22,26 @@
 \node[mainbox, align=center, below=of niederreiter] (qcmdpc) {Quasi-cyclic codes\\(moderate density)};
 \node[yearlabel, right=2pt of qcmdpc.north east, anchor=north west] {2013};
 
-\node[hqcbox, align=center, below left=1.5cm and 0.5cm of qcmdpc] (hqc) {\HQC\\(NIST Final)};
+\node[hqcbox, align=center, below left=1.5cm and 0.5cm of qcmdpc] (hqc) {\HQC\\(επιλογή NIST 2025)};
 \node[yearlabel, left=2pt of hqc.north west, anchor=north east] {2017–2025};
+
+% HQC's own line: no trapdoor hidden in the public matrix
+\coordinate (alekhmid) at ($(niederreiter)!0.5!(qcmdpc)$);
+\node[mainbox, align=center] (alekhnovich) at (alekhmid -| hqc) {Alekhnovich\\(random codes)};
+\node[yearlabel, left=2pt of alekhnovich.north west, anchor=north east] {2003};
 
 \node[altbox, align=center, below right=1.5cm and 0.5cm of qcmdpc] (bike) {BIKE\\(NIST Round 4)};
 \node[yearlabel, right=2pt of bike.north east, anchor=north west] {2017};
 
-\node[altbox, align=center, right=2.5cm of mceliece] (classic) {Classic McEliece\\(NIST Final)};
+\node[altbox, align=center, right=2.5cm of mceliece] (classic) {Classic McEliece\\(NIST Round 4,\\υπό εξέταση στον ISO)};
 \node[yearlabel, right=2pt of classic.north east, anchor=north west] {conservative};
 
-% Critical path (accent, emphasised) all the way to HQC
+% Emphasised: the McEliece line down to QC-MDPC, and HQC's line from Alekhnovich
 \draw[spine] (mceliece) -- (niederreiter);
 \draw[spine] (niederreiter) -- (qcmdpc);
-\draw[spine] (qcmdpc) -- (hqc);
-% Alternatives: weak dashed
+\draw[spine] (alekhnovich) -- (hqc);
+% Weak dashed: alternatives, and the quasi-cyclic idea HQC shares
+\draw[altarr] (qcmdpc) -- (hqc);
 \draw[altarr] (qcmdpc) -- (bike);
 \draw[altarr] (mceliece) -- (classic);
 
