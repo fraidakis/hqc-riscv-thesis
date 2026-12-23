@@ -14,7 +14,7 @@
   {\small
   \begin{tabular}{@{}lrrrr@{}}
     \toprule
-    Επίπεδο & $N$ & $n_1$ & $n_2$ & $\omega$ \\
+    \HQC v5.0.0 & $N$ & $n_1$ & $n_2$ & $\omega$ \\
     \midrule
     \HQC-128 & \num{17669} & 46 & 384 & 66 \\
     \HQC-192 & \num{35851} & 56 & 640 & 100 \\
@@ -159,7 +159,7 @@
     \item Διόρθωση μόνο στις θέσεις του μηνύματος, \en{Berlekamp--Massey} χωρίς αντιστροφές
   \end{itemize}
   \pdfpcnote{- πρώτη RVV έκδοση: διανυσματοποίηση μέσα στη λέξη -> κάθε στάδιο FHT διάβαζε ό,τι μόλις έγραψε το προηγούμενο -> IPC 0.16. Τελική: IPC 0.77.}
-  \pdfpcnote{- χωρίς reductions/vmv.x.s: δεν ανήκουν στη λίστα Zvkt (σταθερός χρόνος)}
+  \pdfpcnote{- χωρίς reductions/vfirst.m/vcpop.m: δεν ανήκουν στη λίστα Zvkt (latency ανεξάρτητη από τα δεδομένα)}
   \pdfpcnote{- γιατί όχι Zvbc στο RS: λίγα και εξαρτημένα γινόμενα. Syndromes HQC-128: Zvbc 2942 κύκλοι, πακεταρισμένα scalar 499.}
 \end{frame}
 
@@ -269,11 +269,11 @@
   \footnotesize Υλοποίηση αναφοράς: \en{IPC} \num{3.73}. Το \instret υπερεκτιμά το κέρδος, κυρίως στον διανυσματικό κώδικα.
 \end{frame}
 
-\begin{frame}{Παράρτημα: επικυρωμένο ISA vs custom hardware (kernel-level)}
+\begin{frame}{Παράρτημα: επικυρωμένο ISA vs custom hardware (\HQC-128)}
   \centering
   \resizebox{\linewidth}{!}{\input{../figures/ch9-discussion/ratified-vs-custom-hw-table}}
   % src: figures/ch9-discussion/ratified-vs-custom-hw-table.tex
-  \pdfpcnote{Q alles RISC-V ergasies: TYRCA/Seo ftanoun x100+ se kernel ALLA me tightly-coupled custom ISE. Emeis: x132 poly-mul (kykloi K3, Tier 3) me MONO ratified Zbc/Zvbc, xoris custom silicon -> pio portable/maintainable.}
+  \pdfpcnote{Q άλλες RISC-V εργασίες: η δίκαιη σύγκριση είναι το πλήρες KEM, κάθε εργασία έναντι της δικής της reference. TYRCA/Seo χρονομετρούν ένα γινόμενο 64x64 bits, εμείς ολόκληρο το γινόμενο 17669 bits. Εμείς: μόνο επικυρωμένες επεκτάσεις, χωρίς custom silicon.}
 \end{frame}
 
 \begin{frame}{Παράρτημα: ευρύτερο \VLEN, κέρδος πολύ μικρότερο του αναλογικού}
@@ -314,7 +314,7 @@
       % src: figures/ch8-results/{vlen-gem5-table,vlen-gem5-components-table}.tex (gem5 O3 4-wide, Tier 3)
     \end{column}
   \end{columns}
-  \pdfpcnote{- gem5 O3 4-wide, Tier 3 χωρίς Zvbb (δεν την υλοποιεί το gem5). Το μοντέλο έχει datapath εύρους VLEN -> οι τιμές στα 512 bits είναι άνω όριο.}
+  \pdfpcnote{- gem5 O3 4-wide, Tier 3 χωρίς Zvbb (το gem5 την υλοποιεί μόνο εν μέρει). Το μοντέλο έχει datapath εύρους VLEN -> οι τιμές στα 512 bits είναι άνω όριο.}
   \pdfpcnote{- Spike: 256 -> 512 αφαιρεί 4--7 τοις εκατό των εντολών, πέρα από τα 1024 το κέρδος σχεδόν μηδενίζεται (Tier 2: 0.2--1.8 τοις εκατό).}
   \pdfpcnote{- 128 bits, HQC-256: οι γραμμές 16 words θέλουν LMUL=8 -> 4 ομάδες καταχωρητών -> spills, polymul x2.41. Τα σχήματα του Tier 3 είναι για VLEN >= 256.}
 \end{frame}

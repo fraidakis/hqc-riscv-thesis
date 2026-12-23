@@ -7,9 +7,9 @@
     \begin{column}{0.50\textwidth}
       \textbf{\en{Keccak}-$f[1600]$}
       \begin{itemize}\small
-        \item \HL{Scalar \Zbb idiom recognition}: \rori, \insn{andn} \enspace$\Rightarrow$\enspace \speedup{1.69}, τελικά \HL{\speedup{2.73}} με \en{absorb/squeeze} ανά λέξη
+        \item \HL{Scalar \Zbb idiom recognition}: \rori, \insn{andn} \enspace$\Rightarrow$\enspace \speedup{1.69}, τελικά \HL{\speedup{2.73}} με λιγότερα \en{spills} και \en{absorb/squeeze} ανά λέξη
         \item \con{Παράδοξο RVV}: μία διανυσματική μετάθεση κοστίζει \con{\num{6213}} κύκλους (\num{3559} με \Zvbb), έναντι \pos{\num{1111}} της scalar
-        \item \pos{Ουσιαστική λύση}: αφιερωμένη εντολή \en{HW} (\en{RISC-V PQC}, v1.0 στόχος 31/12/2026)
+        \item \pos{Ουσιαστική λύση}: αφιερωμένη εντολή \en{HW} (\en{RISC-V PQC}, επικύρωση: πρόβλεψη 04/2027)
       \end{itemize}
     \end{column}
     \begin{column}{0.50\textwidth}
@@ -24,9 +24,9 @@
   \end{columns}
   \pdfpcnote{budget 75s}
   \pdfpcnote{}
-  \pdfpcnote{- Keccak: το idiom recognition (rori/andn) φτάνει ήδη το βέλτιστο scalar. Vectorization = τεκμηριωμένο αρνητικό αποτέλεσμα, όχι παράλειψη.}
-  \pdfpcnote{- Γιατί χάνει το RVV (X100): logic ops 1/κύκλο, shifts και vror κρατούν τη μονάδα 2 κύκλους. Βασική RVV: περίπου 212 εντολές/γύρο έναντι 130 scalar με IPC 3.4. Όριο = ρυθμός της διανυσματικής μονάδας.}
-  \pdfpcnote{- Q: πολλές καταστάσεις μαζί; Ίδιο κόστος για 1--4. Ανά κατάσταση: 2 καταστάσεις x2.80 (Zvbb x1.60) πιο αργά, μόνο 4 με Zvbb κερδίζουν (890 κύκλοι, x0.80). Οι ροές του HQC είναι όμως άνισες -> μέγιστο κέρδος κάτω από 1 τοις εκατό του KEM.}
+  \pdfpcnote{- Keccak: το idiom recognition (rori/andn) δίνει x1.69, τα λιγότερα spills x1.15 και το absorb/squeeze ανά λέξη x1.41. Vectorization = τεκμηριωμένο αρνητικό αποτέλεσμα, όχι παράλειψη.}
+  \pdfpcnote{- Γιατί χάνει το RVV (X100): logic ops 1/κύκλο, shifts και vror κρατούν τη μονάδα 2 κύκλους. Βασική RVV: περίπου 212 εντολές/γύρο έναντι 158 scalar με IPC 3.4. Όριο = ρυθμός της διανυσματικής μονάδας.}
+  \pdfpcnote{- Q: πολλές καταστάσεις μαζί; Ίδιο κόστος για 1--4. Ανά κατάσταση: 2 καταστάσεις x2.80 (Zvbb x1.60) πιο αργά, μόνο 4 με Zvbb κερδίζουν (890 κύκλοι, x0.80). Το HQC έχει όμως έως 3 ταυτόχρονες ροές -> μέγιστο κέρδος (εκτίμηση) περίπου 2 τοις εκατό του KEM.}
   \pdfpcnote{- Q: hybrid (1 scalar + 1 vector κατάσταση); x3.02 Tier 2, x1.66 Tier 3, πιο αργό. Δρόμος: αφιερωμένη εντολή HW.}
   \pdfpcnote{- Decode (κύκλοι K3, HQC-128): Tier 1 x4.9, Tiers 2--3 x20.3 = RM (FHT/RVV) + RS (scalar clmul). Η Zvbc δεν βοήθησε στο RS: λίγα και εξαρτημένα γινόμενα. Αν ρωτηθώ, backup με ανάλυση ανά βήμα.}
   \pdfpcnote{}

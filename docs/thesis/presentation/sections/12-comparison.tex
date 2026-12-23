@@ -14,15 +14,17 @@
     colspec = {X[l,2.2] X[c,1] X[c,1] X[c,1] X[l,2.0]},
     row{1} = {font=\bfseries\footnotesize},
     row{2-Z} = {font=\footnotesize},
-    row{6-8} = {bg=thesisblue!8},
+    row{7-9} = {bg=thesisblue!8},
   }
     Αρχιτεκτονική / ISA & \en{KeyGen} & \en{Encaps} & \en{Decaps} & Σημείωση \\
+    \en{x86-64 TC+KA (AVX-512)} &
+      \num{48257} & \num{90557} & \num{158685} & \en{SW SIMD (512-bit)} \\
     \en{x86-64 FFT+CRT (AVX2)} &
-      \num{87000} & \num{110000} & \num{245000} & \en{SW SIMD (AVX2+GFNI)} \\
+      \num{87000} & \num{110000} & \num{245000} & \en{AVX2+GFNI, cache-key} \\
     \en{x86-64 official HQC (AVX2)} &
-      \num{111073} & \num{185741} & \num{344154} & \en{NIST reference} \\
+      \num{76847} & \num{151196} & \num{360180} & \en{HQC team code, 2025} \\
     \en{ARM Cortex-M4} &
-      \num{3065459} & \num{5942521} & \num{10175173} & \en{embedded, no SIMD} \\  % src: Jang2025, figures/ch9-discussion/cross-architecture-table.tex
+      \num{2113726} & \num{3753019} & \num{6815280} & \en{embedded, no clmul} \\  % src: arXiv 2608.18145 Table 9, figures/ch9-discussion/cross-architecture-table.tex
     \en{RISC-V FAFFT (RV32)} &
       \num{12208482} & \num{24882981} & \num{38099269} & \en{pure SW FAFFT, no RVV} \\
     \textbf{Δικό μας Tier~1 (\Zbc)} &
@@ -36,9 +38,9 @@
   \vspace{0.3em}
   \begin{itemize}\footnotesize
     \item Πλήρες HQC KEM \HL{ίδια τάξη μεγέθους} με \en{SIMD} x86-64
-    \item \Decaps: \speedup{34.3} vs \en{Cortex-M4} champion (Tier~3), \speedup{84.0} vs \en{RISC-V FAFFT} (Tier~1 scalar), η αξία του hw carry-less mul
-    \item Tier~3 (\Zvbc): \Decaps με \speedup{1.21} τους κύκλους του champion και \pct{14} λιγότερους από την επίσημη \en{AVX2}
+    \item \Decaps: \speedup{23.0} vs \en{Cortex-M4} (Tier~3), \speedup{84.0} vs \en{RISC-V FAFFT} (Tier~1 scalar)
+    \item Tier~3 vs επίσημη \en{AVX2}: \speedup{1.14}/\speedup{1.13} οι κύκλοι σε \KeyGen/\Encaps, \pct{18} λιγότεροι σε \Decaps
   \end{itemize}
   \vspace{0.2em}
-  \pdfpcnote{45 s. Rows highlighted = ours. Decaps, Tier 3 (296,603 κυκλοι): x1.21 του x86 FFT+CRT champion, x0.86 της official AVX2, x34.3 ταχυτερο απο Cortex-M4. Tier 1: x84.0 ταχυτερο απο FAFFT. Διαφορετικοι πυρηνες και συχνοτητες: ταξη μεγεθους, οχι ακριβης λογος. Message: ours = ratified-only ISA, no custom HW.}
+  \pdfpcnote{45 s. Rows highlighted = ours. Decaps, Tier 3 (296,603 κυκλοι): x0.82 της official AVX2, x1.21 της FFT+CRT (με cache-key· χωρις: x1.12 / x1.19 / x1.00), x1.87 της AVX-512 (διπλασιο ευρος διανυσματος), x23.0 ταχυτερο απο Cortex-M4. Tier 1: x84.0 ταχυτερο απο FAFFT. Διαφορετικοι πυρηνες και συχνοτητες: ταξη μεγεθους, οχι ακριβης λογος. Message: ours = ratified-only ISA, no custom HW.}
 \end{frame}

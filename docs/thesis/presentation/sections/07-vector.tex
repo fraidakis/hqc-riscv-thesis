@@ -12,7 +12,7 @@
   {\color{gray!45}\hrule}
   \vspace{0.6em}
   % --- Tier 3: η λύση στο leaf ---
-  \HL{Tier 3: \vclmul{} υπολογίζει πολλαπλά $64\times64$ carry-less γινόμενα.}
+  \HL{Tier 3: \vclmul{} υπολογίζει πολλαπλά $64\times64$ carry-less γινόμενα} (βασική ιδέα, πρώτη \en{row-wise} μορφή).
   \vspace{0.3em}
   \begin{center}
     \resizebox{0.82\linewidth}{!}{\input{../figures/ch6-polymul/leaf-scalar-vs-vclmul}}
@@ -21,7 +21,7 @@
   \vspace{0.3em}
   \pause
   \begin{itemize}
-    \item Οι κατώτεροι κόμβοι μοιράζουν τα γινόμενα: \HL{\vclmul{} και scalar \clmul{} ταυτόχρονα}
+    \item Τελική μορφή: οι κατώτεροι κόμβοι μοιράζουν τα γινόμενα: \HL{\vclmul{} και scalar \clmul{} ταυτόχρονα}
     \item \textbf{Αποτέλεσμα:} \HL{\speedup{132}} σε κύκλους στον πολ/σμό (\HQC-128, Tier 3, K3)
   \end{itemize}
   \pdfpcnote{Tier 2: ο κρίσιμος βρόχος ανασύνθεσης περνά από scalar XOR σε vxor.vv, γραμμικό κόστος. Ο leaf clmul/clmulh (O(n^2)) ήταν ήδη ο κυρίαρχος όρος, όχι κάτι που εμφανίζεται μετά το Tier 2.}
