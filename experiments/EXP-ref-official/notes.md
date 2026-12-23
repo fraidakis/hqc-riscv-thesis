@@ -47,7 +47,10 @@ KEM cycles of the Reference: 31,485,825 / 94,209,855 / 231,632,610 (before: 31,3
   N=10000 on core 7; the `scalar_zb` and `rvv` decoders ran in the same rounds and stayed within 3% of their
   published values.
 - Spike: KEM totals 119,076,594 / 357,913,801 / 871,830,437, polymul 18,933,423 / 57,589,171 / 141,288,802.
-  The Keccak micro-benchmark (`--keccak ref`) is unchanged.
+  The Keccak micro-benchmark (`--keccak ref`) is unchanged, and no longer used in the thesis: it also times our
+  sampler. Keccak inside the KEM on Spike (`spike_keccak.sh`, `spike_split.c`, same boundaries as `kem_split` on
+  the K3): 1,237,310 / 2,365,409 / 3,711,363 -> 569,541 / 1,078,604 / 1,684,428 instructions = 2.17 / 2.19 / 2.20x
+  (`results/simulation/benchmarks/components/keccak/sim_keccak-in-kem_latest.csv`).
 - HQC-128 function profile: `results/simulation/profiling/hotspots/scalar_ref/` (from `spike -g`).
 - Zbs on the official code: -0.01% KEM instructions at every level.
 
