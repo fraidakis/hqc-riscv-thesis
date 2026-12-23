@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 348" width="760" height="348" role="img" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif">
+<title>KEM speedup over the reference on the SpacemiT K3. HQC-128: scalar-zb 38.5x, vector-rvv 53.7x, vector-zvk 56.5x; HQC-192: scalar-zb 46.1x, vector-rvv 64.1x, vector-zvk 68.9x; HQC-256: scalar-zb 57.5x, vector-rvv 82.3x, vector-zvk 87.0x</title>
+<rect width="760" height="348" rx="6" fill="#ffffff"/>
+<text x="16" y="30" font-size="17" font-weight="600" fill="#191919">HQC speedup over the reference implementation</text>
+<text x="16" y="50" font-size="13" fill="#666666">Key generation + encapsulation + decapsulation, cycles on a SpacemiT K3 (X100 core)</text>
+<rect x="16" y="65" width="11" height="11" rx="2" fill="#257de0"/>
+<text x="33" y="75" font-size="13" fill="#666666">scalar_zb (Zbc)</text>
+<rect x="186" y="65" width="11" height="11" rx="2" fill="#f47230"/>
+<text x="203" y="75" font-size="13" fill="#666666">vector_rvv (+ RVV)</text>
+<rect x="356" y="65" width="11" height="11" rx="2" fill="#00b894"/>
+<text x="373" y="75" font-size="13" fill="#666666">vector_zvk (+ Zvbc)</text>
+<text x="84" y="129" font-size="14" text-anchor="end" fill="#191919">HQC-128</text>
+<path fill="#257de0" d="M96 92h261.5a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-261.5z"/>
+<text x="368.5" y="107" font-size="13" fill="#191919">38.5×</text>
+<path fill="#f47230" d="M96 114h366.5a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-366.5z"/>
+<text x="473.5" y="129" font-size="13" fill="#191919">53.7×</text>
+<path fill="#00b894" d="M96 136h386.0a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-386.0z"/>
+<text x="493.0" y="151" font-size="13" fill="#191919">56.5×</text>
+<text x="84" y="215" font-size="14" text-anchor="end" fill="#191919">HQC-192</text>
+<path fill="#257de0" d="M96 178h313.7a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-313.7z"/>
+<text x="420.7" y="193" font-size="13" fill="#191919">46.1×</text>
+<path fill="#f47230" d="M96 200h438.4a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-438.4z"/>
+<text x="545.4" y="215" font-size="13" fill="#191919">64.1×</text>
+<path fill="#00b894" d="M96 222h471.6a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-471.6z"/>
+<text x="578.6" y="237" font-size="13" fill="#191919">68.9×</text>
+<text x="84" y="301" font-size="14" text-anchor="end" fill="#191919">HQC-256</text>
+<path fill="#257de0" d="M96 264h392.4a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-392.4z"/>
+<text x="499.4" y="279" font-size="13" fill="#191919">57.5×</text>
+<path fill="#f47230" d="M96 286h563.4a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-563.4z"/>
+<text x="670.4" y="301" font-size="13" fill="#191919">82.3×</text>
+<path fill="#00b894" d="M96 308h596.0a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-596.0z"/>
+<text x="703.0" y="323" font-size="13" fill="#191919">87.0×</text>
+<path d="M96 86V334" stroke="#c2c2c2"/>
+</svg>

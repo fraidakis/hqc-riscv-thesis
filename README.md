@@ -4,15 +4,74 @@
 [![Constant-time trace](https://github.com/fraidakis/hqc-riscv-thesis/actions/workflows/ct-trace.yml/badge.svg)](https://github.com/fraidakis/hqc-riscv-thesis/actions/workflows/ct-trace.yml)
 [![Thesis](https://github.com/fraidakis/hqc-riscv-thesis/actions/workflows/thesis.yml/badge.svg)](https://github.com/fraidakis/hqc-riscv-thesis/actions/workflows/thesis.yml)
 
-Implementation and evaluation framework for the thesis **"Hardware-Accelerated
-HQC on RISC-V Vector Extension"**. It speeds up the HQC post-quantum KEM
-(NIST reference v5.0, vendored as the `vendor/hqc-ref` submodule) on rv64 by
-replacing its polynomial multiplication and decoder with kernels that use the
-RISC-V bit-manipulation, vector and vector carry-less-multiply extensions.
+**Up to 87× faster HQC on a real RISC-V processor, using only ratified ISA
+extensions.** [HQC](https://pqc-hqc.org) is the code-based key-encapsulation
+mechanism (KEM) that NIST selected in 2025 as its second post-quantum KEM. This
+repository redesigns its polynomial multiplication, decoder, sampler and hashing
+for the RISC-V scalar and vector extensions (Zbc, RVV 1.0, Zvbc), without custom
+instructions or accelerators. It is the code behind the thesis **"Hardware-Accelerated
+HQC on RISC-V Vector Extension"**.
+
+## Results
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/kem-speedup-dark.svg">
+  <img alt="KEM speedup over the reference on the SpacemiT K3. vector_zvk reaches 56.5× at HQC-128, 68.9× at HQC-192 and 87.0× at HQC-256." src="docs/assets/kem-speedup-light.svg" width="760">
+</picture>
+
+- **HQC-256 goes from 116 ms to 1.3 ms** for key generation, encapsulation and
+  decapsulation together, on one core at 2.0 GHz.
+- **Output is bit-identical to the reference.** Every variant reproduces all 100
+  official known-answer vectors (public key, secret key, ciphertext, shared secret) at
+  every level, in simulation and [on the hardware](results/hardware/k3/kat/README.md).
+- **Checked for constant-time behaviour.** For the optimized variants, CI compares
+  execution traces across secrets and checks the instructions against the Zkt/Zvkt
+  data-independent-latency lists. On the chip, [timing tests](results/hardware/k3/dudect/1a7f95f8/README.md)
+  with 1 million samples per configuration found no leakage in the multiplication or
+  in fixed-key decapsulation.
+
+Median cycles for the complete KEM (speedup over the reference):
+
+| Variant | Main extensions | HQC-128 | HQC-192 | HQC-256 |
+|---|---|---:|---:|---:|
+| `scalar_ref` | none (NIST reference code) | 31,485,825 | 94,209,855 | 231,632,610 |
+| `scalar_zb` | Zbc | 818,161 (38.5×) | 2,045,425 (46.1×) | 4,030,540 (57.5×) |
+| `vector_rvv` | Zbc + RVV | 586,179 (53.7×) | 1,469,004 (64.1×) | 2,815,942 (82.3×) |
+| `vector_zvk` | Zbc + RVV + Zvbc | 556,954 (56.5×) | 1,366,578 (68.9×) | 2,663,079 (87.0×) |
+
+<sub>SpacemiT K3, X100 core, VLEN 256, GCC 15.2, 10,000 iterations. Sum of the median
+key generation, encapsulation and decapsulation cycles in
+[`results/hardware/k3/benchmarks/kem/`](results/hardware/k3/benchmarks/kem/). The
+reference is the unmodified HQC v5.0 code (`vendor/hqc-ref`) at `rv64gc -O3` without auto-vectorization.
+Redraw the chart with `scripts/report/plot_readme_speedup.py`.</sub>
+
+### Where the speedup comes from
+
+Cycles per stage at HQC-256, summed over the three KEM operations
+([source](results/hardware/k3/attribution/ref-official.md)):
+
+| Stage | Reference | `vector_zvk` | Speedup | Main change |
+|---|---:|---:|---:|---|
+| Polynomial multiplication | 224,344,079 | 1,458,518 | 154× | Karatsuba over carry-less multiply, scalar and vector units interleaved |
+| Fixed-weight sampling | 4,399,158 | 495,461 | 8.9× | packed duplicate check, vectorized support write |
+| Keccak | 1,408,187 | 504,098 | 2.8× | word-wise absorb/squeeze, Zbb rotations |
+| Reed–Solomon decoding | 856,133 | 26,826 | 32× | corrects only the message symbols, no additive FFT |
+| Reed–Muller decoding | 467,426 | 30,190 | 15× | RVV, batched across codewords |
+
+### Fewer instructions was not faster
+
+The first Zvbc multiplier executed 43–61% fewer instructions than the RVV
+version, yet took 2.1–2.7× its cycles on the K3. It kept loading and storing its
+partial result in memory, and the vector carry-less multiply is slower than the scalar
+one on this core. The final design keeps the partial results in registers and runs
+scalar and vector products side by side. It is 2.3–3.1× faster than the first version
+and takes 10–13% fewer cycles than the RVV multiplier
+([measurements](experiments/EXP-zvbc-comba/data/k3/summary-c1.md),
+[design notes](experiments/EXP-zvbc-comba/notes.md)).
 
 ## Variants
 
-The tiers are defined in `CMakeLists.txt` (`POLYMUL_VARIANTS`). The runnable set
+The variants are defined in `CMakeLists.txt` (`POLYMUL_VARIANTS`). The runnable set
 is in `scripts/implemented_variants.txt`.
 
 | Variant | Polymul | Decoder | Default `-march` |
