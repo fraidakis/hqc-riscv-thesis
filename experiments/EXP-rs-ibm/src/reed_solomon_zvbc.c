@@ -54,7 +54,7 @@
 
 /* EXP-rs-ibm: RS_IBM=1 (default) replaces the per-iteration field inversion of
  * compute_elp_zvbc by the inversion-free update sigma <- d_p * sigma + d * X_sigma_p
- * (Reed-Shiozaki-Gross iBM; d_p stays the discrepancy saved with X_sigma_p, the
+ * (Reed-Shih-Truong iBM; d_p stays the discrepancy saved with X_sigma_p, the
  * discrepancy now includes the sigma[0] term). The result is the BM sigma times
  * the product of the saved d_p (all nonzero), so one gf_inverse(sigma[0]) at the
  * end normalizes it: sigma and the degree equal the shipped compute_elp_zvbc's

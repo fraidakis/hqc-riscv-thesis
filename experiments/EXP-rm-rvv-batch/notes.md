@@ -150,7 +150,7 @@ and the Tier 2 RS is 1.3-1.5x slower than the Tier 3 (Zvbc) RS.
 2. **Inversion-free Berlekamp-Massey** (all tiers). `compute_elp` runs 2·delta iterations
    (30 / 32 / 58) and each calls `gf_inverse(d_p)` (5 `gf_mul` + 6 `gf_square`, all dependent)
    plus `gf_mul(d, ·)`, all on one dependency chain; the Zvbc decoder does the same. The
-   inversion-free form (Reed-Shiozaki-Gross iBM, or RiBM) scales sigma by d_p instead, removes
+   inversion-free form (Reed-Shih-Truong iBM, or RiBM) scales sigma by d_p instead, removes
    every inversion, and gives a sigma that differs by a nonzero scalar, which does not change the
    roots or the Forney quotient z/sigma_odd if z is computed from the same sigma. Must keep the
    constant-time masks of the current `compute_elp` and pass eqcheck against it (EXP-rs-msg-only's

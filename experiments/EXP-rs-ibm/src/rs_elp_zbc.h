@@ -5,7 +5,7 @@
  * Same algorithm, masks and degree bookkeeping as the vendor compute_elp
  * (constant-time Berlekamp, rho = -1 start, X_sigma_p = X^(mu-rho) sigma_rho),
  * with two changes:
- *   - No per-iteration inversion (Reed-Shiozaki-Gross iBM): the update is
+ *   - No per-iteration inversion (Reed-Shih-Truong iBM): the update is
  *     sigma <- d_p * sigma + d * X_sigma_p over every coefficient, d_p being
  *     the discrepancy saved with X_sigma_p, and the discrepancy includes the
  *     sigma[0] * S[mu+1] term. Then sigma = c * sigma_BM with c the product of
