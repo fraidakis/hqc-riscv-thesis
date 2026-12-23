@@ -9,17 +9,24 @@
 %   Keccak-f 26825->2538cc (90.54%, x10.57).
 % Seo (Seo2026-HQC-Ibex, Table III): MULT_64 2444->31cc (98.73%, x78.84);
 %   Keccak-f 25447->245cc (99.04%, x103.87).
+% Full KEM (HQC-128): ours = tab:hw-kem (T3); TYRCA Table V: 66,026.999 / 3,108.737, 133,331.422 /
+%   6,302.661, 208,550.842 / 11,095.034 kcycles; Seo ePrint Table V, last row (SW: TC+KA, ISE: M, K).
+% Multiplication rows are NOT the same operation: TYRCA and Seo time one 64x64-bit product.
 \begin{thesistblr}{
   colspec = {l l r r},
   cell{2}{1} = {r=3}{l},
-  cell{5}{1} = {r=3}{l},
-  hline{5} = {0.4pt, figtablerule},
+  cell{5}{1} = {r=2}{l},
+  cell{8}{1} = {r=3}{l},
+  hline{5,7,8} = {0.4pt, figtablerule},
 }
-  {Πυρήνας} & {Προσέγγιση} & {Μείωση κύκλων} & {Speedup} \\
-  Carry-less / poly-mul & Παρούσα εργασία (Tier~3) & \pct{99.24} & \speedup{132.2} \\
-   & TYRCA (custom Karatsuba unit) & \pct{99.14} & \speedup{116.8} \\
+  {Μέγεθος} & {Προσέγγιση} & {Μείωση κύκλων} & {Speedup} \\
+  {Πλήρες \KEM\\(\KeyGen/\Encaps/\Decaps)} & Παρούσα εργασία (Tier~3) & \pct{98.3} / \pct{98.3} / \pct{98.1} & \num{59.1} / \num{60.5} / \num{53.9} \\
+   & TYRCA (custom units) & \pct{95.3} / \pct{95.3} / \pct{94.7} & \num{21.2} / \num{21.2} / \num{18.8} \\
+   & Seo (custom ISE) & \pct{97.5} / \pct{97.7} / \pct{97.3} & \num{40.6} / \num{42.9} / \num{37.6} \\
+  Γινόμενο $64 \times 64$ bits & TYRCA (custom Karatsuba unit) & \pct{99.14} & \speedup{116.8} \\
    & Seo (custom \code{MULT\_64} ISE) & \pct{98.73} & \speedup{78.84} \\
-  Keccak-f & Παρούσα εργασία (scalar \Zbb) & \pct{63.4} & \speedup{2.73} \\
-   & TYRCA (custom Keccak unit) & \pct{90.54} & \speedup{10.57} \\
-   & Seo (custom Keccak ISE) & \pct{99.04} & \speedup{103.87} \\
+  Γινόμενο \num{17669} bits & Παρούσα εργασία (Tier~3) & \pct{99.24} & \speedup{132.2} \\
+  Keccak & Παρούσα εργασία (scalar \Zbb, όλες οι κλήσεις) & \pct{63.4} & \speedup{2.73} \\
+   & TYRCA (custom unit, μόνο η μετάθεση) & \pct{90.54} & \speedup{10.57} \\
+   & Seo (custom ISE, μόνο η μετάθεση) & \pct{99.04} & \speedup{103.87} \\
 \end{thesistblr}

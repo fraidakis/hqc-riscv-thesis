@@ -206,7 +206,7 @@ $N$ των πολυωνύμων εισόδου (μετρημένο σε \num{64}
 παραγωγής. Πρώτον, τα buffer offsets για τα ενδιάμεσα γινόμενα και τους
 βοηθητικούς XOR buffers είναι σταθερές γνωστές σε compile time. Δεύτερον,
 κάθε κλήση επόμενου επιπέδου απευθύνεται στατικά στην αντίστοιχη
-ονομαστική συνάρτηση (\code{kmul\_9} κ.ο.κ.), χωρίς runtime έλεγχο
+ονομαστική συνάρτηση (\code{kmul\_139} κ.ο.κ.), χωρίς runtime έλεγχο
 threshold. Τρίτον, τα όρια των βρόχων είναι σταθερές γνωστές σε compile
 time και όχι runtime μεταβλητές, ώστε ο μεταγλωττιστής να εφαρμόζει
 πλήρες unrolling των μικρών βρόχων.
@@ -401,8 +401,8 @@ void clmul_leaf_n9(uint64_t *r, const uint64_t *a, const uint64_t *b) {
         r[j]     ^= lo;                /* XOR-accumulate */
         r[j + 1]  = hi;                /* fresh assign */
     }
-    /* Rows i=1..7: inner loop + fresh assign at r[i+9] */
-    for (size_t i = 1; i < 8; i++) {
+    /* Rows i=1..8: inner loop + fresh assign at r[i+9] */
+    for (size_t i = 1; i < 9; i++) {
         for (size_t j = 0; j < 8; j++) {
             clmul64(a[i], b[j], &lo, &hi);
             r[i+j]   ^= lo;
@@ -411,8 +411,6 @@ void clmul_leaf_n9(uint64_t *r, const uint64_t *a, const uint64_t *b) {
         clmul64(a[i], b[8], &lo, &hi);
         r[i+8] ^= lo;  r[i+9] = hi;   /* fresh assign */
     }
-    /* Row i=8: all positions already initialized */
-    for (size_t j = 0; j < 9; j++) { /* ... XOR-accumulate only ... */ }
 }
 \end{lstlisting}
 
@@ -421,7 +419,9 @@ void clmul_leaf_n9(uint64_t *r, const uint64_t *a, const uint64_t *b) {
 δίνει επιτάχυνση \speedup{1.39}, \speedup{1.33} και \speedup{1.26} σε
 κύκλους στο K3 (HQC-128/192/256) σε σχέση με το στάδιο του στατικού δέντρου
 αναδρομής, αυξάνοντας τη σωρευτική scalar επιτάχυνση σε
-\speedup{87.2}, \speedup{81.1} και \speedup{78.9} αντίστοιχα.
+\speedup{79.2}, \speedup{73.3} και \speedup{72.6} αντίστοιχα.
+% Source: hw_mul_scalar-ref_latest.csv / hw_mul_scalar-zb-acb_latest.csv, median cycles:
+%   4,976,661/62,839, 15,075,653/205,549, 37,403,120/515,487.
 
 \subsection{Product-Scanning (Comba) Leaf Kernel}
 \label{ssec:comba-leaf}
@@ -444,7 +444,8 @@ $r[k]$ ως στήλη: συλλέγει όλα τα γινόμενα $a_i b_j$ 
 μισά) και $i + j = k-1$ (υψηλά μισά) σε δύο αλυσίδες XOR και αποθηκεύει τη
 λέξη μία μόνο φορά (\cref{lst:leaf-scalar}). Οι $2n$ τελεστέοι φορτώνονται
 μία φορά και μένουν σε καταχωρητές. Για $n = 9$ ο leaf εκτελεί τις ίδιες
-\num{162} \clmul/\clmulh, αλλά μόνο \num{18} loads και \num{18} stores. Κάθε
+\num{162} \clmul/\clmulh, αλλά ο αλγόριθμος χρειάζεται μόνο \num{18} loads και
+\num{18} stores, πέρα από όσα προσθέτουν τα spills του μεταγλωττιστή. Κάθε
 λέξη εξόδου γράφεται με απλή ανάθεση, οπότε ο Comba leaf τηρεί από τη φύση
 του την πολιτική assign-on-first-write.
 

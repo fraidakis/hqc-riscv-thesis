@@ -330,7 +330,7 @@ multiplication στα 128/256-bit. Μεθοδολογικά, αξιολογού�
 στα οποία διασπάται κάθε τελεστέος σε ένα επίπεδο της αναδρομής. Ένα 
 $k$-way Karatsuba/Toom-Cook σχήμα διασπά κάθε τελεστέο σε $k$ μέρη, 
 με το Toom-Cook $n$-way να απαιτεί $2n-1$ στοιχειώδεις πολλαπλασιασμούς.} 
-και 5-way) και τις συνδυάζουν με Toom-Cook 3-, 4- και 5-way, 
+και 5-way) και τις συνδυάζουν με Toom-Cook 3-way,
 εντοπίζοντας τον αποδοτικότερο συνδυασμό ανά εύρος βαθμού πολυωνύμου. 
 Σε επίπεδο πυρήνα πολυωνυμικού πολλαπλασιασμού, η AVX-512 εκδοχή των 
 R\&V μειώνει τις retired εντολές κατά παράγοντα $\sim$3 έναντι της AVX2 
@@ -357,7 +357,7 @@ Robert \& Véron αξιοποιούν την
 Προτείνει μεθοδολογία που εξερευνά εξαντλητικά τα δέντρα αποσύνθεσης 
 Toom-Cook/Karatsuba και επιλέγει τον βέλτιστο συνδυασμό για κάθε βαθμό 
 πολυωνύμου στο $\GF{2}[x]$. Η εξερεύνηση καλύπτει 2-, 3- και 5-way 
-Karatsuba καθώς και Toom-Cook 3-, 4- και 5-way (βαθμοί έως $\sim$100.000), 
+Karatsuba καθώς και τρεις παραλλαγές του Toom-Cook 3-way (βαθμοί έως $\sim$100.000),
 με βελτιστοποιημένο 256-bit base multiplication για AVX2 (χωρίς AVX-512) 
 και ARM Neon \texttt{PMULL}. Για κάθε βαθμό, ο βέλτιστος συνδυασμός 
 παράγεται σε compile-time ως εξειδικευμένος, branch-free κώδικας, σε 
@@ -366,12 +366,13 @@ Karatsuba καθώς και Toom-Cook 3-, 4- και 5-way (βαθμοί έως $
 να υπερτερεί του Karatsuba: το overhead από τα XOR/permute των σταυρωτών 
 (cross) όρων υπερκαλύπτει το όφελος των λιγότερων πολλαπλασιασμών.
 
-Σε περιβάλλον AVX2-\texttt{PCLMULQDQ}, η μέθοδος μειώνει τους κύκλους
-πολυωνυμικού πολλαπλασιασμού κατά \pct{17}–\pct{32} έναντι της επίσημης
-υλοποίησης \gls{hqc} για τα HQC-128 και HQC-192, με βελτίωση \pct{4}–\pct{18} σε
-επίπεδο \gls{kem} (\KeyGen/\Encaps/\Decaps). Για το HQC-256 η μέθοδος δεν 
-είναι η βέλτιστη: στο υψηλότερο επίπεδο ασφαλείας αποδοτικότερη είναι 
-η FFT-based προσέγγιση των Chen et al.\ (\cref{ssec:rw-chen-fft}).
+Σε AVX2, η μέθοδος μειώνει τους κύκλους του πολυωνυμικού πολλαπλασιασμού
+έναντι της επίσημης υλοποίησης κατά \pct{17.9}, \pct{16.7} και \pct{31.6} στα
+HQC-128/192/256. Σε επίπεδο \gls{kem} η μείωση είναι \pct{4}–\pct{6} στα
+HQC-128/192 και \pct{13}–\pct{17} στο HQC-256. Στο HQC-256 η FFT-based προσέγγιση
+των Chen et al.\ (\cref{ssec:rw-chen-fft}) είναι ταχύτερη μόνο όταν υπάρχει GFNI ή
+σε Neon χωρίς \texttt{PMULL.P64}.
+% Source: Jang et al. 2026, Tables 8 and 9.
 
 Η στρατηγική αυτή, δηλαδή clmul-based base multiplication εντός Karatsuba 
 decomposition, ακολουθεί την ίδια βασική προσέγγιση με την παρούσα διπλωματική. 
@@ -384,20 +385,23 @@ fixed-width SIMD (\texttt{VPCLMULQDQ}, 256-bit, 2 παράλληλοι 64-bit
 \label{ssec:rw-chen-fft}
 
 Η εργασία των Chen et al.~\cite{Chen2026-TCHES-HQC-FFT} αποτελεί
-την πληρέστερη αξιολόγηση FFT-based πολυωνυμικού πολλαπλασιασμού για τον
+μια συστηματική αξιολόγηση FFT-based πολυωνυμικού πολλαπλασιασμού για τον
 \gls{hqc} σε high-performance πλατφόρμες (x86-64 AVX2+GFNI, ARM NEON σε Apple M1
-και Cortex-A72). Καθώς οι βαθμοί πολυωνύμων του \gls{hqc} ($n = 2^d + r$ με μικρό
-$r$) δεν ευθυγραμμίζονται με δυνάμεις του 2, η απευθείας εφαρμογή additive FFT
+και Cortex-A72). Στα HQC-128/192 ο βαθμός των πολυωνύμων
+είναι λίγο μεγαλύτερος από δύναμη του 2 ($n = 2^d + r$ με μικρό $r$), οπότε η
+απευθείας εφαρμογή additive FFT
 είναι αναποτελεσματική λόγω excessive padding. Η εργασία προτείνει συνδυασμό
 additive FFT με το Chinese Remainder Theorem (CRT), αντιστοιχίζοντας το
 πολυωνυμικό δακτύλιο σε γινόμενο ενός FFT-friendly δακτυλίου μεγέθους $2^{d+1}$
-και ενός μικρού υπολοιπόμενου. Επιπλέον, οι μετασχηματισμοί FFT επαναχρησιμοποιούνται
+και ενός μικρού υπολοιπόμενου. Ο συνδυασμός αυτός χρησιμοποιείται στον
+Cortex-A72. Στο HQC-256 ο βαθμός είναι λίγο μικρότερος από $2^{16}$ και αρκεί απλή
+FFT. Επιπλέον, οι μετασχηματισμοί FFT επαναχρησιμοποιούνται
 μεταξύ \KeyGen/\Encaps/\Decaps (cache-key strategy), εξαλείφοντας 
 πλεονάζοντες υπολογισμούς. Αυτό αποτελεί την κύρια πηγή της επιτάχυνσης 
 στο επίπεδο \gls{kem}.
 
 Σε πλατφόρμες με \texttt{PCLMULQDQ}, η FFT-based προσέγγιση υπερτερεί του
-Toom-Karatsuba (\cref{ssec:rw-jang-simd}) στις \Encaps/\Decaps σε όλα τα security
+Toom-Karatsuba της επίσημης AVX2 υλοποίησης στις \Encaps/\Decaps σε όλα τα security
 levels \emph{σε επίπεδο \gls{kem}} χάρη στο cache-key
 strategy και στην επαναχρήση του κοινού μετασχηματισμού του $r_2$, που εξαλείφουν
 πλεονάζοντες addFFT. Στο HQC-256 η \Decaps πέφτει από \num{1344} σε \num{910}
@@ -419,15 +423,12 @@ HQC-192. Με GFNI η FAFFT πάνω σε tower field $\GF{256^{2^2}}$
 HQC-256 βελτιώνεται (\num{2798}$\to$\num{2278} kcycles), καθώς εκεί ο ταχύτερος
 πυρήνας αντισταθμίζει το overhead του caching.
 
-Ωστόσο, η προσέγγιση αυτή προϋποθέτει αποδοτική αριθμητική σε extension fields
-(tower-field αναπαράσταση), που στις πλατφόρμες του paper στηρίζεται σε GFNI
-(x86). Το RISC-V vector model παρέχει carry-less πολλαπλασιασμό μόνο 
-σε $\GF{2}[x]$ (\vclmul), χωρίς GFNI-class εντολές για $\GF{2^8}$: 
-ο αναγκαίος μετασχηματισμός αναπαράστασης του πεδίου (change-of-basis), 
-που στο x86 εκτελείται φθηνά ως affine πράξη του GFNI, εξουδετερώνει το 
-ασυμπτωτικό πλεονέκτημα. Για τον λόγο αυτό, η παρούσα
-εργασία διατηρεί τον 2-way Karatsuba της reference specification και επιταχύνει
-τα leaf multiplications μέσω \vclmul.
+Χωρίς GFNI, επομένως, η FAFFT είναι περίπου ισοδύναμη με τον Toom-Karatsuba στο
+x86 και ταχύτερη στον M1 από το HQC-192 και πάνω. Στηρίζεται εκεί σε carry-less
+γινόμενα $64 \times 64$ bits, τα οποία παρέχουν στο RISC-V οι \vclmul/\vclmulh. Μια
+FAFFT πάνω στη \gls{zvbc} είναι λοιπόν εφικτή, αλλά η αξιολόγησή της μένει εκτός
+του πεδίου της παρούσας εργασίας, η οποία διατηρεί τον 2-way Karatsuba της
+υλοποίησης αναφοράς και επιταχύνει τα φύλλα του μέσω \vclmul.
 
 \subsection{Dong et al.\ 2025: OptHQC, \texorpdfstring{sparse$\times$dense}{sparse×dense} σε AVX2}
 \label{ssec:rw-opthqc}
@@ -492,15 +493,12 @@ registers για το Keccak ISE, υπερβαίνοντας το όριο τω�
 κατεύθυνση, το PHOENIX~\cite{PHOENIX2025} (CEA-Leti) είναι crypto-agile,
 \emph{loosely-coupled} coprocessor (memory-mapped peripheral εκτός του pipeline)
 που μοιράζεται μια μονάδα SuperButterfly μεταξύ NTT (\gls{mlkem}) και
-\gls{fafft} (\gls{hqc}). Αποτελεί τον πρώτο hardware accelerator \gls{fafft} και
-αντικαθιστά τον 2-way Karatsuba του \gls{hqc} με \gls{fafft} για μεγιστοποίηση
-του sharing. Αξιολογήθηκε σε Zynq-7020 FPGA με host ARM Cortex-A9 (όχι σε RISC-V
-πυρήνα), επομένως δεν αποτελεί άμεσα συγκρίσιμο RISC-V αποτέλεσμα: επιταχύνει
-έναν πολυωνυμικό πολλαπλασιασμό \gls{fafft} κατά \speedup{3.3}–\speedup{3.5}
-έναντι της αντίστοιχης software υλοποίησης, ενώ σε επίπεδο KEM η \gls{fafft} σε
-καθαρό λογισμικό επιταχύνει ήδη το \Encaps του \gls{hqc} κατά
-\speedup{3.8}/\speedup{5.2}/\speedup{8.2} και το HW-SW co-design κατά
-\speedup{9.0}/\speedup{12.6}/\speedup{16.7} (HQC-128/192/256). 
+\gls{fafft} (\gls{hqc}), αντικαθιστώντας τον Karatsuba του \gls{hqc} με
+\gls{fafft} για μεγιστοποίηση του sharing. Ενσωματώνεται σε SoC με πυρήνα RISC-V
+CV32E40P. Για τον \gls{hqc} μοιράζεται την αρχιτεκτονική του
+ANDROMEDA~\cite{ras-nist2025}, του μόνου άλλου επιταχυντή \gls{fafft} που γνωρίζουν
+οι συγγραφείς, και έχει τους ίδιους κύκλους με αυτόν (\cref{ssec:rw-ras-fafft}).
+% Source: PHOENIX, TCHES 2026(3), Sect. 7.1-7.3 (published version, not ePrint 2025/601).
 
 \paragraph{Συμπληρωματικές υλοποιήσεις σε ARM και custom hardware.}
 \label{ssec:rw-other-hw}
@@ -508,17 +506,20 @@ registers για το Keccak ISE, υπερβαίνοντας το όριο τω�
 Πέρα από τις άμεσα συγκρίσιμες υλοποιήσεις λογισμικού που εξετάστηκαν στην \cref{sec:rw-analogs}, αρκετές εργασίες
 υλοποιούν τον \gls{hqc} σε πλατφόρμες εκτός RISC-V (ARM, Cortex-M, custom hardware). Οι Jang et
 al.~\cite{Jang2025-CortexM4-HQC} στοχεύουν τον ARM Cortex-M4 (χωρίς hardware
-carry-less πολλαπλασιασμός) με Hybrid FAFFT-CRT/Karatsuba, επιτυγχάνοντας \pct{33.4}
-(HQC-128) και \pct{27.2} (HQC-192) μείωση κύκλων πολυωνυμικού πολλαπλασιασμού (έως
-\pct{23.7}/\pct{24.2}/\pct{21.9} σε \KeyGen/\Encaps/\Decaps). Η απουσία \insn{clmul}
-καθιστά τον \gls{fafft} αναγκαστική επιλογή, σε αντίθεση με τη RISC-V
+carry-less πολλαπλασιασμό) με Hybrid FAFFT-CRT/Karatsuba. Στην παραλλαγή
+input-stationary επιτυγχάνουν \pct{33.4} (HQC-128) και \pct{27.2} (HQC-192) μείωση κύκλων πολυωνυμικού πολλαπλασιασμού (έως
+\pct{23.7}/\pct{24.2}/\pct{21.9} σε \KeyGen/\Encaps/\Decaps). Νεότερη
+εργασία~\cite{Jang2026-CortexM4-sampling} μειώνει τους κύκλους του \gls{kem} κατά
+\pct{22}–\pct{35} επιπλέον, με καλύτερο scheduling των butterflies και ταχύτερη
+δειγματοληψία. Χωρίς \insn{clmul}, οι μέθοδοι \gls{fafft} είναι οι ταχύτερες στον
+M4, σε αντίθεση με τη RISC-V
 αρχιτεκτονική όπου η \gls{zbc} παρέχει εγγενή υποστήριξη. Η εργασία των Chen et
 al.~\cite{Chen2021-BIKE-Haswell-M4} αποτελεί σημείο αναφοράς για code-based
 πολυωνυμικό πολλαπλασιασμό (5-way recursive Bernstein στο ανώτερο επίπεδο
 αναδρομής με Karatsuba στα κατώτερα στο Haswell, additive FFT στον M4), αν και
 στοχεύει τον BIKE. Σε επίπεδο custom hardware, οι Deshpande
 et al.~\cite{Deshpande2023-HQC-HW} παρουσίασαν πλήρη FPGA υλοποίηση του \gls{hqc}
-με pipelined πολλαπλασιασμό, shared SHAKE module και dual-clock αρχιτεκτονική, ενώ τέλος ο LEAP
+με pipelined πολλαπλασιασμό και shared SHAKE module, ενώ τέλος ο LEAP
 accelerator~\cite{LEAP2024-sparse-polymul} βελτιστοποιεί τον sparse$\times$dense
 πολλαπλασιασμό. 
 
@@ -533,13 +534,17 @@ accelerator~\cite{LEAP2024-sparse-polymul} βελτιστοποιεί τον spa
 lattice-based σχήματα όσο και για τον code-based \gls{hqc}, μόλις 
 βελτιστοποιηθεί ο πυρήνας πολυωνυμικής αριθμητικής (NTT και Karatsuba 
 αντίστοιχα). Η ECO-CRYSTALS~\cite{Ji2024-ECO-CRYSTALS}
-(Kyber1024/Dilithium5 σε RV64IMB, VisionFive~2) αποδεικνύει ότι η \gls{zbb}
-(\rori/\insn{andn}) ωφελεί σημαντικά τον Keccak (\pct{59.18} speedup), ενώ οι
-Zhang et al.~\cite{zhang-tches2025} (TCHES 2025) θέτουν performance records
-(\num{1770} κύκλοι σε RV64IB) και προτείνουν hybrid vector/scalar Keccak
-(2-way interleaving) σε πλατφόρμες με \RVV. Ο Saarinen~\cite{Saarinen2024-vkeccak}
+(Kyber1024/Dilithium5 σε RV64IMB, VisionFive~2) μειώνει τους κύκλους του Keccak κατά \pct{59.18} με αναδιάταξη εντολών
+και \gls{zbb} (\rori/\insn{andn}). Από τη \gls{zbb} προέρχεται περίπου το \pct{16}
+έναντι της έκδοσης χωρίς αυτήν. Οι Zhang et al.~\cite{zhang-tches2025} (TCHES 2025)
+προτείνουν hybrid vector/scalar Keccak για RV32. Σε RV64 όμως η scalar έκδοσή τους
+με \gls{zbb} είναι ταχύτερη από τη διανυσματική (\num{1770} έναντι \num{4827}
+κύκλων ανά μετάθεση), όπως συμβαίνει και στην παρούσα εργασία
+(\cref{ssec:keccak-vector-failure}). Ο Saarinen~\cite{Saarinen2024-vkeccak}
 (πρόεδρος του RISC-V PQC Task Group) προτείνει τη νέα εντολή 
 \code{vkeccak.vi}, υπό τυποποίηση ως 
-RVS-2360~\cite{RISCV-PQC-Keccak-Plan2026} με στόχο ratification της 
-v1.0 έως τις 31~Δεκεμβρίου 2026. Καθώς ο Keccak χρησιμοποιείται από 
+RVS-2360~\cite{RISCV-PQC-Keccak-Plan2026}. Η προδιαγραφή βρίσκεται στη φάση freeze
+και η επικύρωσή της προβλέπεται τον Απρίλιο του 2027.
+% Source (schedule): Jira RVS-2360, updated 2026-12-08; supersedes the 2026-12-31 target of the plan page.
+ Καθώς ο Keccak χρησιμοποιείται από
 αμφότερες τις οικογένειες, η εξέλιξη αυτή θα ωφελήσει εξίσου τον \gls{hqc}.

@@ -1,20 +1,23 @@
 % Cross-architecture comparison table for §8.3 (Σύγκριση με Ετερογενείς Αρχιτεκτονικές)
 % All figures are real clock cycles (no instret).
-% Reference data: see caption citations (Chen2026/RobertVeron2023/Jang2025/ras-nist2025).
+% Reference data: Jang2026-HQC-TLS Table VII (TC/Karat), Chen2026 Table 6 (GFNI, cache key),
+%   Cabral2026 Table 4 (column [44], AVX2 code of the HQC team, i7-1165G7), Jang2026-CortexM4-sampling
+%   Table 9 (no caching), ras-nist2025.
 % Present-work data: K3 X100 median cycles, HQC-128, = tab:hw-kem
 %   (results/hardware/k3/attribution/final-1a7f95f8.md, KEM table, commit 1a7f95f8).
 \resizebox{\textwidth}{!}{%
 \begin{thesistblr}{
   colspec = {l l l r r r l},
   cell{2}{1} = {c=7}{l},
-  cell{7}{1} = {c=7}{l},
-  hline{7} = {0.4pt, figtablerule},
+  cell{8}{1} = {c=7}{l},
+  hline{8} = {0.4pt, figtablerule},
 }
 {Πλατφόρμα} & {ISA} & {Μετρική} & {KeyGen} & {Encaps} & {Decaps} & {Σημειώσεις} \\
 {\textit{Αρχιτεκτονικές αναφοράς (κύκλοι ρολογιού σε πραγματικό hardware)}} & & & & & & \\
+x86-64 (Toom-Karatsuba) & AVX-512 + \code{VPCLMULQDQ} & cycles & \num{48257} & \num{90557} & \num{158685} & Intel i5-1135G7~\cite{Jang2026-HQC-TLS} \\
 x86-64 (FFT+CRT) & AVX2 + \code{PCLMULQDQ} + GFNI & cycles & \num{87000} & \num{110000} & \num{245000} & AMD EPYC 9754, cache-key; \cref{ssec:rw-chen-fft}~\cite{Chen2026-TCHES-HQC-FFT} \\
-x86-64 (official HQC) & AVX2 + \code{PCLMULQDQ} & cycles & \num{111073} & \num{185741} & \num{344154} & NIST ref, R\&V gf2x; \cref{ssec:rw-robert-veron}~\cite{RobertVeron2023-avx512-gf2x,HQC-reference-impl} \\
-ARM Cortex-M4 & ARMv7E-M (no clmul) & cycles & \num{3065459} & \num{5942521} & \num{10175173} & SW-only, Hybrid FAFFT-CRT~\cite{Jang2025-CortexM4-HQC} \\
+x86-64 (official HQC) & AVX2 + \code{PCLMULQDQ} & cycles & \num{76847} & \num{151196} & \num{360180} & Κώδικας της ομάδας HQC (2025), Intel i7-1165G7, μέτρηση από~\cite{Cabral2026-HQC-AVX512} \\
+ARM Cortex-M4 & ARMv7E-M (no clmul) & cycles & \num{2113726} & \num{3753019} & \num{6815280} & SW-only, FAFFT-CRT~\cite{Jang2026-CortexM4-sampling} \\
 RISC-V FAFFT & RV32IMC (CV32E40P) & cycles & \num{12208482} & \num{24882981} & \num{38099269} & SW-only, FPGA; \cref{ssec:rw-ras-fafft}~\cite{ras-nist2025} \\
 {\textit{Παρούσα εργασία (πραγματικοί κύκλοι, SpacemiT K3 / X100, VLEN $= \num{256}$)}} & & & & & & \\
 Tier~1 (\code{scalar\_zb}) & RV64GC + \Zbc & cycles & \num{123937} & \num{234973} & \num{453367} & Scalar \\

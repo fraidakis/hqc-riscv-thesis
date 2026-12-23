@@ -16,9 +16,9 @@
 \node[segment, fill=tolPaleGreen, above=0pt of text] (rodata) {\texttt{.rodata}\\(KAT seeds, constants)};
 \node[segment, fill=tolPaleYellow, above=0pt of rodata] (tohost) {\texttt{.tohost}\\(HTIF, 64B-aligned)};
 \node[segment, fill=tolPaleCyan, above=0pt of tohost] (data) {\texttt{.data}\\(initialized globals)};
-\node[segment, fill=tolPaleRed, above=0pt of data] (bss) {\texttt{.bss}\\(Keccak state, scratch buffers)};
+\node[segment, fill=tolPaleRed, above=0pt of data] (bss) {\texttt{.bss}\\(zero-initialized globals)};
 \node[segment, fill=tolPaleBlue, minimum height=1.4cm, above=0pt of bss] (stack)
-  {\texttt{.stack} (\SI{512}{\kilo\byte})\\(polymul tmp, call chain)};
+  {\texttt{.stack} (\SI{512}{\kilo\byte})\\(polymul/decode buffers, calls)};
 
 % Address labels (left side)
 \node[addr] at ([xshift=-0.3cm]text.south west) {\texttt{0x8000\_0000}};

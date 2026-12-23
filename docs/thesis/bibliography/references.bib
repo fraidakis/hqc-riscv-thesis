@@ -523,12 +523,15 @@
   annotation = {First HW/SW co-design of HQC for IoT. FPGA and ASIC implementations targeting sparse$\times$dense polynomial multiplication with custom ISA extensions}
 }
 
-@misc{PHOENIX2025,
-  author       = {Antonio Ras and Antoine Loiseau and Mika{\"e}l Carmona and Simon Ponti{\'e} and Gu{\'e}na{\"e}l Renault and Benjamin Smith and Emanuele Valea},
-  title        = {{PHOENIX}: Crypto-Agile Hardware Sharing for {ML-KEM} and {HQC}},
-  year         = {2025},
-  howpublished = {Cryptology {ePrint} Archive, Paper 2025/601, \url{https://eprint.iacr.org/2025/601}},
-  annotation   = {SuperButterfly coprocessor for crypto-agile NTT/FAFFT sharing between ML-KEM and HQC at all NIST security levels}
+@article{PHOENIX2025,
+  author    = {Antonio Ras and Antoine Loiseau and Mika{\"e}l Carmona and Simon Ponti{\'e} and Gu{\'e}na{\"e}l Renault and Benjamin Smith and Emanuele Valea},
+  title     = {{PHOENIX}: Crypto-Agile Hardware Sharing for {ML-KEM} and {HQC}},
+  journal   = {IACR Transactions on Cryptographic Hardware and Embedded Systems},
+  volume    = {2026},
+  number    = {3},
+  pages     = {1228--1255},
+  year      = {2026},
+  doi       = {10.46586/tches.v2026.i3.1228-1255}
 }
 
 @inproceedings{OptHQC2025,
@@ -1032,5 +1035,40 @@
   version      = {15.2.0},
   year         = {2025},
   url          = {https://gcc.gnu.org/onlinedocs/gcc-15.2.0/gcc/Extended-Asm.html},
+  urldate      = {2026-12-23}
+}
+
+@inproceedings{Cabral2026-HQC-AVX512,
+  author    = {Cabral, Roberto and Faz-Hern{\'a}ndez, Armando and L{\'o}pez, Julio},
+  title     = {Accelerating {HQC} Key Encapsulation Mechanism with {AVX-512}},
+  booktitle = {Proceedings of the ACM ASIA Public-Key Cryptography Workshop (APKC '26)},
+  address   = {Bangalore, India},
+  publisher = {ACM},
+  pages     = {1--10},
+  year      = {2026},
+  doi       = {10.1145/3803627.3805815}
+}
+
+@misc{Jang2026-HQC-TLS,
+  author       = {Jang, Jihoon and Park, Hyunju and Kim, Jebin and Hong, Seokhie and Kim, Suhri},
+  title        = {Accelerating {HQC} for Post-Quantum {TLS} 1.3 on x86 {IoT} Gateways},
+  year         = {2026},
+  howpublished = {arXiv preprint arXiv:2610.11107},
+  doi          = {10.48550/arXiv.2610.11107}
+}
+
+@misc{Jang2026-CortexM4-sampling,
+  author       = {Jang, Jihoon and Shin, Hanbeom and Kim, Suhri and Hong, Seokhie and Kwon, Donggeun},
+  title        = {Optimizing Polynomial Multiplication and Fixed-Weight Sampling for {HQC} on {ARM} {Cortex-M4}},
+  year         = {2026},
+  howpublished = {arXiv preprint arXiv:2608.18145},
+  doi          = {10.48550/arXiv.2608.18145}
+}
+
+@misc{sail-riscv,
+  author       = {{RISC-V International}},
+  title        = {Sail {RISC-V} Model},
+  year         = {2026},
+  howpublished = {\url{https://github.com/riscv/sail-riscv}},
   urldate      = {2026-12-23}
 }
