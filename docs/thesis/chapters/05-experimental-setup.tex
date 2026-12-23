@@ -518,8 +518,9 @@ Spike, που δίνει μία ντετερμινιστική τιμή, οι κ
 \begin{itemize}
   \item \textbf{Pinning σε πυρήνα:} η διεργασία δεσμεύεται στον πυρήνα~7
     μέσω \code{taskset -c 7}, ώστε ο scheduler να μην τη μετακινεί σε
-    άλλον πυρήνα με κρύες caches και TLB. Οι μετρήσεις της υλοποίησης αναφοράς
-    έγιναν στον πυρήνα~3, που είναι ίδιου τύπου και ανήκει στο άλλο cluster
+    άλλον πυρήνα με κρύες caches και TLB. Οι μετρήσεις
+    του \gls{kem} και του πολλαπλασιασμού της υλοποίησης αναφοράς έγιναν στον
+    πυρήνα~3, που είναι ίδιου τύπου και ανήκει στο άλλο cluster
     των τεσσάρων πυρήνων. Χωρίς δικαιώματα root δεν είναι
     δυνατή η απομόνωση του πυρήνα (\code{isolcpus}), η μετακίνηση των
     interrupts ή η απενεργοποίηση του address space layout randomization.
@@ -611,18 +612,17 @@ shared secrets ως \code{static const} πίνακες στο \code{.rodata} seg
 το \num{48}-byte seed μέσω \code{prng\_init()}, καλεί διαδοχικά
 \code{crypto\_kem\_keypair()}, \code{crypto\_kem\_enc()} και
 \code{crypto\_kem\_dec()}, ελέγχει εσωτερικά ότι $\text{ss}_{\text{enc}} =
-\text{ss}_{\text{dec}}$ (consistency check), και εκπέμπει το
-$\text{ss}_{\text{enc}}$ σε hexadecimal μέσω της HTIF console
-(\code{ss: <64 hex chars>}, δηλ.\ \num{32} bytes ίσο με \code{CRYPTO\_BYTES} και
-για τα τρία security levels). Μετά την ολοκλήρωση όλων των vectors, ο runner
+\text{ss}_{\text{dec}}$ (consistency check), και εκπέμπει σε hexadecimal μέσω
+της HTIF console το δημόσιο κλειδί, το ιδιωτικό κλειδί, το ciphertext και το
+$\text{ss}_{\text{enc}}$ (γραμμές \code{pk:}, \code{sk:}, \code{ct:}, \code{ss:}). Μετά την ολοκλήρωση όλων των vectors, ο runner
 εκπέμπει σύνοψη (\code{PASS 100/100} ή \code{FAIL}) και τερματίζει
 μέσω \code{hqc\_htif\_exit()}.
 
 \paragraph{Εξωτερική Επαλήθευση}
 
 Η τελική επαλήθευση πραγματοποιείται εκτός του simulator μέσω Python script
-(\code{kat\_check.py}): η console output του runner αναλύεται, εξάγονται τα
-\num{100} shared secrets, και συγκρίνονται byte-exact με τις αναμενόμενες τιμές
+(\code{kat\_check.py}): η console output του runner αναλύεται, εξάγονται οι τέσσερις τιμές καθενός από τα
+\num{100} vectors, και συγκρίνονται byte-exact με τις αναμενόμενες τιμές
 του \code{.rsp} αρχείου. Η δομή δύο σταδίων (εσωτερικός consistency check +
 εξωτερική σύγκριση με reference) παρέχει διπλή κάλυψη: ο εσωτερικός έλεγχος
 ανιχνεύει ασυνέπειες μεταξύ \Encaps και \Decaps, ενώ ο εξωτερικός ανιχνεύει
