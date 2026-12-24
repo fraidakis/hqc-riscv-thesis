@@ -6,7 +6,7 @@
 \addcontentsline{toc}{chapter}{Abstract}
 
 % Source: as in abstract-el.tex (K3 X100, median cycles).
-This thesis develops the first implementation of HQC, a post-quantum
+This thesis develops, to the best of our knowledge, the first implementation of HQC, a post-quantum
 \gls{kem}, on RISC-V that uses \gls{rvv} and \gls{zvbc}, in pure software and with ratified \gls{isa} extensions only.
 The implementation is organized in three tiers: scalar with Zbc (carry-less
 multiplication), Zbc with \gls{rvv}, and \gls{rvv} with Zvbc. In the third,
@@ -16,8 +16,11 @@ the same time. On real silicon (the X100 core of the SpacemiT K3), the
 implementation speeds up polynomial multiplication by
 \speedup{132}–\speedup{157} and the full \gls{kem} by
 \speedup{57}–\speedup{87} at HQC-128/192/256, relative to the HQC team's
-reference implementation. The gem5 simulator shows how performance changes
-with the vector length (VLEN). The measurements also show that Zvbc pays off
+reference implementation. Most of the gain comes from Zbc
+(\speedup{39}–\speedup{58} on the KEM). \gls{rvv} adds
+\speedup{1.38}–\speedup{1.44}, and Zvbc removes another \pct{5}–\pct{7} of the
+cycles. The gem5 simulator shows how performance changes
+with the vector length (VLEN). The measurements also show that on the X100 Zvbc pays off
 only when it works alongside the scalar multiplier, and that instruction
 counts are not enough to compare vector implementations.
 
@@ -30,7 +33,7 @@ counts are not enough to compare vector implementations.
 \begin{thesisscope}
 \textbf{Scope \& contribution}\\[0.35em]
 \textbf{Scope:} optimized pure-software HQC post-quantum KEM on RISC-V.\\
-\textbf{Contribution:} first HQC implementation using RVV and Zvbc (ratified extensions only).
+\textbf{Contribution:} to the best of our knowledge, the first HQC implementation using RVV and Zvbc (ratified extensions only).
 \end{thesisscope}
 
 \vspace{1em}

@@ -123,11 +123,28 @@ Tier~3 η δειγματοληψία γράφει κάθε μυστική θέσ
 οποίου η μάσκα εξαρτάται από τη θέση αυτή. Για το σημείο αυτό η εργασία δεν
 επικαλείται την αρχιτεκτονική εγγύηση, αλλά μόνο μετρήσεις στον X100. Με σταθερό
 κλειδί και μεταβαλλόμενο ciphertext, το dudect~\cite{Reparaz2017-dudect} δεν ανίχνευσε χρονική διαφορά στη
-\Decaps με \num{1000000} μετρήσεις ανά υλοποίηση και security level. Η δοκιμή
-μεταβάλλει τις θέσεις των $\mathbf{r}_1$, $\mathbf{r}_2$ και $\mathbf{e}$, όχι όμως
-τις θέσεις του ίδιου του κλειδιού.
+\Decaps με \num{1000000} μετρήσεις ανά υλοποίηση και security level: το μέγιστο
+$|t|$ ήταν \num{2.18}, κάτω από το όριο \num{4.5}. Η δοκιμή αυτή μεταβάλλει τις θέσεις
+των $\mathbf{r}_1$, $\mathbf{r}_2$ και $\mathbf{e}$. Σε ξεχωριστή δοκιμή της εγγραφής
+των θέσεων, με σταθερές έναντι τυχαίων θέσεων, δεν ανιχνεύθηκε επίσης διαφορά
+(\num{100000} μετρήσεις, $|t| \leq \num{1.49}$).
 % Source: src/vector.c (vect_write_support_to_vector: vmseq + masked vor);
-%   results/hardware/k3/dudect/1a7f95f8/README.md (fixed-key runs, all 9 pass, max |t| = 2.18).
+%   results/hardware/k3/dudect/1a7f95f8/README.md (fixed-key runs, all 9 pass, max |t| = 2.18);
+%   experiments/EXP-support-rvv/notes.md ("sup" test, all levels, max |t| = 1.49).
+
+\paragraph{Η εξαίρεση: δειγματοληψία με απόρριψη.}
+\label{par:ct-rejection}
+Η προδιαγραφή~\cite{HQC-spec2025} παράγει τα μυστικά διανύσματα από seed με rejection
+sampling, στην \KeyGen και ξανά, για το $y$, σε κάθε \Decaps. Το πλήθος των υποψήφιων
+θέσεων που απορρίπτονται διαφέρει ανά κλειδί, αλλά δεν εξαρτάται από τις θέσεις που
+τελικά επιλέγονται. Για τον λόγο αυτό η συνάρτηση αυτή εξαιρείται από τη σύγκριση των
+traces στο Spike. Όταν μεταβάλλεται και το κλειδί, το dudect ανιχνεύει διαφορά στη
+\Decaps και στα τρία tiers, σε κάθε security level, ήδη με \num{10000} μετρήσεις
+(μέγιστο $|t|$ ανά δοκιμή από \num{8.7} έως \num{60.8}). Η διαφορά αποδίδεται στις
+απορρίψεις αυτές, επειδή εξαφανίζεται όταν το κλειδί μένει σταθερό. Το αποτέλεσμα
+δείχνει επίσης ότι η διάταξη ανιχνεύει χρονικές διαφορές αυτού του μεγέθους.
+% Source: results/hardware/k3/dudect/1a7f95f8/dudect_kem_*.txt (stock harness, 9/9 flagged);
+%   tests/ct/trace/allowlist.txt (vect_generate_random_support1); vendor/hqc-ref/src/ref/parsing.c.
 
 \paragraph{Πρόσβαση.}
 Ο K3 είναι κοινόχρηστος cloud host, στον οποίο η πρόσβαση γίνεται μέσω SSH
@@ -160,7 +177,12 @@ Tier~3 η δειγματοληψία γράφει κάθε μυστική θέσ
 λόγο αυτό το παραγόμενο binary είναι freestanding (χωρίς εξάρτηση από libc ή
 system calls) και παράγεται με cross-compilation στον host. Αντιθέτως, τα
 binaries του K3 παράγονται native πάνω στο ίδιο το σύστημα υπό Bianbu
-Linux.
+Linux. Τα binaries του gem5~\cite{Binkert2011-gem5} παράγονται με τον ίδιο GCC του K3 και
+εκτελούνται σε syscall emulation (SE) mode, χωρίς λειτουργικό σύστημα. Το μοντέλο είναι
+out-of-order πυρήνας εύρους \num{4} στα \SI{1.5}{\giga\hertz}, με ROB \num{128}, IQ \num{48} και
+LQ/SQ \num{24} θέσεων, L1 \SI{32}{\kibi\byte} I $+$ \SI{32}{\kibi\byte} D, L2
+\SI{512}{\kibi\byte} και μνήμη DDR4-2400. Η \vclmul{} εκτελείται pipelined, με latency
+ενός κύκλου ανά καταχωρητή, οπότε το μοντέλο είναι ταχύτερο από τον X100 σε αυτή την εντολή.
 
 \subsection{Στρατηγική Μεταγλώττισης και Επιλογή Compiler}
 \label{ssec:compiler-strategy}
@@ -182,6 +204,7 @@ RISC-V (ELF χωρίς λειτουργικό σύστημα). Το \code{riscv6
     Πλατφόρμα & Μετρική & Toolchain \\
     Spike \gls{iss} (cross, bare-metal) & \instret & GCC~15.2 / Clang~21.1.1 (host x86-64) \\
     SpacemiT K3 (native, Linux) & κύκλοι & GCC~15.2 \\
+    gem5~26.0 (SE mode) & κύκλοι & GCC~15.2 του K3, στατικά binaries \\
   \end{thesistblr}
   \par\smallskip\footnotesize
 \end{table}
@@ -442,8 +465,8 @@ bytes (\code{-falign-loops=32}). Χωρίς αυτήν, οι κύκλοι του
 Η παρούσα εργασία αποτιμά την απόδοση με δύο συμπληρωματικές μετρικές: 
 τον αριθμό \defterm{retired instructions} (δυναμικές αποσυρθείσες 
 εντολές, \instret) στο Spike και τους πραγματικούς κύκλους ρολογιού 
-στον K3. Η μέτρηση \instret είναι ντετερμινιστική και ανεξάρτητη από τη
-μικροαρχιτεκτονική, ενώ οι μετρήσεις κύκλων (βλ.\ \cref{ssec:hw-measurement})
+στον K3. Η μέτρηση \instret είναι ντετερμινιστική για δεδομένο binary και δεν εξαρτάται
+από τη μικροαρχιτεκτονική, ενώ οι μετρήσεις κύκλων (βλ.\ \cref{ssec:hw-measurement})
 δείχνουν πόσο από τη μείωση των εντολών γίνεται πραγματικό κέρδος σε
 hardware.
 
@@ -534,7 +557,7 @@ Spike, που δίνει μία ντετερμινιστική τιμή, οι κ
     interrupts ή η απενεργοποίηση του address space layout randomization.
   \item \textbf{Σταθερή συχνότητα:} οι οκτώ πυρήνες X100 ανήκουν σε ένα
     domain συχνότητας, κλειδωμένο στα \SI{2.0}{\giga\hertz}.
-    Δεν υπάρχουν μεταβάσεις \gls{dvfs}, οπότε οι κύκλοι δεν εξαρτώνται από
+    Δεν υπάρχουν μεταβάσεις \gls{dvfs}, οπότε η συχνότητα δεν εξαρτάται από
     το φορτίο των άλλων πυρήνων.
   \item \textbf{Έλεγχος του host:} πριν από κάθε σειρά μετρήσεων ελέγχεται
     ότι δεν τρέχει άλλο benchmark της εργασίας και ότι καμία διεργασία δεν
