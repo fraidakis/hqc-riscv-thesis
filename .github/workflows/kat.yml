@@ -75,8 +75,8 @@ jobs:
           bash scripts/ci/check_isa_string.sh "$elf"
 
       # The fused Zvbc/Comba bottom nodes rely on two GCC settings (no sched1, no tree
-      # reassociation) that clang, used for the KAT build above, ignores: compile the
-      # polymul with GCC and check spills, instruction count and vector-row spacing.
+      # reassociation). If the compiler undoes them the KATs still pass, only slower:
+      # compile the polymul and check spills, instruction count and vector-row spacing.
       - name: Check fused-node codegen under GCC (HQC-128/192/256)
         if: matrix.variant == 'vector_zvk'
         run: GCC=riscv64-unknown-elf-gcc bash scripts/test/check_zvbc_codegen.sh

@@ -3,7 +3,7 @@
 # (src/mult/karatsuba_zvbc/gf2x_vclmul.c, kmul_17/18 at HQC-128/192, kmul_28/29 at HQC-256).
 #
 # Their speed rests on two GCC settings in that file that the compiler is free to undo
-# (clang ignores both, so the Spike/CI builds cannot show it):
+# (the KATs still pass if it does; clang ignores both settings, so this needs GCC):
 #   - no-tree-reassoc: otherwise the Comba column products spill (271 stack loads/stores in
 #     kmul_17 instead of 20 under GCC 15.2);
 #   - no-schedule-insns: otherwise GCC clusters the vector rows (EXP-zvbc-fused-node: an

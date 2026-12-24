@@ -17,8 +17,13 @@
 
 set -euo pipefail
 
-PREFIX="${RISCV:-$HOME/Thesis/installed-tools}"
-SRCDIR="$HOME/Thesis/src/riscv-isa-sim"
+# Install next to the toolchain that toolchain.env finds ($HOME/riscv-tools if none).
+# Override the source directory with SPIKE_SRC=<dir>.
+if [[ -z "${RISCV:-}" ]]; then
+    source "$(dirname "${BASH_SOURCE[0]}")/toolchain.env" >/dev/null 2>&1 || true
+fi
+PREFIX="$RISCV"
+SRCDIR="${SPIKE_SRC:-$PREFIX/src/riscv-isa-sim}"
 SPIKE_REF="${SPIKE_REF:-770ce31f7543f57472b35e66600085ea81184bb2}"
 
 if [[ ! -d "$SRCDIR" ]]; then
@@ -57,5 +62,8 @@ echo "[build-spike] Stripping debug symbols to reduce binary size ..."
 strip "$PREFIX/bin/spike" || true
 
 echo "[build-spike] Done. Spike: $PREFIX/bin/spike"
-"$PREFIX/bin/spike" --version 2>&1 | head -2 || \
-    "$PREFIX/bin/spike" --help 2>&1 | head -3
+# Spike has no --version and exits non-zero after --help, so read its banner without
+# letting that (or SIGPIPE from head) become this script's exit status.
+banner="$("$PREFIX/bin/spike" --help 2>&1 || true)"
+echo "${banner%%$'\n'*}"
+[[ "$banner" == *"Spike RISC-V ISA Simulator"* ]]
