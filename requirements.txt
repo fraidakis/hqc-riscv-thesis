@@ -7,6 +7,3 @@ pandas>=2.1.4        # scripts/report/
 matplotlib>=3.6.3    # scripts/report/
 PyYAML>=6.0.1        # scripts/ci/validate_manifest.py
 jsonschema>=4.26.0   # scripts/ci/validate_manifest.py
-
-# Optional: only for scripts/literature/convert_pdf.py
-# pymupdf4llm>=2.2

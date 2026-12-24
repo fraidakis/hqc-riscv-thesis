@@ -94,9 +94,6 @@ results/**/archive/tmp.*
 experiments/*/data/**/raw*/
 experiments/*/data/**/campaign.log
 
-# Generated markdown conversions of reference PDFs (re-run convert_pdf.py to regenerate)
-docs/references/markdown/
-
 *.lof
 *.lot
 *.run.xml
@@ -112,8 +109,9 @@ docs/references/markdown/
 # Paper draft: separate local git repo (kept out of the public repo)
 docs/paper/
 
-# Third-party papers (copyrighted; cite via docs/thesis/bibliography/references.bib)
-docs/references/pdf/
+# Third-party papers and notes on them (copyrighted; cite via docs/thesis/bibliography/references.bib)
+docs/references/
+scripts/literature/
 
 # Personal working notes (kept local)
 docs/thesis-helper/

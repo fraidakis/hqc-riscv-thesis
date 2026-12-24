@@ -200,6 +200,8 @@ Read `docs/thesis/WRITING_GUIDE.md` before editing the prose.
 - `docs/hardware/`: benchmark and profiling methodology.
 - `docs/archive/`: superseded architecture, runbook, plan and BPI-F3 notes,
   kept for provenance.
+- `docs/COMMIT_IDS.md`: maps commit ids cited in results and notes from before
+  2026-12-24 to the current ones.
 
 ## Toolchain
 
