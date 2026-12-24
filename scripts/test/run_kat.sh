@@ -137,6 +137,7 @@ for level in "${LEVELS[@]}"; do
 
     if [[ ! -f "$rsp" ]]; then
         echo "FAIL [HQC-${level}]: reference RSP file '$rsp' not found" >&2
+        [[ ! -L "$rsp" ]] || echo "  It links into vendor/hqc-ref; run: git submodule update --init" >&2
         overall_status=1
         continue
     fi

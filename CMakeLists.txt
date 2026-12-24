@@ -1,4 +1,13 @@
 cmake_minimum_required(VERSION 3.21)
+
+if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/vendor/hqc-ref/src/ref/gf2x.c")
+    message(FATAL_ERROR
+        "vendor/hqc-ref (the HQC reference, a git submodule) is missing.\n"
+        "In a git clone run:  git submodule update --init\n"
+        "GitHub's source archives do not contain submodules. Use a git clone, the Zenodo "
+        "archive, or clone tag v5.0.0 of https://gitlab.com/pqc-hqc/hqc.git into vendor/hqc-ref.")
+endif()
+
 project(hqc-riscv C ASM)
 
 # ── Fallback flags for direct GCC cross-configure (no toolchain file) ───────

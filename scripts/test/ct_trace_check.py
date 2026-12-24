@@ -46,6 +46,14 @@ def tool(name: str) -> str:
     sys.exit(f"[ct-trace] ERROR: riscv64-unknown-elf-{name} not found (source toolchain/toolchain.env)")
 
 
+def default_spike() -> str:
+    """$SPIKE, else $RISCV/bin/spike, else spike from PATH (as sim/spike/run.sh)."""
+    if os.environ.get("SPIKE"):
+        return os.environ["SPIKE"]
+    riscv = os.environ.get("RISCV", os.path.expanduser("~/Thesis/installed-tools"))
+    return shutil.which(os.path.join(riscv, "bin", "spike")) or shutil.which("spike") or "spike"
+
+
 class Symbols:
     """Function symbols of the ELF, for attributing PCs."""
 
@@ -314,7 +322,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--elf", required=True)
     ap.add_argument("--isa", default="rv64gcv_zbc_zbb_zba_zbs_zvbc_zvbb_zvl256b")
-    ap.add_argument("--spike", default=os.environ.get("SPIKE") or shutil.which("spike") or "spike")
+    ap.add_argument("--spike", default=default_spike())
     ap.add_argument("--allowlist", default=os.path.join(
         os.path.dirname(os.path.abspath(__file__)), "..", "..", "tests", "ct", "trace", "allowlist.txt"),
         help="functions whose internal divergence is accepted (default: tests/ct/trace/allowlist.txt)")
@@ -323,6 +331,8 @@ def main():
     ap.add_argument("--tmpdir", default=None, help="directory for segment files (default: system temp)")
     args = ap.parse_args()
 
+    if not shutil.which(args.spike):
+        sys.exit(f"[ct-trace] ERROR: Spike not found: {args.spike} (source toolchain/toolchain.env)")
     syms = Symbols(args.elf)
     allow = {} if args.no_allowlist else load_allowlist(args.allowlist)
     for marker in ("ct_trace_begin", "ct_trace_end"):

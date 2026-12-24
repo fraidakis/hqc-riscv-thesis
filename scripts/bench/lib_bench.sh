@@ -242,6 +242,9 @@ bench_auto_configure_and_build() {
     # scalar ref Keccak, which works with both GCC and Clang.  No toolchain
     # override is needed for Keccak anymore.
 
+    # Output of the last configure/build; the relevant part is printed on failure.
+    local build_log="${build_dir}.log"
+
     mkdir -p "$build_dir"
     if command -v flock >/dev/null 2>&1; then
         exec {lock_fd}>"${build_dir}.lock"
@@ -314,21 +317,23 @@ bench_auto_configure_and_build() {
             cmake_cmd="${cmake_cmd} -DHQC_TRACE_MODE=1"
         fi
 
-        if ! eval "$cmake_cmd" >/dev/null 2>&1; then
+        if ! eval "$cmake_cmd" >"$build_log" 2>&1; then
             if [[ -n "$lock_fd" ]]; then
                 eval "exec ${lock_fd}>&-"
             fi
-            echo "[${tag}] AUTO-CONFIG FAIL ${build_dir}" >&2
+            echo "[${tag}] AUTO-CONFIG FAIL ${build_dir} (log: ${build_log})" >&2
+            grep -A6 -m1 'CMake Error' "$build_log" >&2 || tail -n 15 "$build_log" >&2
             return 1
         fi
     fi
 
     # Build the target.
-    if ! cmake --build "$build_dir" --target "$target" -j"$(nproc)" >/dev/null 2>&1; then
+    if ! cmake --build "$build_dir" --target "$target" -j"$(nproc)" >"$build_log" 2>&1; then
         if [[ -n "$lock_fd" ]]; then
             eval "exec ${lock_fd}>&-"
         fi
-        echo "[${tag}] AUTO-BUILD FAIL ${target}" >&2
+        echo "[${tag}] AUTO-BUILD FAIL ${target} (log: ${build_log})" >&2
+        grep -A4 -m3 -E 'error:|undefined reference|No rule to make' "$build_log" >&2 || tail -n 15 "$build_log" >&2
         return 1
     fi
 
@@ -375,6 +380,42 @@ bench_csv_payload_matches() {
         <(bench_strip_leading_csv_comments "$dst")
 }
 
+# ── bench_merge_missing_levels ────────────────────────────────────────────────
+# A run with --level 128 must not drop the other levels from a tracked CSV.
+# Prints NEW plus the rows of OLD for security levels NEW does not have, sorted by
+# level, with one "# level L: kept from ..." line per kept level.
+# Returns 1 (no output) when there is nothing to keep, 2 when the columns differ.
+bench_merge_missing_levels() {
+    local new="$1" old="$2"
+    [[ -f "$old" ]] || return 1
+    awk -F',' '
+        FNR == 1 { file++ }
+        { sub(/\r$/, "") }
+        file == 1 && /^#/   { new_comments = new_comments $0 "\n"; next }
+        file == 1 && !new_h { new_h = $0; next }
+        file == 1 && NF     { rows[$1] = rows[$1] $0 "\n"; seen[$1] = 1; next }
+        file == 2 && /^# date: /   { date = substr($0, 9); next }
+        file == 2 && /^# commit: / { commit = substr($0, 11); next }
+        file == 2 && /^# mode: /   { mode = ", mode " substr($0, 9); next }
+        file == 2 && /^# level [0-9]+: kept from / {
+            l = $0; sub(/^# level /, "", l); sub(/:.*/, "", l); prov[l] = $0; next }
+        file == 2 && /^#/   { next }
+        file == 2 && !old_h { old_h = $0; next }
+        file == 2 && NF && !($1 in seen) { rows[$1] = rows[$1] $0 "\n"; kept[$1] = 1; n++ }
+        END {
+            if (new_h !~ /^level,/ || !n) exit 1
+            if (new_h != old_h) exit 2
+            printf "%s", new_comments
+            nl = split("128 192 256", order, " ")
+            for (i = 1; i <= nl; i++) {
+                l = order[i]
+                if (l in kept) print ((l in prov) ? prov[l] : "# level " l ": kept from commit " commit ", " date mode)
+            }
+            print new_h
+            for (i = 1; i <= nl; i++) printf "%s", rows[order[i]]
+        }' "$new" "$old"
+}
+
 bench_refresh_tracked_csv() {
     local src="$1" dst="$2"
     local target_dir
@@ -396,13 +437,31 @@ bench_refresh_tracked_csv() {
 
     mkdir -p "$target_dir"
     mkdir -p "$archive_dir"
-    if bench_csv_payload_matches "$src" "$dst"; then
+
+    # Partial run: update only the levels that ran. $src itself is archived as measured.
+    local merged merge_rc=0 content="$src"
+    merged="$(mktemp)"
+    bench_merge_missing_levels "$src" "$dst" > "$merged" || merge_rc=$?
+    if [[ "$merge_rc" -eq 0 ]]; then
+        content="$merged"
+    elif [[ "$merge_rc" -eq 2 ]]; then
+        mv -f "$src" "$archived_src"
+        rm -f "$merged"
+        echo ""
+        echo " ⚠ Not updated: $abs_dst has other levels in a different column layout; rerun with --level all"
+        echo "   This run: $archived_src"
+        return 0
+    fi
+
+    if bench_csv_payload_matches "$content" "$dst"; then
+        rm -f "$merged"
         mv -f "$src" "$archived_src"
         echo ""
         echo " ⏭ Unchanged: $abs_dst"
         return 1
     fi
-    cp -f "$src" "$dst"
+    cp -f "$content" "$dst"
+    rm -f "$merged"
     mv -f "$src" "$archived_src"
     echo ""
     echo " 🔄 Updated: $abs_dst"
