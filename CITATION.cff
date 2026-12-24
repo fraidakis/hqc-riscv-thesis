@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use this software or its measurements, please cite it as below."
+type: software
+title: "HQC-RISCV: Hardware-Accelerated HQC on RISC-V"
+abstract: >-
+  Optimized implementation of the HQC post-quantum key-encapsulation mechanism for
+  RISC-V, using only the ratified Zbc, RVV 1.0 and Zvbc extensions, with known-answer
+  tests, constant-time checks and measurements on the SpacemiT K3.
+authors:
+  - family-names: Fraidakis
+    given-names: Ioannis
+    affiliation: Aristotle University of Thessaloniki
+repository-code: "https://github.com/fraidakis/hqc-riscv-thesis"
+license: MIT
+keywords:
+  - HQC
+  - post-quantum cryptography
+  - RISC-V
+  - vector extension
+  - carry-less multiplication
+  - constant-time
