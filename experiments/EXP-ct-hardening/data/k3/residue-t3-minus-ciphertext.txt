@@ -1,0 +1,54 @@
+== T3_SHIPPED L128: KAT PASS
+  keygen  y   32-bit list   0/66  packed list   0/66  product h*y  63/63 secret words
+  encaps  r2  32-bit list   0/75  packed list   0/75  product h*r2   0/67 secret words
+  encaps  r2  32-bit list   0/75  packed list   0/75  product s*r2 269/269 secret words
+  decaps  y   32-bit list   0/66  packed list   0/66  product u*y   0/276 secret words
+  decaps  r2  32-bit list   0/75  packed list   0/75  product s*r2 269/269 secret words
+== T3_SHIPPED L192: KAT PASS
+  keygen  y   32-bit list   0/100  packed list   0/100  product h*y  94/94 secret words
+  encaps  r2  32-bit list   0/114  packed list   0/114  product h*r2   0/107 secret words
+  encaps  r2  32-bit list   0/114  packed list   0/114  product s*r2 556/556 secret words
+  decaps  y   32-bit list   0/100  packed list   0/100  product u*y   0/560 secret words
+  decaps  r2  32-bit list   0/114  packed list   0/114  product s*r2 556/556 secret words
+== T3_SHIPPED L256: KAT PASS
+  keygen  y   32-bit list   0/131  packed list   0/131  product h*y 127/127 secret words
+  encaps  r2  32-bit list   0/149  packed list   0/149  product h*r2   0/139 secret words
+  encaps  r2  32-bit list   0/149  packed list   0/149  product s*r2 900/900 secret words
+  decaps  y   32-bit list   0/131  packed list   0/131  product u*y   0/900 secret words
+  decaps  r2  32-bit list   0/149  packed list   0/149  product s*r2 900/900 secret words
+== T3_BOTH L128: KAT PASS
+  keygen  y   32-bit list   0/66  packed list   0/66  product h*y  63/63 secret words
+  encaps  r2  32-bit list   0/75  packed list   0/75  product h*r2   0/67 secret words
+  encaps  r2  32-bit list   0/75  packed list   0/75  product s*r2 269/269 secret words
+  decaps  y   32-bit list   0/66  packed list   0/66  product u*y   0/276 secret words
+  decaps  r2  32-bit list   0/75  packed list   0/75  product s*r2 269/269 secret words
+== T3_BOTH L192: KAT PASS
+  keygen  y   32-bit list   0/100  packed list   0/100  product h*y  94/94 secret words
+  encaps  r2  32-bit list   0/114  packed list   0/114  product h*r2   0/107 secret words
+  encaps  r2  32-bit list   0/114  packed list   0/114  product s*r2 556/556 secret words
+  decaps  y   32-bit list   0/100  packed list   0/100  product u*y   0/560 secret words
+  decaps  r2  32-bit list   0/114  packed list   0/114  product s*r2 556/556 secret words
+== T3_BOTH L256: KAT PASS
+  keygen  y   32-bit list   0/131  packed list   0/131  product h*y 127/127 secret words
+  encaps  r2  32-bit list   0/149  packed list   0/149  product h*r2   0/139 secret words
+  encaps  r2  32-bit list   0/149  packed list   0/149  product s*r2 900/900 secret words
+  decaps  y   32-bit list   0/131  packed list   0/131  product u*y   0/900 secret words
+  decaps  r2  32-bit list   0/149  packed list   0/149  product s*r2 900/900 secret words
+== T3_ALL L128: KAT PASS
+  keygen  y   32-bit list   0/66  packed list   0/66  product h*y   0/63 secret words
+  encaps  r2  32-bit list   0/75  packed list   0/75  product h*r2   0/67 secret words
+  encaps  r2  32-bit list   0/75  packed list   0/75  product s*r2   0/269 secret words
+  decaps  y   32-bit list   0/66  packed list   0/66  product u*y   0/276 secret words
+  decaps  r2  32-bit list   0/75  packed list   0/75  product s*r2   0/269 secret words
+== T3_ALL L192: KAT PASS
+  keygen  y   32-bit list   0/100  packed list   0/100  product h*y   0/94 secret words
+  encaps  r2  32-bit list   0/114  packed list   0/114  product h*r2   0/107 secret words
+  encaps  r2  32-bit list   0/114  packed list   0/114  product s*r2   0/556 secret words
+  decaps  y   32-bit list   0/100  packed list   0/100  product u*y   0/560 secret words
+  decaps  r2  32-bit list   0/114  packed list   0/114  product s*r2   0/556 secret words
+== T3_ALL L256: KAT PASS
+  keygen  y   32-bit list   0/131  packed list   0/131  product h*y   0/127 secret words
+  encaps  r2  32-bit list   0/149  packed list   0/149  product h*r2   0/139 secret words
+  encaps  r2  32-bit list   0/149  packed list   0/149  product s*r2   0/900 secret words
+  decaps  y   32-bit list   0/131  packed list   0/131  product u*y   0/900 secret words
+  decaps  r2  32-bit list   0/149  packed list   0/149  product s*r2   0/900 secret words

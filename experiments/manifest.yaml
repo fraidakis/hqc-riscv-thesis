@@ -1614,3 +1614,27 @@ experiments:
     path: experiments/EXP-ref-official
     target_levels: [HQC-128, HQC-192, HQC-256]
     target_variant: scalar_ref
+
+  - id: EXP-ct-hardening
+    date: 2026-12-24
+    hypothesis: >
+      Value barriers on the remaining unprotected secret masks and clearing the
+      secret stack buffers cost well under 1% of the KEM.
+    status: active
+    verdict: >
+      Measured, not promoted. Barriers + clearing in the samplers and the RS
+      decoder: -0.33 to +1.27% of the KEM, mostly code placement. That clearing
+      misses the real residue: the unreduced product in vect_mul survives key
+      generation and encapsulation. Clearing the vect_mul frame too removes it
+      and costs +0.4 to +2.5% in total (upper bound).
+    path: experiments/EXP-ct-hardening
+    target_levels: [HQC-128, HQC-192, HQC-256]
+    target_variant: scalar_zb, vector_rvv, vector_zvk
+    metrics:
+      k3:
+        measured: 2026-12-24
+        tool: SpacemiT X100 (K3), GCC 15.2, Makefile.hw, cores 3+7, 20 interleaved rounds x N_ITER=100
+        kem_cycles:
+          hqc128: {T1_SHIPPED: 812984, T1_BOTH: 816725, T1_ALL: 826823, T2_SHIPPED: 589158, T2_BOTH: 591469, T2_ALL: 601920, T3_SHIPPED: 555478, T3_BOTH: 556846, T3_ALL: 566348}
+          hqc192: {T1_SHIPPED: 2057124, T1_BOTH: 2073474, T1_ALL: 2082430, T2_SHIPPED: 1474194, T2_BOTH: 1474163, T2_ALL: 1488842, T3_SHIPPED: 1374512, T3_BOTH: 1370415, T3_ALL: 1389306}
+          hqc256: {T1_SHIPPED: 4025168, T1_BOTH: 4037356, T1_ALL: 4039870, T2_SHIPPED: 2800844, T2_BOTH: 2818908, T2_ALL: 2854840, T3_SHIPPED: 2662412, T3_BOTH: 2695104, T3_ALL: 2729002}
