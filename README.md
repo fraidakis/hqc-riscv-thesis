@@ -102,7 +102,7 @@ vendor/hqc-ref  NIST reference (submodule)
 cmake/          per-level invariant core, build options and ISA strings
 sim/            bare-metal runtime (startup, linker script) and Spike/QEMU runners
 tests/          kat/ (known-answer tests), bench/ (benchmark harnesses), ct/ (constant-time)
-scripts/        bench/, test/, report/, gen/ (Karatsuba tree generator), ci/, experiments/
+scripts/        bench/, test/, report/, gen/ (Karatsuba tree generator), ci/, experiments/, release/
 results/        simulation/ (Spike) and hardware/{k3,x60}/ CSVs; only *_latest.csv is tracked
 experiments/    one folder per optimization experiment, logged in manifest.yaml
 docs/thesis/    thesis (Greek, LuaLaTeX) and presentation/ (beamer deck)
@@ -111,15 +111,49 @@ Makefile.hw     native GCC build for the hardware board (no CMake)
 
 ## Build and test
 
+Get the code. The NIST reference is a git submodule, so GitHub's "Download ZIP" and
+release source archives are incomplete; use a clone (or the Zenodo archive, which
+includes it):
+
 ```bash
-git submodule update --init
-source toolchain/toolchain.env          # sets RISCV, CC (clang), SPIKE
+git clone --recurse-submodules https://github.com/fraidakis/hqc-riscv-thesis.git
+cd hqc-riscv-thesis
+```
 
+Install the tools once. On Ubuntu 24.04 (x86-64) the prebuilt GCC that CI uses is enough;
+see [Toolchain](#toolchain) for the versions behind the published numbers:
+
+```bash
+sudo apt install git curl xz-utils cmake build-essential device-tree-compiler python3-numpy
+
+export RISCV="$HOME/riscv-tools" && mkdir -p "$RISCV"
+curl -fL https://github.com/riscv-collab/riscv-gnu-toolchain/releases/download/2026.10.29/riscv64-elf-ubuntu-24.04-gcc.tar.xz \
+  | tar xJ --strip-components=1 -C "$RISCV"      # 0.5 GB download, 2.5 GB unpacked
+./toolchain/build-spike.sh                       # pinned Spike; $RISCV/src can be deleted afterwards
+```
+
+Run the known-answer tests and the constant-time trace check of the three optimized
+variants on Spike. Both scripts configure and build what they need under `build/spike/`,
+with the decoder that belongs to each variant:
+
+```bash
+source toolchain/toolchain.env          # sets RISCV, GCC, SPIKE and PATH
+
+for v in scalar_zb vector_rvv vector_zvk; do
+  ./scripts/test/run_kat.sh      --variant $v --level all   # 100 vectors per level
+  ./scripts/test/run_ct_trace.sh --variant $v --level all   # identical traces across secrets
+done
+```
+
+CMake can also be used directly. One build directory has one decoder
+(`HQC_DECODE_IMPL`, default `ref`), so this `ctest` run covers the multiplier of every
+variant, including the ablations and `scalar_ref`, but always with a scalar decoder. It
+does not replace the `run_kat.sh` runs above:
+
+```bash
 cmake -S . -B build/spike -DCMAKE_TOOLCHAIN_FILE=toolchain/riscv-gcc.cmake -DBENCH_N_ITER=1
-cmake --build build/spike -j"$(nproc)"  # KAT ELFs for every implemented variant
-
-./scripts/test/run_kat.sh --variant vector_zvk --level all   # KAT under Spike
-ctest --test-dir build/spike --output-on-failure             # all KATs
+cmake --build build/spike -j"$(nproc)"
+ctest --test-dir build/spike -j4 --output-on-failure --no-tests=error   # scalar_ref takes minutes
 ```
 
 Benchmark targets are excluded from `all`; build them by name, for example
@@ -149,6 +183,9 @@ HQC-128/192/256 and constant-time checks: the Spike trace check
 experiment helpers (timing loop, Spike overlay runner, K3 summary) are in
 `scripts/experiments/`. Abandoned work is in `experiments/dropped/`.
 
+Measurement summaries are tracked next to each experiment's notes. Paths under `~/Thesis/archive/` name
+the per-run raw logs, which are kept offline and are not needed to build or test anything.
+
 ## Thesis
 
 ```bash
@@ -166,13 +203,36 @@ Read `docs/thesis/WRITING_GUIDE.md` before editing the prose.
 
 ## Toolchain
 
-Clang 21.1.1 (simulation builds), riscv64-unknown-elf-gcc 15.2.0, Spike, and
-CMake ≥ 3.21. The hardware board builds natively with its own GCC. Python 3.10+
-is needed for the analysis scripts (`pip install -r requirements.txt`). Exact
-versions and commits behind the published results are in
+Simulation builds need riscv64-unknown-elf-gcc (14 or newer, for the Zvbc intrinsics),
+Spike and CMake ≥ 3.21. The published simulation results use GCC 15.2.0. The prebuilt
+GCC above is newer: every test passes with it, but instruction counts differ slightly.
+Clang is optional (`toolchain/riscv-clang.cmake`). The hardware board builds natively
+with its own GCC. Exact versions and commits behind the published results are in
 [`toolchain/VERSIONS.md`](toolchain/VERSIONS.md).
+
+`toolchain/toolchain.env` uses `$RISCV` if it is set, and otherwise searches a few usual
+prefixes, `~/riscv-tools` first.
+
+The analysis scripts need Python 3.10+ and a few packages:
+
+```bash
+sudo apt install python3-venv
+python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
+```
+
+## Citation
+
+Use [`CITATION.cff`](CITATION.cff), or "Cite this repository" on GitHub.
 
 ## License
 
-Academic thesis project. Upstream licenses are in the individual source files
-(HQC reference: public domain).
+- **Code** (everything not listed below): [MIT](LICENSE).
+- **Thesis, slides, figures, hardware notes and measurement data** (the text and figures in
+  `docs/thesis/`, `docs/assets/`, `docs/hardware/`, and the data in `results/`):
+  [CC BY 4.0](LICENSES/CC-BY-4.0.txt).
+- **Not covered by either:** the university and department logos in
+  `docs/thesis/figures/common/`, which belong to their owners.
+
+Third-party code keeps its own terms, also where this repository modifies it: the HQC
+reference (`vendor/hqc-ref`), the FIPS 202 code and tiny-AES are public domain, and the
+PQRV Keccak in `experiments/EXP-keccak-scalar-opt/` is MIT, © 2024 Jipeng Zhang.
