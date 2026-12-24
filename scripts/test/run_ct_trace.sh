@@ -11,6 +11,8 @@
 #   run_ct_trace.sh --variant <name|all> [--level <128|192|256|all|csv>]
 #                   [--decode <impl>] [--vlen <bits>] [--no-allowlist]
 #
+# --vlen (default 256) sets both the VLEN the code is built for and Spike's.
+#
 # Exit status: 0 all pass, 1 divergence or build failure.
 
 set -euo pipefail
@@ -18,7 +20,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 source "${SCRIPT_DIR}/../bench/lib_bench.sh"
 
-usage() { sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; }
 
 VARIANT_INPUT="" LEVEL_INPUT="all" VLEN=256 EXTRA=()
 ARGS=("$@")
@@ -44,6 +46,10 @@ fi
 if [[ "$LEVEL_INPUT" == "all" ]]; then LEVELS=(128 192 256); else read -r -a LEVELS <<< "${LEVEL_INPUT//,/ }"; fi
 
 ISA="rv64gcv_zbc_zbb_zba_zbs_zvbc_zvbb_zvl${VLEN}b"
+# The Zvbc leaf shapes and the vector decoder are compiled for one VLEN, and vect_mul
+# traps on another, so build for the VLEN that Spike runs (read by
+# bench_auto_configure_and_build).
+export HQC_VECTOR_BITS="$VLEN"
 status=0
 for variant in "${VARIANTS[@]}"; do
     # Re-derive the decoder track per variant (the last --variant wins; an
@@ -51,6 +57,8 @@ for variant in "${VARIANTS[@]}"; do
     bench_parse_track_args "${ARGS[@]}" --variant "$variant"
     export KECCAK_IMPL=opt
     build_dir="${REPO_ROOT}/build/spike/kat_k${KECCAK_IMPL}_d${DECODE_IMPL}"
+    # Own build dir, so the 256-bit KAT build is not reconfigured.
+    [[ "$VLEN" == 256 ]] || build_dir+="_vlen${VLEN}"
     for level in "${LEVELS[@]}"; do
         target="ct_trace_hqc${level}_${variant}"
         echo "=== ${target} (decode=${DECODE_IMPL}, VLEN=${VLEN})"

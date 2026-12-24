@@ -40,12 +40,12 @@ with a reason why its operands are public, are in `tests/ct/zkt_allowlist.txt`.
 source toolchain/toolchain.env
 scripts/test/run_ct_trace.sh --variant vector_zvk --level 128
 scripts/test/run_ct_trace.sh --variant scalar_zb --level all
-scripts/test/run_ct_trace.sh --variant vector_rvv --level 128 --vlen 512
+scripts/test/run_ct_trace.sh --variant vector_zvk --level 128 --vlen 512        # built for and run at VLEN 512
 scripts/test/run_ct_trace.sh --variant vector_zvk --level 128 --no-allowlist   # show allowed divergences too
 ```
 
 The ELF is `ct_trace_hqc<L>_<variant>` in the variant's KAT build dir
-(`build/spike/kat_kopt_d<decode>`), so the decoder follows the variant's track.
+(`build/spike/kat_kopt_d<decode>`, plus `_vlen<N>` for `--vlen` other than 256), so the decoder follows the variant's track.
 One level of an optimized variant takes about 20–60 s. `scalar_ref` runs the
 bit-serial vendor multiplication and takes minutes per level.
 
