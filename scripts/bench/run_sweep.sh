@@ -2,14 +2,14 @@
 # scripts/bench/run_sweep.sh
 # Hardware parameter sweep runner for HQC-RISC-V.
 #
-# Dedicated script for one-off tuning experiments (threshold sweeps,
-# LMUL sweeps) that don't belong in the main benchmark runner.
+# Dedicated script for one-off tuning experiments (threshold and hybrid
+# sweeps) that don't belong in the main benchmark runner.
 #
 # This script is ONLY valid for hardware platform usage (BPI-F3).
 #
 # Examples:
 #   run_sweep.sh --type threshold --variant vector_rvv --values "8 16 32"
-#   run_sweep.sh --type lmul --variant vector_rvv --values "m1 m2 m4"
+#   run_sweep.sh --type hybrid --variant vector_rvv --values "16 18 29 36"
 #   run_sweep.sh --type threshold --variant vector_rvv --level 192 --values "8 16 32 64"
 
 set -euo pipefail
@@ -25,10 +25,10 @@ source "${SCRIPT_DIR}/lib_bench.sh"
 usage() {
     cat <<'EOF'
 Usage:
-  run_sweep.sh --type threshold|lmul --variant VARIANT --values "V1 V2 V3" [OPTIONS]
+  run_sweep.sh --type threshold|hybrid --variant VARIANT --values "V1 V2 V3" [OPTIONS]
 
 Required:
-  --type TYPE         Sweep type: threshold, hybrid, or lmul
+  --type TYPE         Sweep type: threshold or hybrid
   --variant VARIANT   Variant to sweep (e.g. vector_rvv, vector_zvk)
   --values "V1 V2…"  Space-separated values to sweep over
 
@@ -53,11 +53,6 @@ Sweep types:
               Calls gen_karatsuba_specialized.py --rvv-hybrid-threshold H
               for each value, rebuilds, and runs the benchmark.
 
-  lmul        Vary the LMUL (vector register grouping) setting.
-              Values are LMUL identifiers (e.g. "m1 m2 m4 m8").
-              Patches the code generator to use the specified LMUL,
-              rebuilds, and runs the benchmark.
-
 Notes:
   This script is hardware-only. It must run on a RISC-V board (--local)
   or deploy to one (--remote HOST).
@@ -66,7 +61,6 @@ Examples:
   run_sweep.sh --type threshold --variant vector_rvv --values "8 16 32"
   run_sweep.sh --type hybrid --variant vector_zvk --values "16 18 29 36 57"
   run_sweep.sh --type hybrid --variant vector_rvv --level all --values "16 18 29 36"
-  run_sweep.sh --type lmul --variant vector_rvv --values "m1 m2 m4 m8"
   run_sweep.sh --type threshold --variant vector_rvv --level 256 --values "16 32 64"
 EOF
 }
@@ -95,7 +89,7 @@ while [[ $# -gt 0 ]]; do
     case "$1" in
         --type)
             if [[ $# -lt 2 ]]; then
-                echo "ERROR: --type requires a value (threshold or lmul)" >&2
+                echo "ERROR: --type requires a value (threshold or hybrid)" >&2
                 usage >&2
                 exit 1
             fi
@@ -177,14 +171,14 @@ done
 
 # --type is required
 if [[ -z "$SWEEP_TYPE" ]]; then
-    echo "ERROR: --type is required (threshold, hybrid, or lmul)" >&2
+    echo "ERROR: --type is required (threshold or hybrid)" >&2
     usage >&2
     exit 1
 fi
 
 # Validate sweep type
-if [[ "$SWEEP_TYPE" != "threshold" && "$SWEEP_TYPE" != "hybrid" && "$SWEEP_TYPE" != "lmul" ]]; then
-    echo "ERROR: --type must be 'threshold', 'hybrid', or 'lmul', got: '$SWEEP_TYPE'" >&2
+if [[ "$SWEEP_TYPE" != "threshold" && "$SWEEP_TYPE" != "hybrid" ]]; then
+    echo "ERROR: --type must be 'threshold' or 'hybrid', got: '$SWEEP_TYPE'" >&2
     usage >&2
     exit 1
 fi
@@ -449,96 +443,6 @@ case "$SWEEP_TYPE" in
             python3 "$GEN_SCRIPT" --mode "$GEN_MODE" --threshold 16 --rvv-hybrid-threshold 29
         fi
         echo "[sweep] Restored default H=29."
-        echo ""
-        echo "Results saved to: ${SWEEP_CSV}"
-        ;;
-
-    lmul)
-        # ── LMUL sweep ───────────────────────────────────────────────────
-        # Vary the LMUL (vector register grouping) setting.
-        # For each LMUL value:
-        #   1. Patch the code generator to use the specified LMUL
-        #   2. Rebuild the benchmark binary
-        #   3. Run and collect results
-        #   4. Restore original files
-        echo "━━━ LMUL Sweep: ${VARIANT}, HQC-${LEVEL} ━━━"
-        echo "  Values: ${VALUES}"
-        echo ""
-
-        # LMUL sweep must run locally (requires patching source files)
-        if [[ "$LOCAL_MODE" -eq 0 ]]; then
-            echo "ERROR: --type lmul must run on the board (--local)." >&2
-            echo "       It patches source files and requires native compilation." >&2
-            echo "       Deploy the repo and run locally:" >&2
-            echo "         run_sweep.sh --local --type lmul --variant $VARIANT --values \"${VALUES}\"" >&2
-            exit 1
-        fi
-
-        set_governor
-
-        # Backup originals
-        gen_bak="${GEN_SCRIPT}.lmul_bak"
-        src_file="${REPO_ROOT}/src/mult/karatsuba_rvv/gf2x_clmul.c"
-        src_bak="${src_file}.lmul_bak"
-        cp "$GEN_SCRIPT" "$gen_bak"
-        if [[ -f "$src_file" ]]; then
-            cp "$src_file" "$src_bak"
-        fi
-
-        cleanup_lmul() {
-            cp "$gen_bak" "$GEN_SCRIPT"
-            if [[ -f "$src_bak" ]]; then
-                cp "$src_bak" "$src_file"
-            fi
-            rm -f "$gen_bak" "$src_bak"
-            python3 "$GEN_SCRIPT" --mode rvv --threshold 16
-            echo "[cleanup] Restored original files."
-        }
-        trap cleanup_lmul EXIT
-
-        # CSV output for sweep results
-        SWEEP_CSV="${SWEEP_OUT_DIR}/sweep_lmul_$(bench_variant_slug "$VARIANT")_hqc${LEVEL}.csv"
-        echo "# date: $(date +'%Y-%m-%d %H:%M')" > "$SWEEP_CSV"
-        echo "# variant: ${VARIANT}" >> "$SWEEP_CSV"
-        echo "# level: ${LEVEL}" >> "$SWEEP_CSV"
-        echo "# sweep_type: lmul" >> "$SWEEP_CSV"
-        echo "lmul,median_cycles,median_instret,ipc" >> "$SWEEP_CSV"
-
-        for LMUL in $VALUES; do
-            echo "━━━ LMUL=${LMUL} ━━━"
-
-            # Patch: replace default LMUL (m2) with the sweep value in the generator
-            cp "$gen_bak" "$GEN_SCRIPT"
-            if [[ "$LMUL" != "m2" ]]; then
-                sed -i "s/__riscv_vsetvl_e64m2/__riscv_vsetvl_e64${LMUL}/g" "$GEN_SCRIPT"
-                sed -i "s/vuint64m2_t/vuint64${LMUL}_t/g" "$GEN_SCRIPT"
-                sed -i "s/_v_u64m2/_v_u64${LMUL}/g" "$GEN_SCRIPT"
-                sed -i "s/_vv_u64m2/_vv_u64${LMUL}/g" "$GEN_SCRIPT"
-            fi
-
-            # Regenerate + build + run
-            python3 "$GEN_SCRIPT" --mode rvv --threshold 16
-            hw_build_sweep "$LEVEL" "$VARIANT"
-            output="$(hw_run_sweep "$LEVEL" "$VARIANT")"
-
-            print_sweep_result "LMUL=${LMUL}" "$output"
-
-            # Record to CSV
-            cyc="$(extract_median_cycles "$output")"
-            ins="$(extract_median_instret "$output")"
-            if [[ -n "$cyc" && -n "$ins" ]]; then
-                ipc=$(awk "BEGIN {printf \"%.3f\", $ins / $cyc}")
-            else
-                cyc="${cyc:-0}"; ins="${ins:-0}"; ipc="0.000"
-            fi
-            echo "${LMUL},${cyc},${ins},${ipc}" >> "$SWEEP_CSV"
-            echo ""
-        done
-
-        # Cleanup is handled by the trap
-        trap - EXIT
-        cleanup_lmul
-
         echo ""
         echo "Results saved to: ${SWEEP_CSV}"
         ;;
