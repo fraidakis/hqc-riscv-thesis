@@ -23,11 +23,11 @@
   \end{columns}
   \vfill
   \begin{center}\large
-    \HL{Το Spike μετρά ντετερμινιστικά, το \en{hardware} επιβεβαιώνει.}
+    \HL{Το Spike μετρά εντολές, το \en{hardware} κρίνει την απόδοση.}
   \end{center}
   \vspace{0.2em}
   \begin{center}\footnotesize
-    \instret = αριθμός δυναμικά εκτελεσθεισών εντολών.
+    \instret = αριθμός δυναμικά εκτελεσθεισών εντολών. Ο \en{gem5} χρησιμοποιείται μόνο για άλλα \VLEN.
   \end{center}
   \vfill
   \pdfpcnote{budget ≈45s | exit ≈4:15}
@@ -35,7 +35,7 @@
   \pdfpcnote{- δύο πλατφόρμες → γιατί: Spike δίνει ντετερμινιστικό instret (όλα τα Tiers), K3 X100 πραγματικούς κύκλους (όλα τα Tiers)}
   \pdfpcnote{- βάση σύγκρισης → επίσημη υλοποίηση αναφοράς HQC v5.0.0, αμετάβλητη, μεταγλωττισμένη για rv64gc}
   \pdfpcnote{- ορθότητα → NIST KATs: 100 test vectors ανά security level, πλήρης κύκλος KeyGen→Encaps→Decaps → PASS 100/100}
-  \pdfpcnote{- so-what (bridge): μετράμε ντετερμινιστικά, επιβεβαιώνουμε σε πραγματικό πυρήνα}
+  \pdfpcnote{- so-what (bridge): μετράμε εντολές ντετερμινιστικά, κρίνουμε την απόδοση σε κύκλους πραγματικού πυρήνα}
   \pdfpcnote{}
   \pdfpcnote{cut: λεπτομέρεια median/single-core pinning}
 \end{frame}

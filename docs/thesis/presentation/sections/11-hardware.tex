@@ -1,27 +1,27 @@
 % Variant of 11-hardware.tex — LAYOUT (L=_bigfact) + INFORMATION-SCOPE (I):
 %   δύο κυρίαρχα big-fact ratio (regime dichotomy)· absolute speedups demoted/dropped.
-% src: chapters/08-results.tex :: tab:hw-spike-prediction-levels (full KEM, three levels)
-\begin{frame}{Το \instret προβλέπει \pos{αξιόπιστα} το scalar, \con{αισιόδοξα} το vector}
+% src: chapters/08-results.tex :: tab:hw-spike-prediction-levels, last column (full KEM, three levels, same binary)
+\begin{frame}{Το \instret υπερεκτιμά το κέρδος, περισσότερο στο vector}
   \vspace{0.4em}
   \begin{columns}[T,onlytextwidth]
     \begin{column}{0.5\textwidth}
       \centering
       {\large\pos{\textbf{Scalar (Tier~1)}}}\\[0.3em]
-      {\Huge\pos{\num{0.91}--\num{0.93}}}\\[0.2em]
-      {\footnotesize λόγος speedup \en{HW/Spike}}\\[0.6em]
-      \pos{\en{HW} $\approx$ πρόβλεψη}
+      {\Huge\pos{\num{0.83}--\num{0.86}}}\\[0.2em]
+      {\footnotesize speedup σε κύκλους / σε εντολές}\\[0.6em]
+      \pos{μέτρια απόκλιση}
     \end{column}
     \begin{column}{0.5\textwidth}
       \centering
       {\large\con{\textbf{Vector (Tier~3)}}}\\[0.3em]
-      {\Huge\con{\num{0.67}--\num{0.70}}}\\[0.2em]
-      {\footnotesize λόγος \en{HW/Spike}}\\[0.6em]
-      \con{\en{HW} $\ll$ πρόβλεψη}
+      {\Huge\con{\num{0.68}--\num{0.70}}}\\[0.2em]
+      {\footnotesize speedup σε κύκλους / σε εντολές}\\[0.6em]
+      \con{μεγάλη απόκλιση}
     \end{column}
   \end{columns}
   \vspace{0.8em}
   \begin{center}\footnotesize
-    Πλήρες \KEM, \HQC-128/192/256, \en{SpacemiT K3} (\en{X100}, \en{VLEN}$=$256).
+    Πλήρες \KEM, \HQC-128/192/256, \en{SpacemiT K3} (\en{X100}, \en{VLEN}$=$256), ίδιο \en{binary}.
   \end{center}
-  \pdfpcnote{Bigfact variant: δυο καθεστωτα. Scalar 0.91-0.93 (ο bit-serial κωδικας αναφορας εχει IPC 3.77, οι στηλες Comba 3.25). Vector Tier 3 0.67-0.70 (Spike overpredicts: το IPC πεφτει στο 2.6). Tier 2: 0.75 / 0.72 / 0.94, το HQC-256 λογω του compiler του Spike.}
+  \pdfpcnote{Bigfact variant: δυο καθεστωτα. Κυκλοι και εντολες απο το ιδιο binary στο K3. Scalar 0.83-0.86 (ο bit-serial κωδικας αναφορας εχει IPC 3.77, οι στηλες Comba 3.25). Vector Tier 3 0.68-0.70 (το IPC πεφτει στο 2.6). Tier 2: 0.75 / 0.73 / 0.77. Με τις εντολες του Spike το scalar δινει 0.91-0.93, επειδη ο cross-compiler παραγει αλλο binary.}
 \end{frame}

@@ -12,7 +12,7 @@
   {\color{gray!45}\hrule}
   \vspace{0.6em}
   % --- Tier 3: η λύση στο leaf ---
-  \HL{Tier 3: \vclmul{} υπολογίζει πολλαπλά $64\times64$ carry-less γινόμενα} (βασική ιδέα, πρώτη \en{row-wise} μορφή).
+  \HL{Tier 3: \vclmul{} υπολογίζει πολλαπλά $64\times64$ carry-less γινόμενα}. Πρώτη μορφή (\en{row-wise}): \con{\speedup{2.2}--\speedup{2.8} πιο αργή} από το Tier 2.
   \vspace{0.3em}
   \begin{center}
     \resizebox{0.82\linewidth}{!}{\input{../figures/ch6-polymul/leaf-scalar-vs-vclmul}}
@@ -21,11 +21,12 @@
   \vspace{0.3em}
   \pause
   \begin{itemize}
-    \item Τελική μορφή: οι κατώτεροι κόμβοι μοιράζουν τα γινόμενα: \HL{\vclmul{} και scalar \clmul{} ταυτόχρονα}
+    \item Τελική μορφή: οι κατώτεροι κόμβοι μοιράζουν τα γινόμενα: \HL{\vclmul{} και scalar \clmul{} ταυτόχρονα}, \speedup{1.11}--\speedup{1.16} ταχύτερα από το Tier 2
     \item \textbf{Αποτέλεσμα:} \HL{\speedup{132}} σε κύκλους στον πολ/σμό (\HQC-128, Tier 3, K3)
   \end{itemize}
   \pdfpcnote{Tier 2: ο κρίσιμος βρόχος ανασύνθεσης περνά από scalar XOR σε vxor.vv, γραμμικό κόστος. Ο leaf clmul/clmulh (O(n^2)) ήταν ήδη ο κυρίαρχος όρος, όχι κάτι που εμφανίζεται μετά το Tier 2.}
   \pdfpcnote{.vx μορφή: για κάθε i, το scalar a[i] πολλαπλασιάζεται carry-less με ολόκληρο τον πίνακα b[0..n-1]. Κάθε γραμμή 8 ή 16 words χωρά σε μία εντολή (LMUL ανάλογα με τη γραμμή).}
+  \pdfpcnote{Γιατί χάνει η row-wise μορφή (το σχήμα): η vclmul δεν πολλαπλασιάζει ταχύτερα από τη scalar clmul στον X100, και οι γραμμές περνούν από τη μνήμη (αλυσίδα store-load). Μόνο οι εντολές μειώνονται n φορές, όχι ο χρόνος.}
   \pdfpcnote{132 = polymul HQC-128 Tier 3 σε κύκλους K3 (4,976,661 / 37,637, vs επίσημη υλοποίηση αναφοράς). Spike instret: x204. Το HQC-256 (x157) πάει στο results slide.}
 \end{frame}
 

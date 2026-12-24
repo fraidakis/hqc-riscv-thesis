@@ -1,8 +1,9 @@
 % --- 08 Keccak & decode ------------------------------------------------------
 % src: results/hardware/k3/attribution/keccak-steps-kem.md (Keccak time inside the KEM, HQC-128);
 %   thesis tab:keccak-vector-k3 (cycles per permutation call on the K3 X100);
-%   thesis tab:decode-summary (K3 X100 cycles, HQC-128: 424,997 / 20,917).
-\begin{frame}{Οι δύο εναπομείναντες πυρήνες: \en{Keccak} (scalar \Zbb) \& \en{decode} (\RVV)}
+%   thesis tab:decode-summary (K3 X100 cycles, HQC-128: 424,997 / 20,917);
+%   thesis tab:sampling-summary (HQC-128: 234,877 / 94,545 = 2.48; 61-74% of the Tier 1 -> 2 KEM gain).
+\begin{frame}{Οι εναπομείναντες πυρήνες: \en{Keccak}, \en{decode} και δειγματοληψία}
   \begin{columns}[T]
     \begin{column}{0.50\textwidth}
       \textbf{\en{Keccak}-$f[1600]$}
@@ -19,6 +20,10 @@
         \item \en{RM} \en{FHT}: διανυσματικά \RVV βήματα
         \item \en{RS} επί του \GF{2^8}: scalar \clmul, ίδιος σε όλα τα Tiers
         \item Έναντι βαθμωτής \en{ref.} \enspace$\Rightarrow$\enspace \HL{\speedup{20.3}} (Tiers 2--3)
+      \end{itemize}
+      \textbf{Δειγματοληψία} (εγγραφή θέσεων σε σταθερό χρόνο)
+      \begin{itemize}\small
+        \item \RVV: \HL{\speedup{2.5}} έναντι Tier 1, η μεγαλύτερη συνεισφορά στο \KEM του Tier 2
       \end{itemize}
     \end{column}
   \end{columns}

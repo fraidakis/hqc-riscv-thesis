@@ -3,7 +3,7 @@
   \textbf{Συμπεράσματα}
   \begin{enumerate}
     \item \HL{Πρώτη υλοποίηση του \HQC που αξιοποιεί \RVV και \Zvbc}, σε καθαρό λογισμικό, μόνο με επικυρωμένες επεκτάσεις
-    \item Επιτάχυνση \KEM \HL{\speedup{57}} (\HQC-128) έως \HL{\speedup{87}} (\HQC-256) σε κύκλους στο K3
+    \item Επιτάχυνση \KEM \HL{\speedup{57}} (\HQC-128) έως \HL{\speedup{87}} (\HQC-256) σε κύκλους στο K3, κυρίως από τη \Zbc (\speedup{39}--\speedup{58})
   \end{enumerate}
   \vspace{0.8em}
   {\color{gray!45}\hrule}
@@ -14,7 +14,8 @@
       \textbf{Περιορισμοί}
       \begin{itemize}
         \item Μία πλατφόρμα \en{hardware}: πυρήνας \en{X100}, \VLEN=256
-        \item \en{Keccak floor}: άνω όριο χωρίς την εντολή \code{vkeccak.vi}
+        \item Ο \en{Keccak} περιορίζει το περαιτέρω κέρδος χωρίς την εντολή \code{vkeccak.vi}
+        \item Σταθερός χρόνος: \en{trace} + \en{dudect} σε έναν πυρήνα, όχι ισχύς/\en{EM}
       \end{itemize}
     \end{column}
     \begin{column}{0.5\textwidth}
