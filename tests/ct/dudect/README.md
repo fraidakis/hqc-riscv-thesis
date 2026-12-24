@@ -33,9 +33,9 @@ the constant-time evidence.
 make -f Makefile.hw SUITE=dudect TARGET=polymul LEVEL=128 POLYMUL=vector_zvk
 make -f Makefile.hw SUITE=dudect TARGET=polymul LEVEL=128 POLYMUL=vector_zvk run   # taskset -c 7
 
-# KEM: pass the decoder of the variant's track (default DECODE=ref is the scalar track)
-make -f Makefile.hw SUITE=dudect TARGET=kem LEVEL=128 POLYMUL=vector_zvk DECODE=zvbc
-make -f Makefile.hw SUITE=dudect TARGET=kem LEVEL=128 POLYMUL=vector_rvv DECODE=rvv
+# KEM: DECODE defaults to the decoder the variant ships with (vector_rvv: rvv, vector_zvk: zvbc)
+make -f Makefile.hw SUITE=dudect TARGET=kem LEVEL=128 POLYMUL=vector_zvk
+make -f Makefile.hw SUITE=dudect TARGET=kem LEVEL=128 all_variants
 ```
 
 Binaries go to `build-hw/dudect_<target>_hqc<L>_<variant>`; experiments override

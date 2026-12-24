@@ -67,9 +67,9 @@ KECCAK_LABEL ?= ref
 #   rm_rvv_E  — ablation: RVV expand_and_sum only (hadamard+peaks scalar) + Zbc RS
 #   rm_rvv_EH — ablation: RVV expand_and_sum + hadamard (peaks scalar) + Zbc RS
 #   rm_rvv_EHP — ablation: full RVV RM (E+H+P) + Zbc RS (isolates RM from RS)
-#   SUITE=kat defaults to the decoder the variant ships with; the other suites
-#   default to ref and need DECODE for the vector tracks.
-ifeq ($(SUITE),kat)
+#   SUITE=kat and SUITE=dudect default to the decoder the variant ships with;
+#   SUITE=bench defaults to ref and needs DECODE for the vector tracks.
+ifneq ($(filter kat dudect,$(SUITE)),)
   ifneq ($(filter vector_rvv%,$(POLYMUL)),)
     DECODE ?= rvv
   else ifeq ($(POLYMUL),vector_zvk)
@@ -263,6 +263,17 @@ KEM_CHAIN := $(CORE_SOURCES) \
 OUTDIR := build-hw
 $(shell mkdir -p $(OUTDIR))
 
+# ── Rebuild when the compile command changes ─────────────────────────────────
+# The KEM, dudect and KAT binary names hold only the level and the variant, so a
+# different DECODE, MODE or flag gives the same name. Each build records its
+# command in $(OUTDIR)/.<binary>.cmd; cmd_changed expands to FORCE when BINARY
+# was last built with another command (or has no record).
+#   $(call cmd_changed,BINARY,COMMAND)   prerequisite
+#   $(call cmd_record,BINARY,COMMAND)    recipe line, after the compile
+cmd_file = $(dir $(1)).$(notdir $(1)).cmd
+cmd_same = $(and $(findstring |$(strip $(1))|,|$(strip $(2))|),$(findstring |$(strip $(2))|,|$(strip $(1))|))
+cmd_changed = $(if $(call cmd_same,$(2),$(shell cat $(call cmd_file,$(1)) 2>/dev/null)),,FORCE)
+cmd_record = @printf '%s\n' '$(subst ','\'',$(strip $(2)))' > $(call cmd_file,$(1))
 
 # ══════════════════════════════════════════════════════════════════════════════
 # SUITE: bench
@@ -389,8 +400,11 @@ mul: $(MUL_BIN)
 keccak: $(KECCAK_BIN)
 decode: $(DECODE_BIN)
 
-$(KEM_BIN): $(KEM_SOURCES) $(BENCH_DIR)/bench_common.h $(BENCH_DIR)/perf_hw.h
-	$(CC) $(CFLAGS) $(INCLUDES) $(KEM_SOURCES) -lm -o $@
+KEM_CMD := $(CC) $(CFLAGS) $(INCLUDES) $(KEM_SOURCES) -lm
+
+$(KEM_BIN): $(KEM_SOURCES) $(BENCH_DIR)/bench_common.h $(BENCH_DIR)/perf_hw.h $(call cmd_changed,$(KEM_BIN),$(KEM_CMD))
+	$(KEM_CMD) -o $@
+	$(call cmd_record,$@,$(KEM_CMD))
 	@echo "Built: $@ ($(POLYMUL), HQC-$(LEVEL), N_ITER=$(N_ITER))"
 	@echo "Verify Zbc/RVV instructions:"
 	@objdump -d $@ | grep -cE "clmul|clmulh" || true
@@ -523,7 +537,7 @@ run_roofline: $(ROOFLINE_BIN)
 	sudo nice -n -20 taskset -c 7 ./$(ROOFLINE_BIN)
 
 clean:
-	rm -f $(OUTDIR)/bench_hw_* $(OUTDIR)/bench_profile_* $(OUTDIR)/roofline_peak
+	rm -f $(OUTDIR)/bench_hw_* $(OUTDIR)/.bench_hw_*.cmd $(OUTDIR)/bench_profile_* $(OUTDIR)/roofline_peak
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -579,9 +593,12 @@ all: build
 
 build: $(BIN)
 
-$(BIN): $(SOURCES)
-	$(CC) $(CFLAGS) $(INCLUDES) $(SOURCES) -lm -o $@
-	@echo "Built: $@ ($(TARGET), $(POLYMUL), HQC-$(LEVEL), MODE=$(MODE))"
+BUILD_CMD := $(CC) $(CFLAGS) $(INCLUDES) $(SOURCES) -lm
+
+$(BIN): $(SOURCES) $(call cmd_changed,$(BIN),$(BUILD_CMD))
+	$(BUILD_CMD) -o $@
+	$(call cmd_record,$@,$(BUILD_CMD))
+	@echo "Built: $@ ($(TARGET), $(POLYMUL), HQC-$(LEVEL), MODE=$(MODE), DECODE=$(DECODE))"
 	@echo "  N_MAX=$(N_MAX) BATCH_SIZE=$(BATCH_SIZE) T_THRESHOLD=$(T_THRESH)"
 
 run: $(BIN)
@@ -599,6 +616,7 @@ info:
 	@echo "  TARGET     = $(TARGET)"
 	@echo "  LEVEL      = $(LEVEL)"
 	@echo "  POLYMUL    = $(POLYMUL)"
+	@echo "  DECODE     = $(DECODE)"
 	@echo "  MODE       = $(MODE)"
 	@echo "  MARCH      = $(MARCH)"
 	@echo "  N_MAX      = $(N_MAX)"
@@ -608,7 +626,7 @@ info:
 	@echo "  BIN        = $(BIN)"
 
 clean:
-	rm -f $(OUTDIR)/dudect_*
+	rm -f $(OUTDIR)/dudect_* $(OUTDIR)/.dudect_*.cmd
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -635,8 +653,11 @@ all: build
 
 build: $(BIN)
 
-$(BIN): $(KAT_SOURCES) $(KAT_DIR)/generated/kat_seeds_$(LEVEL).h
-	$(CC) $(CFLAGS) $(INCLUDES) $(KAT_SOURCES) -lm -o $@
+BUILD_CMD := $(CC) $(CFLAGS) $(INCLUDES) $(KAT_SOURCES) -lm
+
+$(BIN): $(KAT_SOURCES) $(KAT_DIR)/generated/kat_seeds_$(LEVEL).h $(call cmd_changed,$(BIN),$(BUILD_CMD))
+	$(BUILD_CMD) -o $@
+	$(call cmd_record,$@,$(BUILD_CMD))
 	@echo "Built: $@ ($(POLYMUL), HQC-$(LEVEL), DECODE=$(DECODE))"
 
 # Not a timing run: no core pinning.
@@ -665,7 +686,7 @@ info:
 	@echo "  BIN     = $(BIN)"
 
 clean:
-	rm -f $(OUTDIR)/kat_hw_*
+	rm -f $(OUTDIR)/kat_hw_* $(OUTDIR)/.kat_hw_*.cmd
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -674,3 +695,7 @@ clean:
 else
   $(error Unsupported SUITE=$(SUITE). Use bench, dudect or kat)
 endif
+
+# Prerequisite from cmd_changed. Last in the file, so that `all` stays the default goal.
+.PHONY: FORCE
+FORCE:
