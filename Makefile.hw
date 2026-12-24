@@ -233,19 +233,27 @@ else ifneq ($(filter rvv zvbc,$(DECODE)),)
   KEM_DECODE_SOURCES := $(SRC)/decode/reed_muller_rvv.c \
                         $(SRC)/decode/reed_solomon_scalar.c
 else ifeq ($(DECODE),rm_rvv_E)
+  RM_ABLATION_CFLAGS := -DABLATION_RM_EXPAND_RVV=1 -DABLATION_RM_HADAMARD_RVV=0 -DABLATION_RM_PEAKS_RVV=0
   KEM_DECODE_SOURCES := $(SRC)/decode/reed_muller_rvv_ablation.c \
                         $(VENDOR)/src/ref/reed_solomon.c \
                         $(VENDOR)/src/common/fft.c
 else ifeq ($(DECODE),rm_rvv_EH)
+  RM_ABLATION_CFLAGS := -DABLATION_RM_EXPAND_RVV=1 -DABLATION_RM_HADAMARD_RVV=1 -DABLATION_RM_PEAKS_RVV=0
   KEM_DECODE_SOURCES := $(SRC)/decode/reed_muller_rvv_ablation.c \
                         $(VENDOR)/src/ref/reed_solomon.c \
                         $(VENDOR)/src/common/fft.c
 else ifeq ($(DECODE),rm_rvv_EHP)
+  RM_ABLATION_CFLAGS := -DABLATION_RM_EXPAND_RVV=1 -DABLATION_RM_HADAMARD_RVV=1 -DABLATION_RM_PEAKS_RVV=1
   KEM_DECODE_SOURCES := $(SRC)/decode/reed_muller_rvv_ablation.c \
                         $(VENDOR)/src/ref/reed_solomon.c \
                         $(VENDOR)/src/common/fft.c
 else
   $(error Unsupported DECODE=$(DECODE). Use ref, scalar_zb, rvv, zvbc, rm_rvv_E, rm_rvv_EH, or rm_rvv_EHP)
+endif
+# reed_muller_rvv_ablation.c selects its steps with these flags (KEM, dudect and KAT
+# builds; the decode bench takes them through DECODE_EXTRA_CFLAGS).
+ifneq ($(RM_ABLATION_CFLAGS),)
+  CFLAGS_BASE += $(RM_ABLATION_CFLAGS)
 endif
 
 # ── Full KEM source chain (shared by bench_kem and dudect_kem) ───────────────
@@ -356,21 +364,21 @@ else ifeq ($(DECODE),rm_rvv_E)
                     $(VENDOR)/src/ref/reed_solomon.c \
                     $(VENDOR)/src/common/fft.c
   DECODE_MARCH := rv64gcv_zbc_zbb_zbs
-  DECODE_EXTRA_CFLAGS := -DABLATION_RM_EXPAND_RVV=1 -DABLATION_RM_HADAMARD_RVV=0 -DABLATION_RM_PEAKS_RVV=0
+  DECODE_EXTRA_CFLAGS := $(RM_ABLATION_CFLAGS)
 else ifeq ($(DECODE),rm_rvv_EH)
   # +expand_and_sum + hadamard vectorized (find_peaks remains scalar)
   DECODE_SOURCES += $(SRC)/decode/reed_muller_rvv_ablation.c \
                     $(VENDOR)/src/ref/reed_solomon.c \
                     $(VENDOR)/src/common/fft.c
   DECODE_MARCH := rv64gcv_zbc_zbb_zbs
-  DECODE_EXTRA_CFLAGS := -DABLATION_RM_EXPAND_RVV=1 -DABLATION_RM_HADAMARD_RVV=1 -DABLATION_RM_PEAKS_RVV=0
+  DECODE_EXTRA_CFLAGS := $(RM_ABLATION_CFLAGS)
 else ifeq ($(DECODE),rm_rvv_EHP)
   # Full RVV RM (expand+hadamard+peaks) + Zbc scalar RS (isolates RM from RS)
   DECODE_SOURCES += $(SRC)/decode/reed_muller_rvv_ablation.c \
                     $(VENDOR)/src/ref/reed_solomon.c \
                     $(VENDOR)/src/common/fft.c
   DECODE_MARCH := rv64gcv_zbc_zbb_zbs
-  DECODE_EXTRA_CFLAGS := -DABLATION_RM_EXPAND_RVV=1 -DABLATION_RM_HADAMARD_RVV=1 -DABLATION_RM_PEAKS_RVV=1
+  DECODE_EXTRA_CFLAGS := $(RM_ABLATION_CFLAGS)
 else
   # ref (default): vendor scalar WITHOUT Zbc — pure software gf_mul baseline.
   # This strips Zbc so the compiler uses the schoolbook gf_carryless_mul path.

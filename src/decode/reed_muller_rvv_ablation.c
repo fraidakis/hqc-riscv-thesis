@@ -37,6 +37,19 @@
 #include "data_structures.h"
 #include "parameters.h"
 
+/* No defaults: a build that forgets the flags would silently get the scalar code. */
+#if !defined(ABLATION_RM_EXPAND_RVV) || !defined(ABLATION_RM_HADAMARD_RVV) || \
+    !defined(ABLATION_RM_PEAKS_RVV)
+#error "Define ABLATION_RM_EXPAND_RVV, ABLATION_RM_HADAMARD_RVV and ABLATION_RM_PEAKS_RVV (0 or 1)"
+#endif
+
+/* expand_and_sum and hadamard need vl = 32 (e32m4) and 64 (e16m4) in one strip, i.e.
+ * VLEN >= 256. Checked here for fixed-VLEN builds and at run time (trap) otherwise. */
+#if (ABLATION_RM_EXPAND_RVV || ABLATION_RM_HADAMARD_RVV) && \
+    defined(__riscv_v_fixed_vlen) && __riscv_v_fixed_vlen < 256
+#error "The RVV expand_and_sum and hadamard ablation steps need VLEN >= 256"
+#endif
+
 #if ABLATION_RM_EXPAND_RVV || ABLATION_RM_HADAMARD_RVV || ABLATION_RM_PEAKS_RVV
 #include <riscv_vector.h>
 #endif
@@ -49,17 +62,6 @@ typedef int16_t rm_expanded_cdw[128];
 #define BIT0MASK(x) (int32_t)(-((x) & 1))
 // clang-format on
 
-/* ── Default flags if not set at compile time ────────────────────────────── */
-#ifndef ABLATION_RM_EXPAND_RVV
-#define ABLATION_RM_EXPAND_RVV 0
-#endif
-#ifndef ABLATION_RM_HADAMARD_RVV
-#define ABLATION_RM_HADAMARD_RVV 0
-#endif
-#ifndef ABLATION_RM_PEAKS_RVV
-#define ABLATION_RM_PEAKS_RVV 0
-#endif
-
 /* ═══════════════════════════════════════════════════════════════════════════
  * expand_and_sum — bit extraction from MULTIPLICITY codeword copies
  * ═══════════════════════════════════════════════════════════════════════════*/
@@ -71,6 +73,7 @@ typedef int16_t rm_expanded_cdw[128];
  * Narrow u32→u16 for accumulation into int16_t dest array. */
 static void expand_and_sum(rm_expanded_cdw *dest, rm_codeword_t src[]) {
     size_t vl32 = __riscv_vsetvl_e32m4(32);
+    if (vl32 != 32) __builtin_trap();       /* VLEN < 256 (public) */
     vuint32m4_t shift_amounts = __riscv_vid_v_u32m4(vl32);
 
     /* Copy 0: assign (overwrite dest). */
@@ -133,6 +136,7 @@ static void hadamard(rm_expanded_cdw *src, rm_expanded_cdw *dst) {
     rm_expanded_cdw *p2 = dst;
 
     size_t vl = __riscv_vsetvl_e16m4(64);
+    if (vl != 64) __builtin_trap();         /* VLEN < 256 (public) */
 
     for (int32_t pass = 0; pass < 7; pass++) {
         int16_t *in  = (int16_t *)(*p1);
